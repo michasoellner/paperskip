@@ -28,8 +28,6 @@ used.forEach((name) => walk(name, here))
 for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
   for (const [file, text] of licences(path.join(here, 'node_modules/pdfjs-dist', dir))) add(`pdf.js, ${dir}/${file.replace(/^LICENSE_?/, '') || 'Dateien'}`, text)
 }
-const ofl = read(path.join(here, 'node_modules/@fontsource/barlow-semi-condensed/LICENSE'))
-add('Figtree 2.002', ofl.replace(/^Copyright.*$/m, 'Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)'))
 
 // Go: beide Systeme, dazu die Sprache selbst
 const go = (...args) => execFileSync('go', args, { cwd: path.join(here, '..'), encoding: 'utf8', env: { ...process.env, ...go.env } })

@@ -5,12 +5,6 @@
   font-display: swap;
   src: url('../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2') format('woff2');
 }
-@font-face { /* SIL Open Font License 1.1 */
-  font-family: Figtree;
-  font-weight: 300 900;
-  font-display: swap;
-  src: url('./figtree.woff2') format('woff2');
-}
 
 :root {
   color-scheme: light;
@@ -136,10 +130,8 @@
 /* Fenster schmal oder Schrift groß: main.js setzt die Klassen, weil Medienabfragen die Schriftgröße der App nicht kennen. */
 .eng { --register: 9.5rem; --mini: 5.5rem; --zeug: 13rem; }
 
-/* Gestaltung „Aufgeräumter Tisch“: nur Schrift, Rundung und Maße, die Farben sind dieselben wie in der Unterschriftsmappe. */
+/* Gestaltung „Aufgeräumter Tisch“: nur Rundung und Maße, Farben und Schriften sind dieselben wie in der Unterschriftsmappe. */
 .tisch {
-  --form: Figtree, system-ui, sans-serif;
-  --schrift: Figtree, system-ui, sans-serif;
   --r2: 8px;
   --r3: 14px;
   --fuss: 5.75rem;

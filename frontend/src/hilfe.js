@@ -31,7 +31,7 @@ export const changes = () => versions.map(({ version, date, blocks }) => h('sect
 
 const parts = [
   ['PDF', 'pdf.js (Apache 2.0), pdf-lib (MIT)'], ['Word und Excel', 'docx-preview (Apache 2.0), JSZip (MIT)'], ['Programm', 'Wails (MIT), Go (BSD)'],
-  ['Schriften', 'Barlow, Figtree, Arimo, Carlito, Cousine, Tinos (alle SIL OFL 1.1), fontkit (MIT)'], ['Symbole', 'Tabler Icons (MIT)'],
+  ['Schriften', 'Barlow, Arimo, Carlito, Cousine, Tinos (alle SIL OFL 1.1), fontkit (MIT)'], ['Symbole', 'Tabler Icons (MIT)'],
 ]
 export function info() {
   const text = h('pre', { tabIndex: 0, role: 'region', 'aria-label': 'Lizenztexte' })
