@@ -4,9 +4,9 @@
 
 *Keep it simple. Skip the paper*
 
-**Version 1.0 Beta.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
+**Version 1.1.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
 
-## Stand der Beta
+## Stand
 
 - Auf dem Mac läuft PaperSkip im Alltag. Unter Windows ist es gebaut, aber noch nicht auf einem echten Rechner erprobt.
 - Arbeite bei wichtigen Dokumenten mit einer Kopie.
@@ -38,11 +38,15 @@ PaperSkip beginnt mit einer kurzen Einführung in sieben Schritten. Wer sie übe
 
 - **Suchen:** ⌘F oder Strg+F. Enter springt zum nächsten Treffer, Umschalt+Enter zurück, Esc schließt. Groß- und Kleinschreibung ist egal, „strasse“ findet auch „Straße“.
 - **Kopieren:** mit der Maus über den Text ziehen, dann ⌘C oder Strg+C. ⌘A oder Strg+A markiert die ganze Seite.
+- **Inhaltsverzeichnis:** Bringt das PDF eines mit, steht ganz links in der Leiste ein Knopf dafür. Die Einträge führen zur Stelle, der aktuelle Abschnitt ist markiert.
+- **Leseansicht:** ⌘L oder Strg+L zeigt nur noch die Seite, im Vollbild und ohne Leisten. Pfeiltasten blättern, Esc beendet.
 - **Links** im PDF lassen sich anklicken. Webadressen öffnen sich im Browser, der Mauszeiger zeigt vorher das Ziel.
 
 Eingescannte Seiten sind Bilder. Darin findet die Suche nichts, und es gibt nichts zu kopieren.
 
-**Per Doppelklick:** In den Einstellungen unter „Standardprogramm“ steht „Als Standardprogramm festlegen“. Unter Windows trägt sich PaperSkip damit ein und öffnet die Windows-Einstellungen, dort wählt man es für `.pdf` aus. Die `PaperSkip.exe` muss danach an ihrem Platz bleiben. Auf dem Mac gibt es immer ein Fenster: Ein neues PDF ersetzt das offene, bei ungesicherten Änderungen fragt PaperSkip vorher. Unter Windows bekommt jede Datei ihr eigenes Fenster.
+**Zuletzt geöffnet:** Die Startseite zeigt die letzten fünf Dateien. PaperSkip merkt sich dafür nur Name und Ort, auf diesem Computer. In den Einstellungen unter „Öffnen“ lässt sich das abschalten, die Liste ist dann gelöscht.
+
+**Per Doppelklick:** In den Einstellungen unter „Öffnen“ steht „Als Standardprogramm festlegen“. Unter Windows trägt sich PaperSkip damit ein und öffnet die Windows-Einstellungen, dort wählt man es für `.pdf` aus. Die `PaperSkip.exe` muss danach an ihrem Platz bleiben. Auf dem Mac gibt es immer ein Fenster: Ein neues PDF ersetzt das offene, bei ungesicherten Änderungen fragt PaperSkip vorher. Unter Windows bekommt jede Datei ihr eigenes Fenster.
 
 **Geschützte PDFs:** Ist ein PDF gegen Änderungen geschützt, öffnet PaperSkip es ohne Passwort zum Lesen. Erst „Bearbeiten …“ fragt nach dem Besitzer-Passwort. Ist auch Kopieren oder Drucken gesperrt, hält sich PaperSkip daran.
 
@@ -89,11 +93,17 @@ Der Eintrag ist da, sobald PaperSkip einmal gestartet wurde. Sind viele solcher 
 
 ## Auf iPhone oder iPad unterschreiben (nur Mac)
 
-„Neu auf dem iPhone“ → Gerät und „Zeichnung hinzufügen“ wählen → auf dem Gerät unterschreiben → „Fertig“. Danach hängt die Unterschrift am Mauszeiger und wird mit einem Klick gesetzt.
+„Neu auf dem iPhone“ → auf dem Gerät unterschreiben → „Fertig“. Bei mehreren Geräten kommt vorher die Auswahl. Danach hängt die Unterschrift am Mauszeiger und wird mit einem Klick gesetzt.
+
+Die Unterschrift bleibt da, bis PaperSkip beendet wird. Auf die Festplatte kommt sie erst mit „Dauerhaft speichern“, sie kann ja von jemand anderem sein.
 
 Das iPhone quer halten, mit der Kamera links. Apple liefert die Zeichnung immer hochkant, PaperSkip stellt sie dann von selbst waagerecht. Steht sie doch einmal falsch, hilft „Drehen“: Unterschrift anklicken, der Knopf steht in der kleinen Leiste daran.
 
 Das übernimmt macOS selbst, auf dem Gerät ist keine App nötig. Es zeigt nur Geräte, die mit demselben Apple Account angemeldet, entsperrt und in der Nähe sind. WLAN, Bluetooth und Handoff müssen auf beiden Seiten an sein. Windows kennt diese Funktion nicht.
+
+## Fotos und Scans vom iPhone oder iPad (nur Mac)
+
+„Vom iPhone“ steht auf der Startseite und überall dort, wo man Dateien anfügt → Gerät und „Foto aufnehmen“ oder „Dokumente scannen“ wählen → auf dem Gerät aufnehmen. Die Aufnahmen kommen als neue Seiten ans Ende. Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild. Ein Scan bringt alle Seiten auf einmal mit. Für die Geräte gilt dasselbe wie beim Unterschreiben.
 
 ## Drucken und E-Mail
 
@@ -105,7 +115,7 @@ Das übernimmt macOS selbst, auf dem Gerät ist keine App nötig. Es zeigt nur G
 - Ein Passwort lässt sich nur entfernen, wenn man es kennt.
 - Word und Excel: nicht die alten Formate `.doc` und `.xls`. Die Ansicht in PaperSkip ist nachgebaut und kann leicht abweichen, vor allem bei Excel (Diagramme und bedingte Formate fehlen dort). In der gesicherten Word- oder Excel-Datei ist alles da. Wird daraus ein PDF, kurz prüfen.
 - Gedruckter Text in PDFs lässt sich nicht ändern, Formularfelder schon.
-- Unterschriften und Stempel liegen pro Benutzer in `~/Library/Application Support/PaperSkip` bzw. `%AppData%\PaperSkip`.
+- Unterschriften, Stempel und die Liste der letzten Dateien liegen pro Benutzer in `~/Library/Application Support/PaperSkip` bzw. `%AppData%\PaperSkip`.
 
 ## Selbst bauen
 

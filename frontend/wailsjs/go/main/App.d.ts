@@ -3,6 +3,10 @@
 import {main} from '../models';
 import {http} from '../models';
 
+export function ForgetRecent():Promise<void>;
+
+export function FromDevice(arg1:boolean):Promise<boolean>;
+
 export function IsDefault():Promise<boolean>;
 
 export function LoadLibrary():Promise<string>;
@@ -13,6 +17,8 @@ export function MakeDefault():Promise<void>;
 
 export function OpenFiles():Promise<Array<main.File>>;
 
+export function OpenRecent(arg1:string):Promise<main.File>;
+
 export function Overwrite(arg1:string,arg2:string,arg3:string):Promise<string>;
 
 export function PickFolder():Promise<string>;
@@ -20,6 +26,10 @@ export function PickFolder():Promise<string>;
 export function Print(arg1:string,arg2:string):Promise<void>;
 
 export function Ready():Promise<void>;
+
+export function Recent():Promise<Array<main.File>>;
+
+export function Remember(arg1:string):Promise<void>;
 
 export function SaveFile(arg1:string,arg2:string,arg3:string,arg4:string):Promise<main.File>;
 
@@ -30,7 +40,5 @@ export function ServeHTTP(arg1:http.ResponseWriter,arg2:http.Request):Promise<vo
 export function SetDirty(arg1:boolean):Promise<void>;
 
 export function SetMenu(arg1:boolean,arg2:boolean):Promise<void>;
-
-export function SignOnDevice(arg1:boolean):Promise<boolean>;
 
 export function WriteInto(arg1:string,arg2:string,arg3:string):Promise<string>;
