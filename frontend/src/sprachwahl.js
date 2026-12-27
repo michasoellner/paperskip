@@ -1,5 +1,5 @@
 import { isMacApp } from './backend.js'
-import { $, button, emblem, h, openSheet } from './dom.js'
+import { $, button, h, openSheet } from './dom.js'
 import { asksLanguage, keepLanguage, keepsLanguage, language, languages, setLanguage, t } from './sprache.js'
 
 /** Die Sprachen und der Haken. `done(keep)` läuft nach jeder Wahl und baut alles in der neuen Sprache auf. */
@@ -22,7 +22,7 @@ export const askLanguage = () => new Promise((resolve) => {
   if (!asksLanguage()) return resolve()
   let keep = keepsLanguage()
   const show = () => {
-    const sheet = openSheet(t`In welcher Sprache möchtest du PaperSkip nutzen?`, h('div', { class: 'sprachwahl' }, emblem(), languageChoice(keep, (now) => { keep = now; show() })),
+    const sheet = openSheet(t`In welcher Sprache möchtest du PaperSkip nutzen?`, h('div', { class: 'sprachwahl' }, languageChoice(keep, (now) => { keep = now; show() })),
       h('div', { class: 'knopfreihe' }, h('span', { class: 'klein dehner' }, t`Ändern geht jederzeit in den Einstellungen.`), button(null, t`Weiter`, () => sheet.close('ok'), { class: 'haupt' })))
     sheet.onclose = () => { if (sheet.returnValue) keepLanguage(keep); resolve() }
   }

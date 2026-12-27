@@ -39,6 +39,11 @@ test('Kein deutscher Text steht unübersetzt im Programm', () => {
   assert.deepEqual(loose.filter(([, text]) => text.length > 2 && german.test(text) || languages.en.words[text] !== undefined && /[A-ZÄÖÜ]/.test(text)), [])
 })
 
+test('Namen, die nur das Programm liest, bleiben unübersetzt', () => {
+  const inJs = fs.readdirSync(new URL('frontend/src', root)).filter((name) => name.endsWith('.js')).flatMap((name) => read(`frontend/src/${name}`).match(/(class|id|type|name|role|className): (t|later)`[^`]*`/g) ?? [])
+  assert.deepEqual(inJs, [])
+})
+
 test('Texte wechseln mit der Sprache, Hinweise hinter | bleiben unsichtbar', () => {
   assert.equal(language(), 'de')
   assert.equal(t`Seite ${3}`, 'Seite 3')

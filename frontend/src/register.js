@@ -40,7 +40,7 @@ function card(page) {
     h('button', { type: 'button', class: 'schere', 'data-k': `s${id}`, title: t`Hier trennen`, onclick: () => commit({ parts: cutBefore(state.parts, id) }) }, icon('scissors'), h('span', {}, t`Trennen`)),
     h('div', { class: 'rahmen' },
       h('button', { type: 'button', class: 'papier', 'data-k': `p${id}`, onclick: (e) => clickPage(e, id) },
-        h('img', { alt: '', draggable: false, hidden: true }), h('div', { class: 'ebene' }), h('span', { class: t`leer`, hidden: true }, t`Leer`)),
+        h('img', { alt: '', draggable: false, hidden: true }), h('div', { class: 'ebene' }), h('span', { class: 'leer', hidden: true }, t`Leer`)),
       h('div', { class: 'fuss' },
         button('check', t`Seite auswählen`, () => toggle(id), { only: true, class: 'haken', 'data-k': `h${id}` }),
         h('b', { class: 'nr', 'aria-hidden': 'true' }),
