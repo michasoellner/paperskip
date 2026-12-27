@@ -1,6 +1,7 @@
 import { $, button, emblem, h, keyOf, swap } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { isWriting, pickedItem, taking } from './editor.js'
+import { deviceButton } from './geraet.js'
 import { libraryState, listOf } from './library.js'
 import { closeTool, formular, fromDevice, hint, passwort, properties, readOnly, signatures, stamps, startText } from './panels.js'
 import { chosenButtons, cutButtons } from './register.js'
@@ -64,7 +65,7 @@ const opens = (tool) => (e) => {
 const groups = () => {
   const blank = blankPages().length, knob = (tool, name, label) => button(name, label, opens(tool), { 'data-k': `werkzeug-${tool}`, title: label })
   return [
-    group('Seiten', button('plus', 'Hinzufügen', pickFiles, { title: `Datei hinzufügen (${keyOf('O')})` }), knob('cut', 'scissors', 'Trennen'),
+    group('Seiten', button('plus', 'Hinzufügen', pickFiles, { title: `Datei hinzufügen (${keyOf('O')})` }), deviceButton('Vom iPhone'), knob('cut', 'scissors', 'Trennen'),
       button('fileOff', 'Leere Seiten', removeBlank, { title: blank ? `Leere Seiten entfernen (${blank})` : 'Leere Seiten entfernen' })),
     group('Auf die Seite setzen', button('letter', 'Text', startText, { 'aria-pressed': String(state.writes), title: 'Text schreiben' }),
       knob('sign', 'signature', 'Unterschrift'), knob('stamp', 'stamp', 'Stempel'), knob('form', 'forms', 'Formular')),

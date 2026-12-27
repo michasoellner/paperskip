@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+#import <ImageIO/ImageIO.h>
 #import <Quartz/Quartz.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <dlfcn.h>
@@ -20,11 +21,11 @@ static void translate(NSMenu *menu, NSDictionary *words) {
 	}
 }
 
-/// Der erste Eintrag ist „Öffnen“, alle anderen brauchen ein Dokument.
+/// Die ersten beiden Einträge holen etwas herein, alle anderen brauchen ein Dokument.
 void setMenu(bool open, bool document) {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		NSArray<NSMenuItem *> *items = [NSApp.mainMenu itemWithTitle:@"Ablage"].submenu.itemArray;
-		for (NSMenuItem *item in items) item.enabled = item == items.firstObject ? open : document;
+		for (NSMenuItem *item in items) item.enabled = [items indexOfObject:item] < 2 ? open : document;
 	});
 }
 
@@ -47,28 +48,63 @@ bool makeDefault(void) {
 	return done;
 }
 
-// ---------- Unterschrift von iPhone oder iPad ----------
+// ---------- Vom iPhone oder iPad ----------
 
 static NSWindow *mainWindow(void) {
 	for (NSWindow *window in NSApp.windows) if ([window isKindOfClass:NSClassFromString(@"WailsWindow")]) return window;
 	return nil;
 }
 
-/// Hängt hinter der Webansicht in der Antwortkette und nimmt Bilder von Apples „Vom iPhone oder iPad importieren“ an.
+/// Der Dateityp, der gerade erwartet wird. Danach richtet sich, was macOS vom Gerät anbietet: PNG eine Zeichnung, JPEG ein Foto, PDF einen Scan.
+static NSPasteboardType awaited;
+
+/// Fotos vom iPhone sind riesig und liegen in der Datei oft auf der Seite. Für ein A4-Blatt reichen 3000 Pixel.
+static NSData *photo(NSData *data) {
+	CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+	if (!source) return nil;
+	CGImageRef image = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)@{
+		(id)kCGImageSourceCreateThumbnailFromImageAlways: @YES, (id)kCGImageSourceCreateThumbnailWithTransform: @YES, (id)kCGImageSourceThumbnailMaxPixelSize: @3000,
+	});
+	CFRelease(source);
+	if (!image) return nil;
+	NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:image];
+	CGImageRelease(image);
+	rep = [rep bitmapImageRepByConvertingToColorSpace:NSColorSpace.sRGBColorSpace renderingIntent:NSColorRenderingIntentDefault];
+	return [rep representationUsingType:NSBitmapImageFileTypeJPEG properties:@{NSImageCompressionFactor: @0.8}];
+}
+
+/// Hängt hinter der Webansicht in der Antwortkette und nimmt an, was über Apples „Vom iPhone oder iPad importieren“ kommt.
 @interface PaperSkipReceiver : NSResponder <NSServicesMenuRequestor>
 @end
 
 @implementation PaperSkipReceiver
 - (id)validRequestorForSendType:(NSPasteboardType)sendType returnType:(NSPasteboardType)returnType {
-	if (!sendType.length && returnType && [NSImage.imageTypes containsObject:returnType]) return self;
+	if (!sendType.length && returnType && [returnType isEqual:awaited]) return self;
 	return [super validRequestorForSendType:sendType returnType:returnType];
 }
 
 - (BOOL)readSelectionFromPasteboard:(NSPasteboard *)pasteboard {
+	return [pasteboard availableTypeFromArray:@[NSPasteboardTypePDF, UTTypeJPEG.identifier]] ? [self readPages:pasteboard] : [self readSketch:pasteboard];
+}
+
+- (BOOL)readPages:(NSPasteboard *)pasteboard {
+	NSMutableArray<NSString *> *pages = [NSMutableArray new];
+	bool scan = [pasteboard availableTypeFromArray:@[NSPasteboardTypePDF]];
+	for (NSPasteboardItem *item in pasteboard.pasteboardItems) {
+		NSData *data = [item dataForType:scan ? NSPasteboardTypePDF : UTTypeJPEG.identifier];
+		if (data && !scan) data = photo(data);
+		if (data) [pages addObject:[data base64EncodedStringWithOptions:0]];
+	}
+	if (!pages.count) return NO;
+	pagesArrived((char *)[pages componentsJoinedByString:@"\n"].UTF8String, scan);
+	return YES;
+}
+
+- (BOOL)readSketch:(NSPasteboard *)pasteboard {
 	NSImage *image = [[NSImage alloc] initWithPasteboard:pasteboard];
 	CGImageRef source = [image CGImageForProposedRect:NULL context:nil hints:nil];
 	if (!source) return NO;
-	// Fotos vom iPhone sind riesig, für eine Unterschrift reichen 2000 Pixel.
+	// Für eine Unterschrift reichen 2000 Pixel.
 	CGFloat scale = MIN(1, 2000.0 / MAX(CGImageGetWidth(source), CGImageGetHeight(source)));
 	NSInteger width = MAX(1, CGImageGetWidth(source) * scale), height = MAX(1, CGImageGetHeight(source) * scale);
 	NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:width pixelsHigh:height bitsPerSample:8
@@ -80,6 +116,15 @@ static NSWindow *mainWindow(void) {
 	if (!png) return NO;
 	signatureArrived((char *)[png base64EncodedStringWithOptions:0].UTF8String);
 	return YES;
+}
+
+/// Ein Eintrag aus dem Menü von offers. Apples Aktion kehrt erst zurück, wenn das Bild da ist. Aus dem Menü heraus stünde so lange die ganze App.
+- (void)startOnDevice:(NSMenuItem *)choice { [self performSelector:@selector(run:) withObject:choice afterDelay:0]; }
+
+- (void)run:(NSMenuItem *)choice {
+	NSMenuItem *item = choice.representedObject;
+	awaited = choice.identifier;
+	[NSApp sendAction:item.action to:item.target from:item];
 }
 
 - (void)openSettings:(id)sender { settingsRequested(); }
@@ -143,37 +188,52 @@ void wakeDevices(void) {
 	}
 }
 
-int deviceChoices(void) {
-	__block int count = 0;
-	dispatch_sync(dispatch_get_main_queue(), ^{
+/// Was die Geräte in der Nähe zu diesen Dateitypen anbieten, je Gerät ein Abschnitt. Apples eigenes Menü zeigt immer alles und sperrt nur, was nicht passt.
+static NSMenu *offers(NSArray<NSPasteboardType> *types, NSString *title) {
+	NSPasteboardType before = awaited;
+	NSArray<NSMenuItem *> *items = @[];
+	NSMutableDictionary<NSNumber *, NSPasteboardType> *found = [NSMutableDictionary new];
+	for (awaited in types) {
 		[import.menu update];
 		[import.submenu update];
-		for (NSMenuItem *item in import.submenu.itemArray) count += item.enabled && !item.separatorItem;
-	});
-	return count;
-}
+		items = import.submenu.itemArray;
+		[items enumerateObjectsUsingBlock:^(NSMenuItem *item, NSUInteger i, BOOL *stop) {
+			if (item.enabled && item.representedObject && !found[@(i)]) found[@(i)] = awaited;
+		}];
+	}
+	awaited = before;
 
-void showDevices(void) {
-	dispatch_async(dispatch_get_main_queue(), ^{
-		[import.submenu popUpMenuPositioningItem:nil atLocation:NSEvent.mouseLocation inView:nil];
-	});
-}
-
-/// Startet „Zeichnung hinzufügen“ ohne Umweg über das Menü, wenn nur ein Gerät in Frage kommt.
-/// Die Kennung ist nicht dokumentiert. Fehlt sie in einem künftigen macOS, bleibt es beim Menü.
-bool startSketch(void) {
-	__block NSInteger found = -1;
-	__block int count = 0;
-	dispatch_sync(dispatch_get_main_queue(), ^{
-		for (NSMenuItem *item in import.submenu.itemArray) {
-			id service = item.representedObject;
-			if (!item.enabled || ![service respondsToSelector:@selector(title)] || ![[service title] isEqual:@"SidecarServiceNameSketch"]) continue;
-			found = [import.submenu indexOfItem:item];
-			count++;
+	NSMenu *menu = [NSMenu new];
+	menu.autoenablesItems = NO;
+	__block NSString *device;
+	[items enumerateObjectsUsingBlock:^(NSMenuItem *item, NSUInteger i, BOOL *stop) {
+		if (!item.representedObject) { if (!item.separatorItem) device = item.title; return; }
+		if (!found[@(i)]) return;
+		if (device) {
+			if (menu.numberOfItems) [menu addItem:NSMenuItem.separatorItem];
+			[menu addItemWithTitle:device action:nil keyEquivalent:@""].enabled = NO;
+			device = nil;
 		}
-		if (count == 1) [import.submenu performActionForItemAtIndex:found];
+		NSMenuItem *choice = [menu addItemWithTitle:title ?: item.title action:@selector(startOnDevice:) keyEquivalent:@""];
+		choice.target = receiver;
+		choice.image = item.image;
+		choice.representedObject = item;
+		choice.identifier = found[@(i)];
+	}];
+	return menu;
+}
+
+/// `sketch`: eine Unterschrift zeichnen, sonst Foto oder Scan. 0: kein Gerät da, 1: startet auf dem einzigen Gerät, 2: Auswahl am Mauszeiger.
+int offerDevices(bool sketch) {
+	__block int answer = 0;
+	dispatch_sync(dispatch_get_main_queue(), ^{
+		NSMenu *menu = sketch ? offers(@[NSPasteboardTypePNG], @"Unterschrift hinzufügen") : offers(@[NSPasteboardTypePDF, UTTypeJPEG.identifier], nil);
+		if (!menu.numberOfItems) return;
+		answer = sketch && menu.numberOfItems == 2 ? 1 : 2; // Name des Geräts und ein Eintrag
+		if (answer == 1) [receiver startOnDevice:menu.itemArray.lastObject];
+		else dispatch_async(dispatch_get_main_queue(), ^{ [menu popUpMenuPositioningItem:nil atLocation:NSEvent.mouseLocation inView:nil]; });
 	});
-	return count == 1;
+	return answer;
 }
 
 // ---------- Drucken und E-Mail ----------

@@ -44,11 +44,16 @@ import help from '../node_modules/@tabler/icons/icons/outline/help-circle.svg?ra
 import history from '../node_modules/@tabler/icons/icons/outline/history.svg?raw'
 import info from '../node_modules/@tabler/icons/icons/outline/info-circle.svg?raw'
 import tablet from '../node_modules/@tabler/icons/icons/outline/device-ipad.svg?raw'
+import save from '../node_modules/@tabler/icons/icons/outline/device-floppy.svg?raw'
+import camera from '../node_modules/@tabler/icons/icons/outline/camera.svg?raw'
+import list from '../node_modules/@tabler/icons/icons/outline/list-tree.svg?raw'
+import full from '../node_modules/@tabler/icons/icons/outline/maximize.svg?raw'
+import small from '../node_modules/@tabler/icons/icons/outline/minimize.svg?raw'
 
 const icons = {
   plus, scissors, fileOff, forms, signature, stamp, lock, x, check, undo, redo, left, right, zoomIn, zoomOut, trash,
   wand, text, checkbox, select, photo, pencil, typography, letter, copy, grid, link, eye,
-  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info,
+  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info, save, camera, list, full, small,
 }
 
 export const $ = (selector) => document.querySelector(selector)

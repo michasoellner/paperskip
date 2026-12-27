@@ -25,6 +25,7 @@ type App struct {
 	mu      sync.Mutex
 	granted []string
 	waiting []string // vom System übergeben, aber noch nicht bei der Oberfläche
+	arrived [][]byte // vom iPhone gekommen, aber noch nicht bei der Oberfläche
 	ready   bool     // die Oberfläche hört zu
 }
 
@@ -48,6 +49,7 @@ var fileCommands = []struct {
 	key            *keys.Accelerator
 }{
 	{"Öffnen …", "open", keys.CmdOrCtrl("o")},
+	{"Foto oder Scan vom iPhone …", "device", nil},
 	{},
 	{"Dokument schließen", "close", keys.CmdOrCtrl("w")},
 	{"Sichern", "save", keys.CmdOrCtrl("s")},

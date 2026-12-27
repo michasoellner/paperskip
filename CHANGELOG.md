@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.1 (27. Dezember 2026)
+
+- Fotos und Scans vom iPhone oder iPad werden neue Seiten. Der Knopf dafür steht auf der Startseite und überall dort, wo du Dateien anfügst. Nur auf dem Mac.
+- „Neu auf dem iPhone“ öffnet bei der Unterschrift gleich die Zeichenfläche, Foto und Scan stehen dort nicht mehr.
+- Eine Unterschrift vom iPhone lässt sich mit einem Klick dauerhaft speichern. Sonst ist sie nach dem Beenden weg.
+
 ## 1.0 Beta (27. Dezember 2026)
 
 Die erste Version von PaperSkip. Beta heißt: Es kann noch haken. Arbeite bei wichtigen Dokumenten mit einer Kopie.

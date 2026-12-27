@@ -39,13 +39,14 @@ export async function addFiles(files) {
   }
   progress('')
   state.busy = false
-  if (wasEmpty && files.length === 1) markSaved() // nur geöffnet, noch nichts zu verlieren
+  if (wasEmpty && files.length === 1 && !files[0].unsaved) markSaved() // nur geöffnet, noch nichts zu verlieren
   changed()
   const first = pages().find((p) => !known.has(p.id))
   if (!wasEmpty && state.open && first) openEditor(first.id) // zeigen, was dazugekommen ist
   if (notes.length) problem(notes.join('\n'))
 }
 
+/** `file.unsaved`: Foto oder Scan, gibt es noch nirgends als Datei. */
 async function addFile(file, alone) {
   const old = /\.(doc|xls)$/i.exec(file.name)?.[1].toLowerCase()
   if (old) throw new Error(`„${file.name}“ ist im alten Office-Format. Bitte in ${old === 'doc' ? 'Word' : 'Excel'} als .${old}x sichern.`)
@@ -77,7 +78,7 @@ async function addFile(file, alone) {
 
   const parts = state.parts.length
     ? state.parts.map((p, i) => (i === state.parts.length - 1 ? { ...p, pages: [...p.pages, ...added] } : p))
-    : [{ id: uid(), title: '', pages: added }]
+    : [{ id: uid(), title: file.unsaved ? base(file.name) : '', pages: added }]
   const keeps = opened.password && !opened.restricted
   commit({ parts, password: state.password ?? (keeps ? opened.password : null) })
   for (const page of added) preview(facts.get(page.id)).then(() => pageKnown(page.id), console.error)

@@ -50,9 +50,11 @@ export async function mailPdfs(files) {
   await go().Mail(await Promise.all(files.map(async (f) => ({ name: f.name, data: await toBase64(f.bytes) }))))
 }
 export const printNative = async (name, bytes) => go().Print(name, await toBase64(bytes))
-/** Liefert true, wenn die Zeichenfläche auf dem einzigen Gerät schon aufgeht, sonst zeigt macOS seine Auswahl. */
-export const signOnDevice = (direct) => go().SignOnDevice(direct)
+/** Vom iPhone oder iPad, mit `sketch` eine Unterschrift, sonst Foto oder Scan. Liefert true, wenn es dort schon losgeht, sonst liegt eine Auswahl am Mauszeiger. */
+export const startDevice = (sketch) => go().FromDevice(sketch)
 export const onSignature = (fn) => { if (isMacApp) window.runtime.EventsOn('unterschrift', fn) }
+/** Fotos und Scans als [{scan, arrayBuffer}] */
+export const onPages = (fn) => { if (isMacApp) window.runtime.EventsOn('seiten', (list) => fn(list.map((page) => file({ name: page.scan ? 'Scan' : 'Foto', ...page })))) }
 /** „Mit PaperSkip unterschreiben“ aus dem Rechtsklick-Menü des Finders. */
 export function onSignRequest(fn) {
   if (!isMacApp) return

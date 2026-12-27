@@ -2,7 +2,7 @@ package main
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework Cocoa -framework Quartz -framework UniformTypeIdentifiers
+#cgo LDFLAGS: -framework Cocoa -framework ImageIO -framework Quartz -framework UniformTypeIdentifiers
 #include <stdlib.h>
 #include "native_darwin.h"
 */
@@ -28,10 +28,8 @@ func setupNative(a *App) {
 
 func setMenu(open, document bool) { C.setMenu(C.bool(open), C.bool(document)) }
 
-func wakeDevices()       { C.wakeDevices() }
-func deviceChoices() int { return int(C.deviceChoices()) }
-func showDevices()       { C.showDevices() }
-func startSketch() bool  { return bool(C.startSketch()) }
+func wakeDevices()                 { C.wakeDevices() }
+func offerDevices(sketch bool) int { return int(C.offerDevices(C.bool(sketch))) }
 
 func isDefault() bool { return bool(C.isDefault()) }
 
@@ -50,6 +48,12 @@ func makeDefault() error {
 func signatureArrived(png *C.char) {
 	image := C.GoString(png)
 	go runtime.EventsEmit(signedApp.ctx, "unterschrift", image) // Vom Hauptthread aus gibt Wails den Text doppelt frei und stürzt ab.
+}
+
+//export pagesArrived
+func pagesArrived(list *C.char, scan C.bool) {
+	pages := signedApp.receive(strings.Split(C.GoString(list), "\n"), bool(scan))
+	go runtime.EventsEmit(signedApp.ctx, "seiten", pages)
 }
 
 //export settingsRequested

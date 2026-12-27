@@ -357,3 +357,12 @@ function collectGarbage(doc) {
   }
   for (const [ref] of context.enumerateIndirectObjects()) if (!seen.has(ref)) context.delete(ref)
 }
+
+/** Ein Foto als eigene Seite: A4, hoch oder quer wie das Bild. Der schmale Rand bleibt, damit beim Drucken nichts fehlt. */
+export async function photoToPdf(jpeg) {
+  const doc = await PDFDocument.create(), image = await doc.embedJpg(jpeg), edge = 24
+  const [width, height] = image.width > image.height ? [841.89, 595.28] : [595.28, 841.89]
+  const size = image.scaleToFit(width - 2 * edge, height - 2 * edge)
+  doc.addPage([width, height]).drawImage(image, { x: (width - size.width) / 2, y: (height - size.height) / 2, ...size })
+  return doc.save()
+}

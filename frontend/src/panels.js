@@ -1,9 +1,9 @@
-import { isMacApp, signOnDevice } from './backend.js'
+import { isMacApp, startDevice } from './backend.js'
 import { unlock } from './dateien.js'
 import { $, button, foot, h, keyOf, openSheet, palette, passwordField, pickImage, problem, swap, toast } from './dom.js'
 import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pickedItem, placeCentered, writeAt } from './editor.js'
 import { openSettings } from './einstellungen.js'
-import { addEntry, imageOf, importImage, inks, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
+import { addEntry, imageOf, importImage, inks, keepEntry, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
 import { renderDesk } from './tisch.js'
 import { changed, commit, isLocked, pages, state } from './store.js'
 
@@ -87,7 +87,19 @@ function template(entry, name, neighbour) {
       changed()
       if (byKeyboard) (root.querySelector(`[data-k="${neighbour}"]`) ?? root.querySelector(`[data-kind="${entry.kind}"] button`)).focus()
       toast(`${name} gelöscht.`, { label: 'Rückgängig', run: async () => { await restore(); changed() } })
-    }, { only: true, class: 'loeschen', 'data-k': `x${entry.id}` }))
+    }, { only: true, class: 'loeschen', 'data-k': `x${entry.id}` }),
+    entry.temp && button('save', 'Dauerhaft speichern', (e) => keep(entry.id, e.detail === 0), { class: 'behalten', title: 'Sonst ist die Unterschrift nach dem Beenden weg', 'data-k': `b${entry.id}` }))
+}
+async function keep(id, byKeyboard) {
+  try {
+    await keepEntry(id)
+    toast('Dauerhaft gespeichert. Die Unterschrift liegt ab jetzt immer bereit.')
+  } catch (error) {
+    console.error(error)
+    problem('Speichern hat nicht geklappt. Bis zum Beenden ist die Unterschrift trotzdem da.')
+  }
+  changed()
+  if (byKeyboard) root.querySelector(`[data-k="${id}"]`)?.focus() // der gedrückte Knopf ist weg
 }
 export function signatures() {
   const list = listOf('sign'), held = state.hand?.kind === 'sign', look = list.length ? 'breit' : 'ruhig' // die erste Unterschrift ist der nächste Schritt
@@ -125,26 +137,27 @@ export let hint = null
 let searching = false
 /** Aus dem Finder: Die Zeichenfläche auf iPhone oder iPad gleich mit öffnen. */
 export function signNow() {
-  askDevice(true)
+  askDevice()
 }
 
-/** macOS zeigt die iPhones und iPads des angemeldeten Apple Accounts zur Auswahl. `direct`: bei nur einem Gerät ohne Auswahl. */
-async function askDevice(direct = false) {
+export const noDevice = ['Gerade ist kein iPhone oder iPad erreichbar. Prüf am Gerät:', 'Es ist entsperrt und liegt in der Nähe.', 'Es hat denselben Apple Account wie dieser Mac.', 'WLAN, Bluetooth und Handoff sind an.']
+/** Öffnet auf iPhone oder iPad die Zeichenfläche. Bei mehreren Geräten liegt vorher eine Auswahl am Mauszeiger. */
+async function askDevice() {
   if (searching) return
   state.tool = 'sign'
   const tell = (busy, ...message) => { searching = busy; hint = message; renderTools() }
   tell(true, 'Sucht iPhones und iPads in der Nähe …')
   try {
-    const started = await signOnDevice(direct)
-    tell(false, ...(started ? ['Weiter auf dem iPhone oder iPad:'] : ['So geht es weiter:', 'Gerät auswählen, dann „Zeichnung hinzufügen“.']),
+    const started = await startDevice(true)
+    tell(false, ...(started ? ['Weiter auf dem iPhone oder iPad:'] : ['So geht es weiter:', 'Gerät auswählen.']),
       'iPhone quer halten, Kamera links.', 'Unterschreiben und auf „Fertig“ tippen.')
   } catch (error) {
     console.error(error)
-    tell(false, 'Gerade ist kein iPhone oder iPad erreichbar. Prüf am Gerät:', 'Es ist entsperrt und liegt in der Nähe.', 'Es hat denselben Apple Account wie dieser Mac.', 'WLAN, Bluetooth und Handoff sind an.')
+    tell(false, ...noDevice)
   }
 }
 
-/** Die Unterschrift vom Gerät liegt sofort in der Hand. Hinterlegt wird sie nur auf Wunsch, sie kann von jemand anderem sein. */
+/** Die Unterschrift vom Gerät liegt sofort in der Hand. Dauerhaft gespeichert wird sie nur auf Wunsch, sie kann von jemand anderem sein. */
 export async function receiveSignature(png) {
   hint = null
   try {
@@ -152,10 +165,9 @@ export async function receiveSignature(png) {
     // Das iPhone liefert die Zeichenfläche immer hochkant. Quer gehalten, Kamera links, läuft der Name darin von oben nach unten.
     const { naturalWidth, naturalHeight } = await loadImage(data)
     if (naturalHeight > naturalWidth * 1.3) data = await turnLeft(data)
-    if (!pages().length) return await store({ kind: 'sign', data })
-    await use({ kind: 'sign', data })
-    toast('Die Unterschrift ist da. Klick jetzt auf die Stelle im Dokument.',
-      { label: 'Auch hinterlegen', run: async () => { if (await store({ kind: 'sign', data })) toast('Hinterlegt.') } })
+    const entry = await addEntry({ kind: 'sign', data, temp: true }), here = pages().length > 0
+    here ? await use(entry) : changed()
+    toast(`Die Unterschrift ist da. ${here ? 'Klick jetzt auf die Stelle im Dokument.' : 'Öffne ein Dokument, dann liegt sie bereit.'}`, { label: 'Dauerhaft speichern', run: () => keep(entry.id) })
   } catch (error) {
     console.error(error)
     problem('Die Unterschrift kam an, ließ sich aber nicht lesen.')
@@ -182,17 +194,14 @@ function take(entry, byKeyboard) {
 }
 
 async function store(entry) {
-  let stored = false
   hint = null
   try {
     await addEntry(entry)
-    stored = true
   } catch (error) {
     console.error(error)
     problem('Hinterlegen hat nicht geklappt. Bis zum Beenden ist es trotzdem da.')
   }
   changed()
-  return stored
 }
 async function importFile(file) {
   try { await store({ kind: 'sign', data: await importImage(file) }) } catch (error) { problem(error.message) }

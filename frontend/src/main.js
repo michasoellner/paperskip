@@ -1,8 +1,9 @@
-import { isMacApp, onCommand, onFiles, onOpened, onSignature, onSignRequest, setMenu } from './backend.js'
+import { isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu } from './backend.js'
 import { $, button, emblem, h, keyOf, slogan, toast } from './dom.js'
 import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFile, unlock } from './dateien.js'
 import { pageReady, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
+import { addFromDevice, deviceButton, receivePages } from './geraet.js'
 import { openSettings } from './einstellungen.js'
 import { closeSearch, openSearch, searchAgain, selectPage } from './lesen.js'
 import { renderHead } from './kopf.js'
@@ -33,7 +34,7 @@ function renderWelcome() {
   start.append(h('div', { class: 'willkommen' }, emblem(), slogan(),
     h('h1', {}, 'Leg deine PDFs hier ab'),
     h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word und Excel gehen auch.'),
-    button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }),
+    h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }), deviceButton('Foto oder Scan vom iPhone')),
     h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.')))
 }
 
@@ -56,7 +57,7 @@ addEventListener('resize', () => { const was = document.body.className; fitWindo
 
 // ---------- Befehle aus Tastatur und Menü „Ablage“ ----------
 
-const commands = { open: pickFiles, close: goHome, save: () => save(), saveAs: () => save(true), mail, print, find: openSearch, settings: openSettings }
+const commands = { open: pickFiles, device: addFromDevice, close: goHome, save: () => save(), saveAs: () => save(true), mail, print, find: openSearch, settings: openSettings }
 function run(command) {
   if ($('#frage').open) return
   if (document.activeElement.matches('input, textarea')) document.activeElement.blur() // übernimmt, was gerade getippt wird
@@ -136,6 +137,7 @@ onRefused(() => toast('Dieses PDF ist gegen Änderungen geschützt.', { label: '
 if (isMacApp) document.body.classList.add('mac')
 fitWindow()
 onSignature(receiveSignature)
+onPages(receivePages)
 if (!localStorage.eingefuehrt) openIntro()
 onSignRequest(signFile)
 onOpened(openFromSystem)

@@ -17,9 +17,7 @@ func setMenu(_, _ bool) {} // Windows zeigt keine Menüleiste
 // Unter Windows druckt die Oberfläche selbst, und Apples Geräte gibt es nur am Mac.
 func printPDF(string, string) error { return errors.ErrUnsupported }
 func wakeDevices()                  {}
-func deviceChoices() int            { return 0 }
-func showDevices()                  {}
-func startSketch() bool             { return false }
+func offerDevices(bool) int         { return 0 }
 
 func isDefault() bool { return false }
 

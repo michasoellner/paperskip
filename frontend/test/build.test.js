@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { PDFDocument, PDFName, StandardFonts, degrees } from '@cantoo/pdf-lib'
-import { buildPdf } from '../src/build.js'
+import { buildPdf, photoToPdf } from '../src/build.js'
 import { BASE, isPlain, RULE } from '../src/text.js'
 import { bounds, fields, open, render, text } from './helpers.js'
 
@@ -225,4 +225,17 @@ test('isPlain lässt genau das durch, was die Standardschrift im PDF kann', asyn
   }
   assert.ok(isPlain('Erfurt, 26.12.2026 – „Grüße“ für 5 €\nß'))
   assert.ok(!isPlain('Łódź') && !isPlain('✓') && !isPlain('😀'))
+})
+
+test('Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild, und bleibt unverzerrt', async () => {
+  for (const [w, h, page] of [[400, 300, [842, 595]], [300, 400, [595, 842]], [100, 900, [595, 842]]]) {
+    const canvas = createCanvas(w, h), ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#f00'
+    ctx.fillRect(0, 0, w, h)
+    const image = await render(await (await open(await photoToPdf(canvas.toBuffer('image/jpeg')))).getPage(1))
+    assert.ok(Math.abs(image.width - page[0]) < 2 && Math.abs(image.height - page[1]) < 2, `${image.width}×${image.height}`)
+    const box = bounds(image, (r, g) => r > 200 && g < 60)
+    assert.ok(Math.abs((box.w * image.width) / (box.h * image.height) - w / h) < 0.02, 'verzerrt')
+    assert.ok(Math.abs(box.x + box.w / 2 - 0.5) < 0.005 && Math.abs(box.y + box.h / 2 - 0.5) < 0.005 && box.x * image.width > 20 && box.y * image.height > 20, 'nicht mittig oder ohne Rand')
+  }
 })

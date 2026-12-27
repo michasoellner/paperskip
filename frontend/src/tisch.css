@@ -42,6 +42,9 @@ body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) a
 .tisch #zeug .werkzeug :is(.ruhig, .breit):hover { background: color-mix(in oklab, var(--text) 14%, var(--flaeche-2)); }
 .werkzeug .vorrat, .werkzeug .vorrat.stamp { display: flex; gap: var(--a3); min-width: 7rem; padding: var(--a2); overflow-x: auto; }
 .werkzeug .vorlage { flex: none; grid-template-columns: auto auto; }
+.werkzeug .vorlage:has(.behalten) { grid-template-columns: repeat(3, auto); }
+.werkzeug .vorlage .behalten { grid-column: auto; line-height: 1.2; text-align: left; white-space: normal; }
+.werkzeug .vorlage .behalten span:not(.icon) { width: min-content; } /* zwei Zeilen, dann passt er neben die Unterschrift */
 .werkzeug .vorlage > button:first-child { width: 8.25rem; height: 3.75rem; padding: var(--a3); }
 .werkzeug .stamp .vorlage > button:first-child { width: 6.25rem; }
 .werkzeug .vorlage.lang > button:first-child { width: 9.5rem; }

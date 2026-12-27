@@ -1,7 +1,8 @@
 import { loadLibrary, saveLibrary } from './backend.js'
 import { uid } from './table.js'
 
-// Einträge: {id, kind:'sign'|'stamp', data} (Bild) oder {id, kind:'stamp', text, color, date} (Textstempel)
+// Einträge: {id, kind:'sign'|'stamp', data} (Bild) oder {id, kind:'stamp', text, color, date} (Textstempel).
+// `temp`: nur bis zum Beenden da und nie auf der Festplatte, etwa die Unterschrift von jemand anderem.
 export const colors = { Rot: '#C4372B', Blau: '#2456C8', Grün: '#1F7A4D', Schwarz: '#1C2333' }
 export const inks = { Blau: '#1B3A8A', Schwarz: '#1C2333' }
 const starter = () => [
@@ -19,15 +20,24 @@ export async function initLibrary() {
 export const libraryState = () => entries
 export const listOf = (kind) => entries.filter((e) => e.kind === kind)
 
+const persist = () => saveLibrary(entries.filter((e) => !e.temp))
 export async function addEntry(entry) {
-  entries = [{ id: uid(), ...entry }, ...entries]
-  await saveLibrary(entries)
+  const added = { id: uid(), ...entry }
+  entries = [added, ...entries]
+  if (!entry.temp) await persist()
+  return added
+}
+/** Hinterlegt, was bisher nur bis zum Beenden da war. Klappt das nicht, bleibt es dabei. */
+export async function keepEntry(id) {
+  const before = entries
+  entries = entries.map((e) => (e.id === id ? { ...e, temp: undefined } : e))
+  try { await persist() } catch (error) { entries = before; throw error }
 }
 export async function removeEntry(id) {
   const before = entries
   entries = entries.filter((e) => e.id !== id)
-  await saveLibrary(entries)
-  return async () => { entries = before; await saveLibrary(entries) }
+  await persist()
+  return async () => { entries = before; await persist() }
 }
 
 /** Bilddaten eines Eintrags; Textstempel werden erst hier gezeichnet, damit das Datum stimmt. */

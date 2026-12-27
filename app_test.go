@@ -153,6 +153,30 @@ func TestServeOnlyGrantedFiles(t *testing.T) {
 	}
 }
 
+// Fotos und Scans vom iPhone liegen nur im Speicher und sind nach dem Abholen weg.
+func TestPagesFromDeviceServedOnce(t *testing.T) {
+	app := &App{}
+	app.receive([]string{base64.StdEncoding.EncodeToString([]byte("erste"))}, false)
+	pages := app.receive([]string{"kein Base64", base64.StdEncoding.EncodeToString([]byte("zweite"))}, true)
+	if len(pages) != 1 || !pages[0].Scan {
+		t.Fatalf("%+v", pages)
+	}
+	for i, want := range []int{200, 404} {
+		res := httptest.NewRecorder()
+		app.ServeHTTP(res, httptest.NewRequest("GET", pages[0].URL, nil))
+		if res.Code != want || (want == 200 && res.Body.String() != "zweite") {
+			t.Errorf("Abruf %d: %d %q", i+1, res.Code, res.Body)
+		}
+	}
+	for _, url := range []string{"/vomgeraet/9", "/vomgeraet/-1", "/vomgeraet/x"} {
+		res := httptest.NewRecorder()
+		app.ServeHTTP(res, httptest.NewRequest("GET", url, nil))
+		if res.Code != 404 {
+			t.Errorf("%s: %d", url, res.Code)
+		}
+	}
+}
+
 func TestDraftMailCarriesAllAttachments(t *testing.T) {
 	dir := t.TempDir()
 	want := map[string]string{"Größe 1.pdf": strings.Repeat("a", 200), "B.pdf": "b"}

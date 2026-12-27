@@ -93,6 +93,10 @@ func (a *App) isGranted(path string) bool {
 
 // ServeHTTP liefert den Inhalt freigegebener Dateien, das spart den Umweg über Base64.
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, arrivedAt) {
+		a.serveArrived(w, r.URL.Path)
+		return
+	}
 	id, err := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/datei/"))
 	a.mu.Lock()
 	path := ""

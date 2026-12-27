@@ -2,6 +2,7 @@ import { $, button, calm, h, icon, keyOf, swap } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { markHere, openEditor, showPage, writeAt } from './editor.js'
 import { fitPages, pageWidth } from './geometry.js'
+import { deviceButton } from './geraet.js'
 import { itemElement, placeImage } from './items.js'
 import { blankPages, remove, removeBlank, shift } from './seiten.js'
 import { changed, commit, facts, isLocked, pages, sources, state, titleOf } from './store.js'
@@ -110,7 +111,7 @@ const bar = h('div', { class: 'seitenleiste', role: 'toolbar', 'aria-label': 'Se
 function renderBar() {
   const blank = blankPages().length
   swap(bar, state.selected.size ? chosenButtons() : [
-    button('plus', 'Datei anfügen', pickFiles, { ...one, title: `Datei anfügen (${keyOf('O')})` }),
+    button('plus', 'Datei anfügen', pickFiles, { ...one, title: `Datei anfügen (${keyOf('O')})` }), deviceButton('Vom iPhone anfügen', one),
     ...cutButtons(),
     button('fileOff', blank ? `Leere Seiten entfernen (${blank})` : 'Leere Seiten entfernen', removeBlank, one),
   ])
@@ -146,7 +147,7 @@ export function renderRegister(still = false) {
         h('div', { class: 'mehr' }, h('span', { class: 'anzahl' }, `${part.pages.length} ${part.pages.length === 1 ? 'Seite' : 'Seiten'}`),
           i > 0 && button('link', 'Verbinden', () => commit({ parts: joinWithPrevious(state.parts, part.id) }), { 'data-k': `z${part.id}`, title: 'Mit den Seiten davor verbinden' }))),
       h('div', { class: 'seiten', role: 'group', 'aria-label': `Seiten${many ? ` von ${titleOf(part)}` : ''}. Pfeiltasten wechseln die Seite${over ? ', die Leertaste wählt aus' : ''}.` }, part.pages.map((page, n) => renderCard(page, index++, list.length, n === 0, width))))),
-    !over && button('plus', 'Datei anfügen', pickFiles, { class: 'dazu', title: `Datei anfügen (${keyOf('O')})` }),
+    !over && button('plus', 'Datei anfügen', pickFiles, { class: 'dazu', title: `Datei anfügen (${keyOf('O')})` }), !over && deviceButton('Vom iPhone', { class: 'dazu' }),
   ])
   root.classList.toggle('eine-datei', oneFile())
   root.scrollTop = scroll
