@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { formatCell, formatCode, general } from './cellformat.js'
-import { areaOf, cellAt, chunks, columnPixels } from './grid.js'
+import { areaOf, areasIn, cellAt, chunks, columnPixels } from './grid.js'
 import { t, told } from './sprache.js'
 import { fontStack, typeset, unreadable } from './word.js'
 
@@ -37,7 +37,7 @@ export async function xlsxToPdf(bytes) {
   const from1904 = flag(one(book, 'workbookPr'), 'date1904')
   const names = all(one(book, 'definedNames'), 'definedName')
   const sheets = all(one(book, 'sheets'), 'sheet').map((el, i) => ({
-    path: bookRels.get(attr(el, 'id')), hidden: /hidden/i.test(attr(el, 'state') ?? ''),
+    index: i,     path: bookRels.get(attr(el, 'id')), hidden: /hidden/i.test(attr(el, 'state') ?? ''),
     area: names.find((n) => attr(n, 'name') === '_xlnm.Print_Area' && +attr(n, 'localSheetId') === i)?.textContent,
   })).filter((s) => !s.hidden && /worksheets\//.test(s.path))
 
@@ -52,7 +52,7 @@ export async function xlsxToPdf(bytes) {
     const { pdf } = await typeset(async (host) => {
       const digit = Math.max(1, Math.round(widthOf('0', looks.fonts[0])))
       const read = []
-      for (const { path, area } of sheets) read.push(await readSheet(await xml(path), { path, area, looks, strings, from1904, digit, rels: await rels(path), xml, relsOf: rels, picture }))
+      for (const { path, area, index } of sheets) read.push(await readSheet(await xml(path), { path, area, index, looks, strings, from1904, digit, rels: await rels(path), xml, relsOf: rels, picture }))
       const filled = read.filter((s) => s.used)
       for (const sheet of filled.length ? filled : read.slice(0, 1)) for (const page of layOut(sheet)) {
         if (spots.push(page.spot) > MAX_PAGES) throw told(t`Diese Excel-Mappe hat über ${MAX_PAGES} Druckseiten. Bitte in Excel einen Druckbereich festlegen.`)
@@ -126,7 +126,7 @@ function readText(si, looks) {
 
 // ---------- Blatt lesen ----------
 
-async function readSheet(root, { path, area, looks, strings, from1904, digit, rels, xml, relsOf, picture }) {
+async function readSheet(root, { path, area, index, looks, strings, from1904, digit, rels, xml, relsOf, picture }) {
   const format = one(root, 'sheetFormatPr')
   const normal = columnPixels(+(attr(format, 'defaultColWidth') ?? 0), digit) || Math.ceil((+(attr(format, 'baseColWidth') ?? 8) * digit + 5) / 8) * 8
   const cols = all(one(root, 'cols'), 'col').map((el) => ({ from: attr(el, 'min') - 1, to: attr(el, 'max') - 1, width: flag(el, 'hidden') ? 0 : columnPixels(+(attr(el, 'width') ?? 0), digit) || normal }))
@@ -161,7 +161,7 @@ async function readSheet(root, { path, area, looks, strings, from1904, digit, re
 
   const pictures = await readDrawing(rels.get(attr(one(root, 'drawing'), 'id')), { xml, relsOf, picture, colWidth, rowHeight })
   for (const p of pictures) use(p.col, p.row, reach(colWidth, p.col, p.x + p.w), reach(rowHeight, p.row, p.y + p.h))
-  return { root, path, cells, merges, colWidth, rowHeight, pictures, used: used.right < 0 ? null : used, areas: (area ?? '').split(/,(?=(?:[^']*'[^']*')*[^']*$)/).map((a) => areaOf(a, used)).filter(Boolean) }
+  return { root, path, index, cells, merges, colWidth, rowHeight, pictures, used: used.right < 0 ? null : used, areas: areasIn(area ?? '').map((a, part) => { const found = areaOf(a, used); return found && { ...found, part } }).filter(Boolean) }
 }
 
 const span = (size, from, to) => { let sum = 0; for (let i = from; i <= to; i++) sum += size(i); return sum }
@@ -271,7 +271,9 @@ function* layOut(sheet) {
         fillPage(section, { cells, merges, colWidth, rowHeight, pictures, grid: flag(options, 'gridLines') }, { x0, x1, y0, y1, left: start, top, scale })
         // Das Raster geht über den Seitenrand hinaus, denn auch neben oder unter der Tabelle darf unterschrieben werden.
         const sizes = (size, from, length) => { const list = []; let sum = 0; for (let i = from; sum <= length && list.length < 5000; i++) { list.push(size(i)); sum += size(i) } return list }
-        yield { section, spot: { sheet: path, scale, left: start * 0.75, top: top * 0.75, col: x0, row: y0, cols: sizes(colWidth, x0, width / scale), rows: sizes(rowHeight, y0, height / scale) } }
+        const last = (size, from, length) => chunks(size, from, from + 5000, length)[0][1]
+        const print = area.part === undefined ? undefined : { sheet: sheet.index, part: area.part, col: last(colWidth, x0, (wide / scale) * slack), row: last(rowHeight, y0, (high / scale) * slack) }
+        yield { section, spot: { print, sheet: path, scale, left: start * 0.75, top: top * 0.75, col: x0, row: y0, cols: sizes(colWidth, x0, width / scale), rows: sizes(rowHeight, y0, height / scale) } }
       }
     }
   }

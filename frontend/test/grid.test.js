@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { areaOf, cellAt, chunks, columnPixels } from '../src/grid.js'
+import { areaOf, cellAt, chunks, columnPixels, widen } from '../src/grid.js'
 
 test('Zellbezüge und Druckbereiche', () => {
   assert.deepEqual(cellAt('A1'), { col: 0, row: 0 })
@@ -11,6 +11,16 @@ test('Zellbezüge und Druckbereiche', () => {
   assert.deepEqual(areaOf('Tabelle1!$A:$D', used), { left: 0, top: 0, right: 3, bottom: 90 })
   assert.deepEqual(areaOf('Tabelle1!$1:$40', used), { left: 0, top: 0, right: 5, bottom: 39 })
   assert.equal(areaOf('#REF!', used), null)
+})
+
+test('Ein Druckbereich wächst nur so weit, wie es die Unterschrift braucht', () => {
+  assert.equal(widen("'A, B'!$A$1:$E$18", { col: 2, row: 25 }), "'A, B'!$A$1:$E$26")
+  assert.equal(widen('T!$B$3:$D$9', { col: 27, row: 1 }), 'T!$B$2:$AB$9')
+  assert.equal(widen('T!$B$3:$D$9', { col: 0, row: 4 }), 'T!$A$3:$D$9')
+  assert.equal(widen('T!$C$4', { col: 2, row: 3 }), 'T!$C$4')
+  assert.equal(widen('T!$C$4', { col: 3, row: 3 }), 'T!$C$4:$D$4')
+  assert.equal(widen('T!$A:$D', { col: 5, row: 99 }), 'T!$A:$F')
+  assert.equal(widen('T!$1:$40', { col: 5, row: 44 }), 'T!$1:$45')
 })
 
 test('Seitenumbruch: volle Seiten, feste Umbrüche, übergroße Zeilen', () => {

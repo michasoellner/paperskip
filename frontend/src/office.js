@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { areasIn, widen } from './grid.js'
 import { t } from './sprache.js'
 
 // Legt Unterschriften und Stempel als Bilder in eine Word- oder Excel-Datei. Geändert wird nur der Text an der
@@ -23,7 +24,10 @@ export function markFor(kind, spot, { x, y, w, h, data }, page) {
     return [i, rest]
   }
   const [col, colOff] = find(spot.cols, Math.max(0, px(left - spot.left))), [row, rowOff] = find(spot.rows, Math.max(0, px(top - spot.top)))
-  return { sheet: spot.sheet, col: spot.col + col, colOff, row: spot.row + row, rowOff, w: px(width), h: px(height), data }
+  const from = { col: spot.col + col, row: spot.row + row }, end = (size, off, sizes) => { let i = 0; for (off += size; i < sizes.length - 1 && off > sizes[i]; i++) off -= sizes[i]; return i }
+  const print = spot.print && { sheet: spot.print.sheet, part: spot.print.part, from, to: { // eine Zeile, die nur unten übersteht, gäbe sonst eine leere Seite mehr
+    col: Math.max(from.col, Math.min(from.col + end(px(width), colOff, spot.cols.slice(col)), spot.print.col)), row: Math.max(from.row, Math.min(from.row + end(px(height), rowOff, spot.rows.slice(row)), spot.print.row)) } }
+  return { sheet: spot.sheet, ...from, colOff, rowOff, w: px(width), h: px(height), data, print }
 }
 
 export async function signOffice(kind, bytes, marks) {
@@ -31,7 +35,10 @@ export async function signOffice(kind, bytes, marks) {
   const zip = await JSZip.loadAsync(bytes)
   if ((await read(zip, kind === 'word' ? 'word/document.xml' : 'xl/workbook.xml'))?.includes('purl.oclc.org/ooxml')) throw new Error(t`Die Datei hat das seltene Format „Strict Open XML“. Als PDF geht es.`)
   if (kind === 'word') await signWord(zip, marks)
-  else for (const sheet of new Set(marks.map((m) => m.sheet))) await signSheet(zip, sheet, marks.filter((m) => m.sheet === sheet))
+  else {
+    for (const sheet of new Set(marks.map((m) => m.sheet))) await signSheet(zip, sheet, marks.filter((m) => m.sheet === sheet))
+    await widenPrintAreas(zip, marks)
+  }
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
 }
 
@@ -165,6 +172,17 @@ async function signSheet(zip, sheet, marks) {
   write(zip, part, append(drawing.replace(/<((?:\w+:)?wsDr\b[^>]*)\/>\s*$/, (_, tag) => `<${tag}></${tag.split(/\s/)[0]}>`), 'wsDr', () => marks.map((m) =>
     `<xdr:oneCellAnchor xmlns:xdr="${DRAWING}/spreadsheetDrawing"><xdr:from><xdr:col>${m.col}</xdr:col><xdr:colOff>${emu(m.colOff)}</xdr:colOff><xdr:row>${m.row}</xdr:row><xdr:rowOff>${emu(m.rowOff)}</xdr:rowOff></xdr:from>`
     + `<xdr:ext cx="${emu(m.w)}" cy="${emu(m.h)}"/>${picture('xdr', ++id, imageOf(m.data), emu(m.w), emu(m.h))}<xdr:clientData/></xdr:oneCellAnchor>`).join('')))
+}
+
+/** Excel druckt und PaperSkip zeigt nur den Druckbereich. Was darunter oder daneben unterschrieben ist, soll mit hinein. */
+async function widenPrintAreas(zip, marks) {
+  const xml = await read(zip, 'xl/workbook.xml')
+  const wider = xml?.replace(/(<(?:\w+:)?definedName\b([^>]*)>)([^<]*)/g, (all, tag, head, text) => {
+    const mine = /\bname="_xlnm\.Print_Area"/.test(head) ? marks.filter((m) => m.print && new RegExp(`\\blocalSheetId="${m.print.sheet}"`).test(head)) : []
+    if (!mine.length) return all
+    return tag + areasIn(text).map((area, i) => mine.filter((m) => m.print.part === i).reduce((now, m) => widen(widen(now, m.print.from), m.print.to), area)).join()
+  })
+  if (wider !== xml) write(zip, 'xl/workbook.xml', wider)
 }
 
 /** Das Schema schreibt die Reihenfolge vor: `drawing` steht vor diesen Elementen, die aber auch verschachtelt vorkommen. */

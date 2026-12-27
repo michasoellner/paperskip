@@ -88,6 +88,15 @@ test('Excel: vorhandene Zeichnungen bleiben und werden ergänzt', async () => {
   assert.match(await text('xl/drawings/_rels/drawing4.xml.rels'), /Target="\.\.\/media\//)
 })
 
+test('Excel: eine Unterschrift neben dem Druckbereich nimmt ihn mit, andere Bereiche bleiben', async () => {
+  const book = (first) => `<workbook><sheets/><definedNames><definedName name="_xlnm.Print_Area" localSheetId="1">B!$A$1:$B$2</definedName><definedName localSheetId="0" name="_xlnm.Print_Area">${first}</definedName><definedName name="Summe">A!$A$1</definedName></definedNames></workbook>`
+  const files = { '[Content_Types].xml': types, 'xl/workbook.xml': book("'A &amp; B, C'!$A$1:$E$18,'A &amp; B, C'!$G$1:$H$4"), 'xl/worksheets/sheet1.xml': sheet('') }
+  const sign = async (print) => (await read(await signOffice('excel', await pack(files), [{ ...inExcel, print }]))).text('xl/workbook.xml')
+  assert.equal(await sign({ sheet: 0, part: 0, from: { col: 2, row: 25 }, to: { col: 3, row: 28 } }), book("'A &amp; B, C'!$A$1:$E$29,'A &amp; B, C'!$G$1:$H$4"))
+  assert.equal(await sign({ sheet: 0, part: 0, from: { col: 2, row: 5 }, to: { col: 3, row: 8 } }), files['xl/workbook.xml'])
+  assert.equal(await sign(undefined), files['xl/workbook.xml'])
+})
+
 test('die Lage auf der Seite wird zu Absatz und Zelle', () => {
   const page = { width: 600, height: 800 }, item = { x: 0.5, y: 0.5, w: 0.25, h: 0.05, data: png }
   const spots = [{ p: 3, x: 70, y: 100 }, { p: 8, x: 70, y: 410 }, { p: 9, x: 320, y: 410 }, { p: 10, x: 70, y: 600 }]
@@ -97,6 +106,10 @@ test('die Lage auf der Seite wird zu Absatz und Zelle', () => {
   // 270 pt vom Blattrand = 360 px, bei halber Größe 720 px: 320 px in Spalte 3; (400-30) pt = 986,67 px: 946,67 px in Zeile 12
   const mark = markFor('excel', spot, item, page)
   assert.deepEqual([mark.col, Math.round(mark.colOff), mark.row, Math.round(mark.rowOff), mark.w, Math.round(mark.h)], [3, 320, 12, 947, 400, 107])
+  assert.equal(mark.print, undefined)
+  // Der Druckbereich soll das Bild fassen, aber keine Zeile mitnehmen, die erst auf die nächste Seite passt.
+  const small = { ...spot, cols: [200, 200, 200, 800], rows: Array(40).fill(40), print: { sheet: 2, part: 1, col: 9, row: 36 } }
+  assert.deepEqual(markFor('excel', small, item, page).print, { sheet: 2, part: 1, from: { col: 3, row: 34 }, to: { col: 3, row: 36 } })
 })
 
 test('ein echtes Word-Dokument bleibt lesbar', async () => {
