@@ -31,7 +31,7 @@ const questions = [
 ].filter(Boolean)
 
 export const faq = () => [
-  h('div', { class: 'einladung' }, h('p', {}, 'Neu hier? Die Einführung zeigt dir in sechs kurzen Schritten, was geht.'), button(null, 'Einführung ansehen', openIntro)),
+  h('div', { class: 'einladung' }, h('p', {}, 'Neu hier? Die Einführung zeigt dir in sieben kurzen Schritten, was geht.'), button(null, 'Einführung ansehen', openIntro)),
   h('div', { class: 'fragen' }, questions.map(([question, ...answer]) => h('details', {}, h('summary', {}, question), h('div', { class: 'antwort' }, paragraphs(answer))))),
 ]
 

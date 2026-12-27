@@ -110,7 +110,7 @@ input.titel, .teil > header input { border-color: transparent; background: trans
 :is(input.titel, .teil > header input):focus { background: var(--flaeche); border-color: var(--kante); }
 #stand { white-space: nowrap; margin-left: var(--a3); }
 #stand span { display: inline-flex; align-items: center; gap: var(--a2); padding: 0 var(--a3); }
-#stand .fertig .icon { color: var(--erfolg); }
+#stand .icon { color: var(--erfolg); }
 #sichern .haupt { min-height: calc(var(--knopf) + var(--a2)); }
 #sichern .haupt:first-child { min-width: 6.5rem; padding: 0 var(--a5); }
 #kopf #sichern { gap: var(--strich); }
