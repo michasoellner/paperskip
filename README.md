@@ -72,8 +72,8 @@ Im **Klemmbrett** liegt eine Seite fest vor dir. Im **Karussell** drehst du die 
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/bilder/mac.webp" alt="Startseite auf dem Mac mit den Knöpfen „Dateien auswählen“ und „Foto oder Scan vom iPhone“"><br><b>Mac:</b> im Alltag im Einsatz und gründlicher geprüft.</td>
-    <td width="50%" valign="top"><img src="docs/bilder/windows.webp" alt="Startseite unter Windows mit dem Knopf „Dateien auswählen“"><br><b>Windows:</b> noch in ersten Versuchen. Das Bild ist auf dem Mac nachgestellt.</td>
+    <td width="50%" valign="top"><img src="docs/bilder/mac.webp" alt="Startseite auf dem Mac mit den Knöpfen „Dateien auswählen“ und „Foto oder Scan vom iPhone“"></td>
+    <td width="50%" valign="top"><img src="docs/bilder/windows.webp" alt="Startseite unter Windows mit dem Knopf „Dateien auswählen“"></td>
   </tr>
 </table>
 
