@@ -93,7 +93,7 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 .schmal .eigenschaften:has(.feldtafel) { position: absolute; top: auto; bottom: calc(100% + var(--a4)); max-height: 50vh; } /* bleibt offen, während man an den Feldern arbeitet */
 
 /* ---------- Gestaltung zur Wahl, Farben der Zeichnungen ---------- */
-.gestaltungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--a4); margin: 0; padding: 0; border: 0; }
+.gestaltungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--a4); margin: 0; padding: 0; border: 0; }
 .gestaltungen legend { margin-bottom: var(--a3); padding: 0; font-weight: var(--fest); }
 .gestaltungen label { position: relative; display: grid; align-content: start; gap: var(--a2); padding: var(--a4); border-radius: var(--r3); outline: var(--strich) solid var(--kante); outline-offset: -1px; font-weight: var(--normal); }
 .gestaltungen label:hover { background: var(--flaeche-2); }

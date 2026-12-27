@@ -4,7 +4,7 @@
 
 *Keep it simple. Skip the paper*
 
-**Version 1.2.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
+**Version 1.3.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
 
 ## Stand
 
@@ -64,14 +64,15 @@ Unterschriften, Text und Stempel liegen rechts im Schreibzeug: anklicken, dann a
 - **Mehrere auf einmal:** auf einer freien Stelle der Seite einen Rahmen um die Felder ziehen oder sie mit Umschalt anklicken. Schrift, Größe, Breite, Höhe und „Ausrichten“ gelten dann für alle markierten. Ist nichts markiert, gelten sie für das ganze Dokument. Mit der Tastatur: Tabulatortaste zum Feld, Leertaste markiert es dazu.
 - **Reihenfolge:** Jedes Feld zeigt seine Nummer, eine Linie den Weg der Tabulatortaste. „Zeile für Zeile“ und „Spalte für Spalte“ sortieren von selbst. Oder man klickt die Felder der Reihe nach an.
 
-## Zwei Gestaltungen zur Wahl
+## Drei Gestaltungen zur Wahl
 
 Das Zahnrad oben rechts (⌘ , oder Strg+,) öffnet die Einstellungen. Dort wechselt man jederzeit, auch mit offenem Dokument:
 
 - **Unterschriftsmappe** (voreingestellt): die Seite groß, die Werkzeuge rechts. So ist sie in dieser Anleitung beschrieben.
 - **Aufgeräumter Tisch:** alle Seiten im Blick, die Werkzeuge in einer Leiste unten.
+- **Papierflug:** Die Seiten liegen auf einem großen Rad. Man dreht es mit Mausrad oder Trackpad, zieht daran oder klickt auf die Nachbarseite. Die Werkzeuge schweben darunter. Die Startseite erzählt beim Herunterrollen, was PaperSkip kann.
 
-Beide können dasselbe.
+Alle drei können dasselbe. Wer im System „Bewegung reduzieren“ eingeschaltet hat, sieht den Papierflug ohne Animationen.
 
 ## Sichern
 

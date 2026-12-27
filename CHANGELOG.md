@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.3 (27. Dezember 2026)
+
+- Eine dritte Gestaltung, „Papierflug“: Die Seiten drehen sich auf einem großen Rad vorbei, die Werkzeuge schweben darunter. Mausrad, Trackpad, Ziehen oder ein Klick auf die Nachbarseite blättern.
+- Im Papierflug liegen die zuletzt geöffneten Dateien als Karten bereit. Weiter unten zeigt die Startseite, was PaperSkip alles kann.
+- Du wählst die Gestaltung in den Einstellungen unter „Aussehen“. Die beiden anderen bleiben, wie sie waren.
+
 ## 1.2 (27. Dezember 2026)
 
 - Formularfelder sehen von Anfang an gleich aus: eine Schrift, eine Größe. Ein neues Feld übernimmt die Höhe des vorigen und rastet beim Ziehen an den anderen ein.
