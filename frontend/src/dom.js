@@ -152,11 +152,11 @@ export function openSheet(title, ...children) {
 export const foot = (back, ...answers) => h('div', { class: 'knopfreihe' }, button(null, back, () => $('#frage').close('')), h('span', { class: 'dehner' }), ...answers)
 const facts = (lines) => h('div', { id: 'frage-text' }, [lines].flat().filter(Boolean).map((line) => h('p', {}, line)))
 
-/** Stellt eine Frage mit einem Knopf je Antwort. Der erste ist der Hauptknopf. Liefert die Antwort oder '' bei Abbruch. */
-export function choose(title, lines, answers) {
+/** Stellt eine Frage mit einem Knopf je Antwort. Der erste ist der Hauptknopf, `back` der Weg zurück. Liefert die Antwort oder '' bei Abbruch. */
+export function choose(title, lines, answers, back = 'Abbrechen') {
   return new Promise((resolve) => {
     const [main, ...others] = Object.entries(answers).map(([value, label], i) => button(null, label, () => sheet.close(value), { class: i ? '' : 'haupt' }))
-    const sheet = openSheet(title, facts(lines), foot('Abbrechen', ...others, main))
+    const sheet = openSheet(title, facts(lines), foot(back, ...others, main))
     sheet.onclose = () => resolve(sheet.returnValue)
     main.focus()
   })

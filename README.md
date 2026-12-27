@@ -46,7 +46,7 @@ Eingescannte Seiten sind Bilder. Darin findet die Suche nichts, und es gibt nich
 
 **Zuletzt geöffnet:** Die Startseite zeigt die letzten fünf Dateien. PaperSkip merkt sich dafür nur Name und Ort, auf diesem Computer. In den Einstellungen unter „Öffnen“ lässt sich das abschalten, die Liste ist dann gelöscht.
 
-**Per Doppelklick:** In den Einstellungen unter „Öffnen“ steht „Als Standardprogramm festlegen“. Unter Windows trägt sich PaperSkip damit ein und öffnet die Windows-Einstellungen, dort wählt man es für `.pdf` aus. Die `PaperSkip.exe` muss danach an ihrem Platz bleiben. Auf dem Mac gibt es immer ein Fenster: Ein neues PDF ersetzt das offene, bei ungesicherten Änderungen fragt PaperSkip vorher. Unter Windows bekommt jede Datei ihr eigenes Fenster.
+**Per Doppelklick:** In den Einstellungen unter „Öffnen“ steht „Als Standardprogramm festlegen“. Unter Windows trägt sich PaperSkip damit ein und öffnet die Windows-Einstellungen, dort wählt man es für `.pdf` aus. Die `PaperSkip.exe` muss danach an ihrem Platz bleiben. Auf dem Mac gibt es immer ein Fenster: Ist schon ein Dokument offen, fragt PaperSkip immer, bevor ein neues es ersetzt, auch wenn alles gesichert ist. Unter Windows bekommt jede Datei ihr eigenes Fenster.
 
 **Geschützte PDFs:** Ist ein PDF gegen Änderungen geschützt, öffnet PaperSkip es ohne Passwort zum Lesen. Erst „Bearbeiten …“ fragt nach dem Besitzer-Passwort. Ist auch Kopieren oder Drucken gesperrt, hält sich PaperSkip daran.
 

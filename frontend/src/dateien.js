@@ -245,14 +245,12 @@ export const mail = () => working('Hängt an …', 'Die E-Mail ließ sich nicht 
   toast(files.length > 1 ? `Neue E-Mail mit ${files.length} PDFs im Anhang.` : `Neue E-Mail mit „${files[0].name}.pdf“ im Anhang.`)
 })
 
-/** Schließt alle Seiten. Liefert false, wenn sie doch offen bleiben sollen. */
-async function clearTable(warning) {
+/** Schließt alle Seiten. Liefert false, wenn sie doch offen bleiben sollen. `ask` stellt die Frage davor. */
+async function clearTable(ask) {
   finishText()
   await finishFit()
-  if (isDirty()) {
-    const answer = await choose('Änderungen sichern?', warning, { save: 'Sichern', drop: 'Nicht sichern' })
-    if (!answer || (answer === 'save' && !(await save()))) return false
-  }
+  const answer = state.parts.length ? await ask(isDirty()) : 'drop'
+  if (!answer || (answer === 'save' && !(await save()))) return false
   state.hand = null
   state.writes = false
   if (state.parts.length) commit({ parts: [], password: null })
@@ -261,22 +259,30 @@ async function clearTable(warning) {
 
 export async function goHome() {
   if (!state.parts.length || state.busy) return
-  if (await clearTable('Für die Startseite wird das Dokument geschlossen.')) toast('Dokument geschlossen.', { label: 'Wieder öffnen', run: undo })
+  const ask = (dirty) => (dirty ? choose('Änderungen sichern?', 'Für die Startseite wird das Dokument geschlossen.', { save: 'Sichern', drop: 'Nicht sichern' }) : 'drop')
+  if (await clearTable(ask)) toast('Dokument geschlossen.', { label: 'Wieder öffnen', run: undo })
 }
 
 // ---------- Dateien vom System ----------
 
-/** Macht Platz für eine Datei, die von außen kommt. `again` sagt, was nachher noch einmal zu tun ist, wenn es gerade nicht geht. */
-async function makeRoom(file, again) {
-  if (!file) return problem('Die Datei ist nicht mehr da.')
+/** Fragt immer, bevor eine Datei von außen das offene Dokument ersetzt. Auch ein gesichertes lässt sich danach nicht mehr so bearbeiten wie jetzt. */
+function askToReplace(what, dirty) {
+  const { parts } = state, open = parts.length > 1 ? `Dafür werden die ${parts.length} offenen Dokumente geschlossen.` : `Dafür wird „${titleOf(parts[0])}“ geschlossen.`
+  const placed = pages().some((page) => page.items.some((item) => item.type !== 'field'))
+  return choose(`${what} öffnen?`, [open, dirty ? 'Es gibt ungesicherte Änderungen.' : placed && 'Unterschrift, Stempel und Text sind gesichert, lassen sich dann aber nicht mehr ändern.'],
+    dirty ? { save: 'Sichern und öffnen', drop: 'Nicht sichern' } : { drop: 'Öffnen' }, 'Hier bleiben')
+}
+/** Macht Platz für Dateien, die von außen kommen. `again` sagt, was nachher noch einmal zu tun ist, wenn es gerade nicht geht. */
+async function makeRoom(files, again) {
+  if (!files.length) return problem('Die Datei ist nicht mehr da.')
   leaveIntro()
   if (state.busy || $('#frage').open) return problem(`Hier ist noch etwas offen. Schließ es ab und ${again}.`)
-  return clearTable(`Für „${file.name}“ wird das offene Dokument geschlossen.`)
+  return clearTable((dirty) => askToReplace(files.length > 1 ? `${files.length} Dateien` : `„${files[0].name}“`, dirty))
 }
 
 /** Doppelklick oder „Öffnen mit“: gleich zum Lesen aufschlagen. */
 export async function openFromSystem(files) {
-  if (!(await makeRoom(files[0], 'öffne die Datei dann noch einmal'))) return
+  if (!(await makeRoom(files, 'öffne die Datei dann noch einmal'))) return
   await addFiles(files)
   if (!pages().length) return
   openEditor(pages()[0].id)
@@ -289,7 +295,7 @@ export async function openFromSystem(files) {
 const libraryReady = initLibrary().catch((error) => { console.error(error); problem('Die hinterlegten Stempel ließen sich nicht laden.') }).finally(changed)
 
 export async function signFile([file, ...more]) {
-  if (!(await makeRoom(file, 'wähl im Finder noch einmal „Mit PaperSkip unterschreiben“'))) return
+  if (!(await makeRoom(file ? [file] : [], 'wähl im Finder noch einmal „Mit PaperSkip unterschreiben“'))) return
   await libraryReady
   await addFiles([file])
   if (!pages().length) return // den Grund hat addFiles schon gemeldet

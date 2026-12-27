@@ -6,6 +6,7 @@
 - „Auf A4“ zeigt einen Scan oder ein Foto mit Griffen. Zieh Ecken und Kanten bis an den Blattrand, dort rasten sie ein. Zieh weiter, um dunkle Ränder abzuschneiden.
 - „Ganzes A4“ füllt das Blatt mit einem Klick, „Alle Scans“ für das ganze Dokument. Hat ein Scan eine andere Form, etwa ein Kassenzettel, bleibt er unverzerrt und behält einen Rand.
 - Die Seite selbst wird dabei A4. Scans vom iPhone können in einem anderen Format ankommen.
+- Öffnest du auf dem Mac per Doppelklick ein anderes PDF, fragt PaperSkip jetzt immer, bevor es das offene Dokument schließt. Bisher fragte es nur bei ungesicherten Änderungen.
 
 ## 1.3 (27. Dezember 2026)
 
