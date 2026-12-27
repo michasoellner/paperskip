@@ -20,9 +20,7 @@
         <key>LSMinimumSystemVersion</key>
         <string>13.0</string>
         <key>CFBundleDevelopmentRegion</key>
-        <string>de</string>
-        <key>CFBundleAllowMixedLocalizations</key>
-        <true/>
+        <string>en</string>
         <key>LSApplicationCategoryType</key>
         <string>public.app-category.productivity</string>
         <key>NSHighResolutionCapable</key>

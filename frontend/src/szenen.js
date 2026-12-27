@@ -50,8 +50,8 @@ const form = () => `<g class="klartext">${text(34, 62, t`Anmeldung Sommerfest`, 
   <path class="wirr" d="${[62, 104, 130, 162, 188, 220, 246, 278, 304, 336].map((y, i) => `M34 ${y}h${[190, 252, 210, 252, 150, 236, 252, 120, 224, 176][i]}`).join('')}"/>`
 
 const story = [later`Der Verein mietet den Festplatz für den`, later`Zeitraum vom 12. bis zum 14. Juni.`, '', later`Die Frist für eine Absage beträgt vier`, later`Wochen. Danach gilt die Miete als`, later`vereinbart.`, '', later`Strom und Wasser sind enthalten. Der`, later`Platz wird sauber übergeben.`]
-const word = () => `${text(34, 62, t`Vereinbarung`, 24, 'stark')}<rect class="fundstelle" x="55" y="152" width="27" height="17" rx="2"/>${story.map((one, i) => text(34, 108 + i * 19, one && t(one), 12.5)).join('')}<path class="linie" d="M34 372h150"/>${text(34, 388, t`Unterschrift`, 11, 'blass')}${name('translate(24 276) scale(.42)')}`
-const FOUND = [-0.286, -0.117] // Mitte der Fundstelle
+const word = () => `${text(34, 62, t`Vereinbarung`, 24, 'stark')}<rect class="fundstelle" x="55" y="152" width="28.5" height="17" rx="2"/>${story.map((one, i) => text(34, 108 + i * 19, one && t(one), 12.5)).join('')}<path class="linie" d="M34 372h150"/>${text(34, 388, t`Unterschrift`, 11, 'blass')}${name('translate(24 276) scale(.42)')}`
+const FOUND = [-0.284, -0.117] // Mitte der Fundstelle
 
 const costs = [[later`Zelt`, 480], [later`Musik`, 350], [later`Strom`, 120], [later`Kuchen`, 0]], money = (sum) => sum.toLocaleString(language(), { minimumFractionDigits: 2 })
 const sheet = () => `<rect class="tabellenkopf" x="34" y="40" width="252" height="26"/>${text(44, 58, t`Posten`, 13, 'stark')}${text(276, 58, t`Euro`, 13, 'stark rechts')}

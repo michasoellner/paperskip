@@ -108,7 +108,7 @@ Gut zu wissen:
 
 | System | Datei | So geht's |
 |---|---|---|
-| macOS 13 oder neuer | [PaperSkip.dmg](https://github.com/michasoellner/paperskip/releases/latest/download/PaperSkip.dmg) | Öffnen und PaperSkip auf „Programme“ ziehen |
+| macOS 13 oder neuer | [PaperSkip.dmg](https://github.com/michasoellner/paperskip/releases/latest/download/PaperSkip.dmg) | Öffnen und PaperSkip auf „Applications“ ziehen |
 | Windows 10/11, Server 2016 oder neuer (64 Bit) | [PaperSkip.exe](https://github.com/michasoellner/paperskip/releases/latest/download/PaperSkip.exe) | In einen Ordner deiner Wahl kopieren und starten, ohne Installation und ohne Admin-Rechte |
 
 **Beim ersten Start warnt das System**, weil die Pakete nicht mit einem Entwicklerzertifikat signiert sind.
@@ -122,7 +122,7 @@ Ob du eigene Programme am Arbeitsplatz starten darfst, legt dein Betrieb fest. D
 
 - Unterschriften sind Bilder, keine Zertifikats-Signaturen.
 - Arbeite bei wichtigen Dokumenten mit einer Kopie, vor allem unter Windows.
-- Die Oberfläche gibt es auf Deutsch.
+- Die Oberfläche gibt es auf Deutsch und Englisch. Die Anleitung ist bisher nur auf Deutsch da.
 
 Alles Weitere steht in der [Anleitung](ANLEITUNG.md).
 
