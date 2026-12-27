@@ -293,9 +293,9 @@
   "Diagramm (hier nicht dargestellt)": "Chart (not shown here)",
   "WAHR": "TRUE",
   "FALSCH": "FALSE",
-  "Auf dieser Seite beginnt kein Absatz, an dem die Unterschrift hängen könnte. Als PDF geht es.": "No paragraph starts on this page, so there’s nothing to attach the signature to. It works as a PDF.",
-  "Die Datei hat das seltene Format „Strict Open XML“. Als PDF geht es.": "The file uses the rare “Strict Open XML” format. It works as a PDF.",
-  "Die Unterschrift findet in der Word-Datei keinen Platz. Als PDF geht es.": "The signature doesn’t fit anywhere in the Word file. It works as a PDF.",
+  "Auf dieser Seite beginnt kein Absatz, an dem die Unterschrift hängen könnte. Als PDF geht es.": "No paragraph starts on this page, so there’s nothing to attach the signature to. You can still save it as a PDF.",
+  "Die Datei hat das seltene Format „Strict Open XML“. Als PDF geht es.": "The file uses the rare “Strict Open XML” format. You can still save it as a PDF.",
+  "Die Unterschrift findet in der Word-Datei keinen Platz. Als PDF geht es.": "The signature doesn’t fit anywhere in the Word file. You can still save it as a PDF.",
   "Diese Excel-Datei ist unvollständig.": "This Excel file is incomplete.",
 
   "Startseite": "Home",
