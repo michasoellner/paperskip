@@ -26,13 +26,14 @@ char *preferredLanguage(void) { @autoreleasepool { return strdup((NSLocale.prefe
 
 /// Stellt die Menüleiste um. Was macOS selbst beschriftet, etwa der Dialog zum Sichern, liest die Sprache beim nächsten Start aus AppleLanguages.
 /// Das Land bleibt dabei das des Computers, es bestimmt zum Beispiel, wie Excel-Dateien Zahlen und Tage zeigen.
-/// Dahinter stehen die Sprachen des Benutzers: Albanisch und Kurdisch bietet macOS nicht an, dann gilt die nächste.
+/// Albanisch und Kurdisch bietet macOS nicht an. Eingetragen kämen seine Dialoge auf Englisch, ohne Eintrag bleiben sie in der Sprache des Computers.
 void nameMenus(const char *language, const char *list) {
 	NSString *name = @(language), *land = [NSLocale.currentLocale objectForKey:NSLocaleCountryCode];
 	NSDictionary *fresh = [NSJSONSerialization JSONObjectWithData:[@(list) dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
 	NSUserDefaults *settings = NSUserDefaults.standardUserDefaults;
 	NSArray *own = [settings persistentDomainForName:NSGlobalDomain][@"AppleLanguages"] ?: @[];
-	[settings setObject:[@[land ? [NSString stringWithFormat:@"%@-%@", name, land] : name] arrayByAddingObjectsFromArray:own] forKey:@"AppleLanguages"];
+	if (![[NSBundle bundleForClass:NSApplication.class].localizations containsObject:name]) [settings removeObjectForKey:@"AppleLanguages"];
+	else [settings setObject:[@[land ? [NSString stringWithFormat:@"%@-%@", name, land] : name] arrayByAddingObjectsFromArray:own] forKey:@"AppleLanguages"];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		words = fresh;
 		translate(NSApp.mainMenu);

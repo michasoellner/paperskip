@@ -104,6 +104,7 @@ dialog:has(.sprachwahl) { overflow: visible; } /* die Liste darf über den Dialo
 .flagge svg { display: block; width: 100%; height: auto; }
 .flagge::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 var(--strich) var(--flaggenrand); }
 .sprachwahl #sprache-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* steht schon in der Überschrift */
+[dir='rtl'] .gestaltungen svg { transform: scaleX(-1); } /* auch die Leisten liegen dann andersherum */
 .gestaltungen strong { font: var(--fett) var(--stufe-3)/1.3 var(--form); }
 .bildchen { margin-bottom: var(--a2); overflow: hidden; border-radius: var(--r2); background: var(--grund); box-shadow: 0 0 0 var(--strich) var(--kante); }
 .bildchen svg { display: block; width: 100%; }
