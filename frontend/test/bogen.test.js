@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chase, fan, part, pile, rest, scatter, step, wheel } from '../src/bogen.js'
+import { chase, fan, part, pile, rest, scatter, step, wheel, track } from '../src/bogen.js'
 
 const sizes = [{ w: 1200, h: 820, card: 208 }, { w: 1440, h: 900, card: 250 }, { w: 760, h: 560, card: 132 }, { w: 2200, h: 1300, card: 380 }]
 const apart = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by)
@@ -47,4 +47,8 @@ test('Abschnitte beginnen bei 0 und enden bei 1', () => {
 })
 test('nach dem Drehen rastet das Rad ein: ein kleiner Schubs blättert schon, Zittern nicht', () => {
   assert.deepEqual([rest(3, 3.05), rest(3, 3.2), rest(3, 2.8), rest(3, 5.4), rest(3, 0.6)], [3, 4, 2, 5, 1])
+})
+test('ein Weg führt von Halt zu Halt, davor und danach steht alles still', () => {
+  const stops = [[1, [0, 5]], [2, [10, 5]], [3, [10, 9]]]
+  assert.deepEqual([0, 1, 1.5, 2, 3, 9].map((u) => track(stops, u)), [[0, 5], [0, 5], [5, 5], [10, 5], [10, 9], [10, 9]])
 })

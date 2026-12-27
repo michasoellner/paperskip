@@ -130,7 +130,6 @@ onChange(() => {
   renderReading()
   body.toggle('flug', state.flight)
   body.toggle('tisch', state.desk && !state.reading)
-  if (any) body.remove('auf-tinte')
   body.toggle('leerer-tisch', !any)
   $('.sprung').hidden = !any || state.reading
   $('.sprung').textContent = state.desk ? 'Zu den Werkzeugen' : 'Zum Schreibzeug'

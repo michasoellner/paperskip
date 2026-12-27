@@ -164,7 +164,10 @@
   --markiert: rgb(44 100 132 / 0.34);
   --pflicht: #ab3a26;
   --leiste: #1f2430;
-  --tinte: #12141b;
+  --tinte: #12141b; /* der Stift */
+  --stempelrot: #b9452f;
+  --gefunden: rgb(246 220 154 / 0.75);
+  --druckschrift: Arial, Helvetica, sans-serif; /* wie auf Papier gedruckt */
   --kartenschatten: rgb(31 36 48 / 0.22);
   --schnittkante: rgb(255 255 255 / 0.35);
   --schweben: 0 3px 8px rgb(52 44 66 / 0.2), 0 26px 50px rgb(52 44 66 / 0.34);
@@ -176,9 +179,6 @@
   --zettel: #c9c7dd;
   --morgen: linear-gradient(#a3b2ca, #cfc3cf 55%, #f3cdb7); /* falls die Grafikkarte keine Wolken zeichnet */
   --himmel-leise: #554e61;
-  --auf-tinte: #fff;
-  --tinte-leise: #8b8e9e;
-  --tinte-flaeche: rgb(255 255 255 / 0.14);
   --r2: 11px;
   --r3: 20px;
   --tiefe-1: 0 0 0 1px rgb(31 36 48 / 0.07), 0 2px 8px rgb(31 36 48 / 0.08);
@@ -213,4 +213,4 @@
     --tiefe-3: 0 3px 10px rgb(0 0 0 / 0.4), 0 28px 60px -16px rgb(0 0 0 / 0.8);
   }
 }
-@media (prefers-contrast: more) { .flug { --leise: var(--text); --himmel-leise: var(--text); --tinte-leise: var(--auf-tinte); } }
+@media (prefers-contrast: more) { .flug { --leise: var(--text); --himmel-leise: var(--text); } }

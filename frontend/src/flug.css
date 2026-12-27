@@ -72,10 +72,8 @@ body.flug.tisch:not(.leerer-tisch) .meldung::after { display: none; }
 .flug.leerer-tisch #mitte { grid-area: 1 / 1 / -1 / -1; }
 .flug.leerer-tisch #start { --unten: calc(var(--hoch) * 0.5); position: relative; display: block; overflow: hidden auto; scrollbar-width: none; outline: none; }
 .flug.leerer-tisch #start::-webkit-scrollbar { display: none; }
-.flug.leerer-tisch #kopf { transition: color var(--mittel); }
-.flug.auf-tinte #kopf { color: var(--auf-tinte); }
 .flug.leerer-tisch #kopf :focus-visible { outline-color: currentColor; }
-.reise { position: relative; height: calc(var(--hoch) * 11); }
+.reise { position: relative; height: calc(var(--hoch) * var(--lang-weg)); }
 .buehne { position: sticky; top: 0; height: var(--hoch); overflow: clip; background: var(--grund); }
 .auftakt { position: absolute; inset: 0 0 auto; z-index: 3; display: grid; justify-items: center; align-content: start; gap: var(--a4); height: var(--hoch); padding: calc(var(--hoch) * 0.15 + var(--a3)) var(--a5) 0; text-align: center; pointer-events: none; }
 .auftakt > :is(.knopfreihe, p:not(.slogan)) { pointer-events: auto; }
@@ -128,62 +126,93 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 .handgriff { font-size: calc(var(--satz) * 0.36); }
 .handgriff b { display: block; font: var(--fett) 1.15em/1.3 var(--form); }
 
-/* Der Himmel und die Unterschrift */
+/* Der Himmel und die Szenen darauf, siehe szenen.js. 1em ist hier ein Zwanzigstel der Blattbreite. */
 .himmel { position: absolute; inset: 0; z-index: 6; overflow: hidden; background: var(--morgen); color: var(--text); }
 .himmel canvas { position: absolute; inset: -4%; width: 108%; height: 108%; }
-.vertrag { position: absolute; left: 50%; top: 51%; width: var(--blatt); border-radius: 4px; background: var(--blattweiss); box-shadow: var(--schweben); transform-origin: 91.25% 76.67%; will-change: transform; } /* gedreht und vergrößert wird um den Schlusspunkt der Unterschrift */
-.vertrag svg { display: block; width: 100%; }
-.druck path { stroke: var(--druck); stroke-width: 5; stroke-linecap: round; }
-.druck .kopfdruck { stroke: var(--auf-papier); stroke-width: 10; }
-.druck .linie { stroke: var(--druck); stroke-width: 1.5; }
+.himmelsbuehne { position: absolute; inset: 0; font-size: calc(var(--blatt) * 0.05); pointer-events: none; }
+.mitspieler { position: absolute; left: 50%; top: 51%; will-change: transform; }
+.blattflug { aspect-ratio: 320 / 420; border-radius: 4px; background: var(--blattweiss); box-shadow: var(--schweben); }
+.seitenbild { position: absolute; inset: 0; }
+.mitspieler svg, img.mitspieler { display: block; width: 100%; }
+.seitenbild text { fill: var(--auf-papier); font-family: var(--druckschrift); }
+.seitenbild .blass { fill: var(--auf-papier-2); }
+.seitenbild .stark { font-weight: 700; }
+.seitenbild .rechts { text-anchor: end; }
+.seitenbild .mittig { text-anchor: middle; }
+.zeilendruck { stroke: var(--druck); stroke-width: 5; stroke-linecap: round; }
+.kopfdruck { stroke-width: 10; stroke-linecap: round; }
+.linie { stroke: var(--druck); stroke-width: 1.5; }
+.tabellenkopf { fill: var(--sorte-excel); }
 .zug { fill: none; stroke: var(--tinte); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .punkt { fill: var(--tinte); opacity: 0; }
+.leerrand { fill: none; stroke: var(--stempelrot); stroke-width: 5; stroke-dasharray: 16 11; }
+.getippt { white-space: pre; }
+.abdruck rect { fill: none; stroke: var(--stempelrot); stroke-width: 5; }
+.abdruck text { fill: var(--stempelrot); font: 700 34px var(--druckschrift); letter-spacing: 0.02em; text-anchor: middle; }
+.formfeld { fill: var(--feld-flaeche); stroke: var(--feld); stroke-width: 2; transform-box: fill-box; transform-origin: 0 50%; }
+.hakenfeld { fill: none; stroke: var(--feld); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.suchlauf rect { fill: var(--feld-flaeche); }
+.suchlauf path { stroke: var(--feld); stroke-width: 3; stroke-linecap: round; }
+.wirr { stroke: var(--druck); stroke-width: 13; stroke-dasharray: 9 4 21 4 6 4 14 4 30 4; opacity: 0; }
+.fundstelle { fill: var(--gefunden); stroke: var(--stempelrot); stroke-width: 1.5; }
+.naht { width: 0; height: calc(var(--blatt) * 0.92); border-left: 3px dashed var(--text); }
+.schere-flug { aspect-ratio: 1; }
+.schere-flug img { position: absolute; inset: 0; width: 100%; }
+.ziffer { font: var(--fett) 2.2em/1 var(--form); }
+.namensschild, .kennwort, .suchzeile { display: flex; align-items: center; gap: 0.4em; padding: 0.35em 0.75em; border-radius: 99px; background: var(--farbe, var(--blattweiss)); color: var(--auf-papier); box-shadow: var(--tiefe-2); font: var(--fett) min(1.15em, max(0.8rem, 0.92em))/1.3 var(--form); white-space: nowrap; }
+.namensschild .icon { display: none; }
+.namensschild.gut .icon { display: inline-flex; }
+.himmelsbuehne .icon svg { width: 1.15em; height: 1.15em; stroke-width: 2.6; }
+.kennwort { justify-content: center; width: 13em; height: 2.3em; border: 2px solid var(--auf-papier); font-size: 1.05em; letter-spacing: 0.16em; }
+.suchzeile { width: 14em; padding-block: 0.55em; font-size: 1.05em; }
+.schriftleiste { display: flex; gap: 0.2em; padding: 0.3em; border-radius: 0.8em; background: var(--auf-papier); color: var(--blattweiss); box-shadow: var(--tiefe-2); font: 1.25em/1 var(--druckschrift); }
+.schriftleiste span { display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 0.5em; }
+.schriftleiste .an { background: var(--blattweiss); color: var(--auf-papier); }
+.schriftleiste :last-child { font-size: 1.15em; width: 1.5em; height: 1.48em; }
+.glas { width: calc(var(--blatt) * 0.54); aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--blattweiss); }
+.seitenbild.vergroessert { inset: auto; left: calc(50% - var(--blatt) * 0.95); top: calc(50% - var(--blatt) * 1.246875); width: calc(var(--blatt) * 1.9); }
+.zeiger { width: calc(var(--blatt) * 0.17); }
+.zeiger path { fill: var(--auf-papier); stroke: var(--blattweiss); stroke-width: 1.6; stroke-linejoin: round; }
+.handgriff-name { position: absolute; left: var(--a7); bottom: var(--a7); display: grid; font-size: var(--stufe-3); opacity: 0; transition: opacity var(--lang); }
+.handgriff-name b { font: var(--fett) var(--stufe-4)/1.3 var(--form); }
+.da > .handgriff-name { opacity: 1; transition-delay: 0.2s; }
 .himmelswort { position: absolute; font: var(--fett) var(--wort)/1.02 var(--form); letter-spacing: -0.02em; text-wrap: balance; }
 .himmelswort .leise { color: var(--himmel-leise); }
-.himmelswort .wort { transition-duration: 0.6s; }
+.himmelswort .wort { transition-duration: 0.3s; transition-delay: 0s; }
+.da > .himmelswort .wort { transition-duration: 0.6s; transition-delay: calc(var(--i) * 0.08s); }
+.szenentext > .himmelsbuehne { display: none; } /* Standbild, nur ohne Bewegung */
 .himmelswort.oben { left: var(--a7); top: calc(var(--kopf) + var(--a7)); max-width: 5.4em; }
 .himmelswort.unten { right: var(--a7); bottom: var(--a7); max-width: 5.6em; text-align: right; }
-.ablage :is(.vertrag, .himmelswort) { visibility: hidden; }
+.ablage :is(.himmelsbuehne, .szenentext) { display: none; }
 .loslassen { position: absolute; inset: 0; display: none; place-content: center; font: var(--fett) var(--wort)/1 var(--form); letter-spacing: -0.02em; }
 .ablage .loslassen { display: grid; padding-bottom: 4%; }
 .flug.leerer-tisch:not(:has(.ruhig-lesen))::after { display: none; } /* statt des Rahmens geht der Himmel auf */
-.tinte { position: absolute; inset: 0; z-index: 8; background: var(--tinte); }
 
-/* Das Schriftband */
-.band { position: relative; height: calc(var(--hoch) * 11); background: var(--tinte); color: var(--auf-tinte); }
-.rolle { position: sticky; top: 0; height: var(--hoch); overflow: clip; }
-.spur { position: absolute; left: 0; top: 50%; display: flex; align-items: center; gap: 0.3em; width: max-content; font: var(--fett) var(--schrift-band)/1 var(--form); letter-spacing: -0.025em; white-space: nowrap; will-change: transform; }
-.band .leise { color: var(--tinte-leise); }
-.wortfall i { display: inline-block; font-style: normal; opacity: 0; transform: translateY(0.6em) rotate(14deg); transform-origin: 0 100%; transition: opacity 0.45s, transform 0.55s var(--gleiten); transition-delay: calc(var(--i) * 0.03s); }
-.wortfall.da i { opacity: 1; transform: none; }
-.zettel, .ding { scale: 0; rotate: calc(var(--dreh) - 16deg); transition: scale 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.12s, rotate 0.7s var(--gleiten) 0.12s; }
-.da:is(.zettel, .ding) { scale: 1; rotate: var(--dreh); }
-.zettel { padding: 0.3em 0.62em 0.34em; border-radius: 0.2em; background: var(--farbe); color: var(--auf-papier); font-size: 0.36em; letter-spacing: -0.01em; }
-.ding { width: var(--breit); height: var(--breit); margin: 0 -0.08em; }
-.schluss { display: grid; place-items: center; align-content: center; gap: 0.3em; width: 100vw; margin-left: 0.4em; opacity: 0; transition: opacity 0.8s; }
-.schluss.da { opacity: 1; }
-.schluss .zeichen { width: 1.5em; }
-.schluss .slogan { color: var(--auf-tinte); font-size: min(1em, 6.4vw); letter-spacing: -0.025em; line-height: 1.05; }
-.schluss .knopfreihe { margin-top: 0.1em; font: var(--fest) var(--stufe-3)/1.4 var(--schrift); letter-spacing: 0; }
-.schluss button.haupt, .schluss button.haupt:hover { background: var(--auf-tinte); color: var(--tinte); }
-.schluss .knopfreihe button:not(.haupt) { background: var(--tinte-flaeche); color: var(--auf-tinte); }
-.schluss button:focus-visible { outline-color: var(--auf-tinte); outline-offset: 3px; }
+/* Ziel der Reise */
+.schluss { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; gap: var(--a4); padding: var(--kopf) var(--a5) 0; opacity: 0; text-align: center; pointer-events: none; }
+.schluss.da { pointer-events: auto; }
+.schluss .zeichen { width: calc(var(--wort) * 1.9); }
+.schluss .slogan { max-width: 7em; color: var(--text); font-size: calc(var(--wort) * 1.12); letter-spacing: -0.025em; line-height: 1.02; }
+.schluss p:not(.slogan) { font-size: var(--stufe-3); }
+.schluss .knopfreihe { justify-content: center; margin-top: var(--a2); --flaeche-2: var(--flaeche); }
+.schluss .knopfreihe button:not(.haupt) { box-shadow: var(--tiefe-1); }
 
 /* ---------- Wenig Bewegung: dieselben Inhalte, ruhig untereinander ---------- */
-.ruhig-lesen .reise, .ruhig-lesen .band, .ruhig-lesen .buehne, .ruhig-lesen .rolle { height: auto; position: static; }
+.ruhig-lesen .reise, .ruhig-lesen .buehne { height: auto; position: static; }
 .ruhig-lesen .auftakt { position: relative; height: auto; padding-bottom: var(--a7); }
 .ruhig-lesen .auftakt h1 { height: auto; }
 .ruhig-lesen .zeile-flug { position: static; transform: none; white-space: normal; }
-.ruhig-lesen :is(.pixelreihe, .flieger, .tinte, .weiter-unten, .loslassen, .himmel canvas) { display: none; }
+.ruhig-lesen :is(.pixelreihe, .flieger, .weiter-unten, .loslassen, .himmel canvas, .himmel > .himmelsbuehne) { display: none; }
 .ruhig-lesen .buehne { display: grid; gap: var(--a7); overflow: visible; }
 .ruhig-lesen .vorgang, .ruhig-lesen .faecher, .ruhig-lesen .zuletzt-flug { position: static; }
 .ruhig-lesen .vorgang { order: 2; }
 .ruhig-lesen .faecher { order: 3; display: grid; grid-template-columns: repeat(auto-fill, var(--karte)); justify-content: center; gap: var(--a5); padding: 0 var(--a7); }
 .ruhig-lesen .flugkarte { position: relative; }
 .ruhig-lesen .himmel { order: 4; position: relative; display: grid; justify-items: center; gap: var(--a6); padding: var(--a8) var(--a6); }
-.ruhig-lesen .himmel > :not(canvas) { position: static; text-align: center; }
-.ruhig-lesen .zug { stroke-dashoffset: 0; }
-.ruhig-lesen .spur { position: static; flex-wrap: wrap; justify-content: center; width: auto; padding: var(--a8) var(--a6); font-size: min(var(--schrift-band), 3.5rem); white-space: normal; }
+.ruhig-lesen .szenentext { display: grid; justify-items: center; gap: var(--a3); width: 100%; text-align: center; }
+.ruhig-lesen .szenentext > * { position: static; max-width: none; text-align: center; }
+.ruhig-lesen .szenentext > .himmelsbuehne { position: relative; display: block; width: 100%; height: calc(var(--blatt) * 2); overflow: clip; }
+.ruhig-lesen .schluss { order: 5; position: static; padding: var(--a8) var(--a5); }
 
 /* ---------- Schmal, große Schrift ---------- */
 .flug.schmal .auftakt .slogan { display: none; }

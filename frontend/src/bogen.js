@@ -12,6 +12,13 @@ export const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
 /** Schwingt ein wenig über das Ziel hinaus. */
 export const backOut = (t, over = 1.15) => 1 + (over + 1) * (t - 1) ** 3 + over * (t - 1) ** 2
 export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+/** Lage zur Zeit `u` auf einem Weg aus Halten [Zeit, Lage]. Zwischen zwei Halten geht es sanft los und kommt sanft an. */
+export function track(stops, u) {
+  const next = stops.findIndex(([time]) => time > u)
+  if (next < 1) return stops.at(next)[1] // davor oder danach: am ersten oder letzten Halt
+  const [[from, a], [to, b]] = [stops[next - 1], stops[next]]
+  return mix(a, b, easeInOut(part(u, from, to)))
+}
 /** Anteil, um den etwas je Bild seinem Ziel nachgleitet, unabhängig von der Bildrate. `weight` gilt für 60 Bilder je Sekunde. */
 export const chase = (weight, dt) => 1 - (1 - weight) ** (dt / (1000 / 60))
 

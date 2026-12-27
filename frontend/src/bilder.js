@@ -86,14 +86,20 @@ export const karten = [
 export const korn = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 396" width="600" height="792"><filter id="k" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .12  0 0 0 0 .14  0 0 0 0 .19  0 0 0 -1.5 .95"/></filter>
 <filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".02 .3" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2 1.1"/></filter><rect width="300" height="396" filter="url(#f)" opacity=".1"/><rect width="300" height="396" filter="url(#k)" opacity=".2"/></svg>`)}`
 
-const alone = (box, inner) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="480" height="480">${defs}${inner}</svg>`)}`
-/** Einzelne Stücke für das Schriftband und den Flug. */
+const alone = (box, inner, width = 480, height = 480) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${width}" height="${height}">${defs}${inner}</svg>`)}`
+/** Eine Hälfte der Schere, Drehpunkt in der Bildmitte. `side`: 1 oder -1, spiegelt sie. */
+const klinge = (side, blade) => alone('-140 -140 280 280', lage(`<g transform="scale(${side} 1)">${form('M5 6L24 -118Q13 -126 7 -112L-9 0z', blade)}<circle cx="-23" cy="42" r="21" fill="none" stroke="${c.koralle}" stroke-width="12"/>${strich('M-10 22L6 -6', c.koralle, 12)}</g>`) + kreis(0, -2, 4.5, c.tinte))
+/** Einzelne Stücke für den Flug und die Szenen am Himmel. */
 export const stuecke = {
-  flieger: alone('-120 -100 240 240', flieger(0, 0, 1)), boot: alone('-120 -130 240 240', boot(0, 0, 1)), schere: alone('-90 -130 220 220', schere(10, 0, 18, 1, c.creme, '#E9DFD3')),
-  klammer: alone('-90 -100 200 200', klammer(4, -6, 16, c.hafen)),
-  stempel: alone('-110 -110 220 220', lage(kreis(0, 0, 92, c.koralle)) + `<circle r="76" fill="none" stroke="${c.creme}" stroke-width="4"/><circle r="66" fill="none" stroke="${c.creme}" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>` + haken(-4, -6, 34, c.creme)),
+  flieger: alone('-120 -100 240 240', flieger(0, 0, 1)), klammer: alone('-90 -100 200 200', klammer(4, -6, 16, c.hafen)),
+  klingeLinks: klinge(1, '#3D6482'), klingeRechts: klinge(-1, c.tief),
+  stempler: alone('-110 -160 220 220', lage(form('M-58 14h116q10 0 10 10v20h-136v-20q0 -10 10 -10z', c.tief)) + lage(form('M-20 14Q-24 -30 -34 -62h68Q24 -30 20 14z', c.koralle)) + lage(form('M-42 -96a42 38 0 0 1 84 0q0 34 -42 34t-42 -34z', '#B9614A')) + strich('M-22 -104a26 20 0 0 1 20 -16', '#fff', 6, 'stroke-opacity=".5"')),
+  buegel: alone('-120 -140 240 240', lage(strich('M-44 20V-42a44 44 0 0 1 88 0V20', c.schiefer, 20))),
+  schloss: alone('-120 -140 240 240', lage(form('M-70 -20q0 -12 12 -12h116q12 0 12 12v88q0 14 -14 14h-112q-14 0 -14 -14z', c.licht)) + `<path d="M0 4a14 14 0 0 1 7 26l6 26h-26l6 -26a14 14 0 0 1 7 -26z" fill="${c.tinte}"/>`),
+  lupe: alone('-140 -140 280 280', lage(strich('M66 66L112 112', c.koralle, 26)) + lage(`<circle r="84" fill="none" stroke="${c.tinte}" stroke-width="18"/>`) + strich('M-58 -30a66 66 0 0 1 34 -32', '#fff', 6, 'stroke-opacity=".8"')),
+  foto: alone('0 0 252 150', `<rect width="252" height="150" fill="#F0CDB9"/>${lage(kreis(186, 48, 22, c.licht))}${welle(82, 24, 54, 10, c.flieder)}${welle(108, 18, 44, 30, c.hafen)}${welle(130, 12, 36, 0, c.tief)}`, 504, 300),
 }
-/** Unterschrift, 300 breit. Der Punkt am Ende ist der, in den die Ansicht hineinfliegt. */
+/** Unterschrift, 300 breit. Sie endet mit einem Punkt. */
 export const unterschrift = { zug, punkt: [292, 236] }
 
 // ---------- Pixel-Zeichen: 9 × 9, daraus entsteht die Überschrift ----------

@@ -1,33 +1,36 @@
 import { backOut, chase, clamp, easeInOut, easeOut, fan, mix, part, pile, scatter, TALL, wheel } from './bogen.js'
-import { isMacApp } from './backend.js'
-import { karten, korn, pixel, stuecke, unterschrift } from './bilder.js'
+import { karten, korn, pixel, stuecke } from './bilder.js'
 import { $, button, calm, emblem, h, keyOf, slogan } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { deviceButton } from './geraet.js'
 import { sky } from './himmel.js'
 import { state } from './store.js'
+import { buildStage, END, scenes } from './szenen.js'
 import { recentBox, showRecent, takeRecent } from './zuletzt.js'
 
 // Startseite der Gestaltung „Papierflug“: eine Reise durch Scrollen. Oben liegt alles, was man zum Anfangen braucht. Weiter unten
-// streuen sich die Karten, werden ein Stapel, dann ein Rad mit allem, was PaperSkip kann. Der Morgenhimmel geht auf, eine Unterschrift
-// entsteht, die Ansicht fliegt in ihren letzten Punkt hinein, und auf der Tinte läuft das Schriftband.
+// streuen sich die Karten, werden ein Stapel, dann ein Rad mit allem, was PaperSkip kann. Der Himmel geht auf, eine Unterschrift
+// entsteht, und von dort führt die Reise durch einen Tag lang Himmel von Funktion zu Funktion, siehe szenen.js.
 // Alles richtet sich nach der Rollposition. Gerechnet wird nur, solange sich etwas bewegt.
 
 const start = $('#start'), title = 'Leg deine PDFs hier ab', FAN = 6
 let ui = null // Elemente, sobald die Startseite einmal aufgebaut ist
 let size, running = 0, last = 0, born = 0, read = 0 // read: geglättete Rollposition
 let seen = false // der große Auftakt läuft einmal je Programmstart
-let pointer = null, over = false, dropping = 0, panel = 0, picture = null, skyTime = 0, recents = 0
+let pointer = null, over = false, dropping = 0, panel = 0, picture = null, skyTime = 0, recents = 0, painted = false
 
-// Wo auf dem Weg nach unten was geschieht, als Anteil der Strecke
-const ways = { scatter: [0.02, 0.09], words: [0.045, 0.075], pile: [0.17, 0.23], wheel: [0.23, 0.31], turn: [0.31, 0.63], sky: [0.66, 0.75], sign: [0.74, 0.87], ink: [0.89, 0.985] }
+// Wo auf dem Weg nach unten was geschieht, gemessen in Fensterhöhen
+const ways = { scatter: [0.2, 0.9], words: [0.45, 0.75], pile: [1.7, 2.3], wheel: [2.3, 3.1], turn: [3.1, 6.3], sky: [6.6, 7.5], sign: [7.4, 8.7] }
+const JOURNEY = 9, LONG = 1.5 // hier beginnt die Reise nach der Unterschrift, so lang ist eine Szene
+const LENGTH = JOURNEY + (END - 1) * LONG
+/** Zeit der Szenen: 1, sobald die Unterschrift fertig ist und die nächste beginnt. */
+const timeAt = (p) => 1 + (p - JOURNEY) / LONG
 const at = (p, way) => part(p, ...ways[way])
 
 const word = (text, quiet, i) => h('span', { class: `wort${quiet ? ' leise' : ''}`, style: `--i:${i}` }, text)
 /** Ein Satz aus einzelnen Wörtern, die nacheinander erscheinen. Wörter mit * davor sind zurückgenommen. */
 const words = (text, from = 0) => text.split(' ').flatMap((w, i) => [i ? ' ' : '', word(w.replace('*', ''), w.startsWith('*'), i + from)])
 const image = (name, props) => h('img', { src: stuecke[name], alt: '', draggable: false, ...props })
-const svg = (box, inner, cls) => { const el = h('span', { class: cls, 'aria-hidden': 'true' }); el.innerHTML = `<svg viewBox="${box}">${inner}</svg>`; return el } // eigene, mitgelieferte Zeichnung
 
 function build() {
   const letters = [...title].map((c) => h('span', { class: 'buchstabe-flug' }, c === ' ' ? '\u00a0' : c))
@@ -42,31 +45,29 @@ function build() {
   }
   paint(cards)
   const canvas = h('canvas', { 'aria-hidden': 'true' })
-  const lines = (list) => list.map(([y, w]) => `<path d="M34 ${y}h${w}"/>`).join('')
-  const sheet = svg('0 0 320 420', `<g class="druck"><path class="kopfdruck" d="M34 52h120"/>${lines([[92, 240], [110, 252], [128, 220], [146, 246], [164, 90]])}<path class="linie" d="M34 330h252"/></g>
-    <g transform="translate(0 86)"><path class="zug" pathLength="1" d="${unterschrift.zug}"/><circle class="punkt" cx="${unterschrift.punkt[0]}" cy="${unterschrift.punkt[1]}" r="3.4"/></g>`, 'vertrag')
   const live = h('p', { class: 'handgriff', 'aria-hidden': 'true' })
-  const track = h('div', { class: 'spur' }, band())
+  const stage = buildStage()
   const hero = h('header', { class: 'auftakt' }, slogan(),
     h('h1', { 'aria-label': title }, h('span', { class: 'zeile-flug', 'aria-hidden': 'true' }, letters), h('span', { class: 'pixelreihe', 'aria-hidden': 'true' }, signs)),
     h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word und Excel gehen auch.'),
     h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }), deviceButton('Foto oder Scan vom iPhone')),
     h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.'))
-  const more = button('down', 'Was PaperSkip kann', () => { start.focus({ preventScroll: true }); start.scrollTo({ top: ui.reise.offsetHeight * 0.32, behavior: calm() ? 'auto' : 'smooth' }) }, { class: 'weiter-unten' })
+  const more = button('down', 'Was PaperSkip kann', () => { start.focus({ preventScroll: true }); start.scrollTo({ top: size.h * 3.5, behavior: calm() ? 'auto' : 'smooth' }) }, { class: 'weiter-unten' })
   const recentTitle = h('h2', { class: 'zuletzt-flug', hidden: true }, 'Zuletzt geöffnet')
   const process = h('section', { class: 'vorgang' }, h('h2', { 'aria-label': 'Vom Papier zum PDF, ganz ohne Drucker' },
     h('span', { 'aria-hidden': 'true' }, words('*Vom Papier'), ' ', h('span', { class: 'wort marke', style: '--i:2' }, h('img', { src: karten[9].src, alt: '' })), ' ', words('*zum PDF', 3)), h('span', { 'aria-hidden': 'true' }, words('*ganz *ohne Drucker', 5))), live,
   h('ul', { class: 'nur-vorlesen', 'aria-label': 'Was PaperSkip kann' }, karten.map((k) => h('li', {}, `${k.titel.replace('\u00ad', '')}: ${k.satz}`))))
-  const dawn = h('section', { class: 'himmel' }, canvas, sheet, h('h2', { class: 'himmelswort oben' }, words('*Kein Ausdruck. *Kein Scanner.')), h('p', { class: 'himmelswort unten' }, words('*Nur deine Unterschrift.', 4)),
-    h('p', { class: 'loslassen', 'aria-hidden': 'true' }, 'Loslassen'))
-  const ink = h('div', { class: 'tinte' })
+  const texts = scenes.map(([above, below, title, sentence]) => h('div', { class: 'szenentext' }, h('h2', { class: 'himmelswort oben' }, words(above)), h('p', { class: 'himmelswort unten' }, words(below, 3)),
+    h('p', { class: 'handgriff-name' }, h('b', {}, title), h('span', {}, sentence))))
+  const dawn = h('section', { class: 'himmel' }, canvas, stage.el, texts, h('p', { class: 'loslassen', 'aria-hidden': 'true' }, 'Loslassen'))
+  const end = h('section', { class: 'schluss' }, emblem(), slogan(), h('p', {}, 'Alles bleibt auf diesem Computer.'), h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', 'data-k': 'unten-auswaehlen' }),
+    button('up', 'Nach oben', () => { start.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); ui.hero.querySelector('.haupt').focus({ preventScroll: true }) }, {})))
+  end.addEventListener('focusin', () => { start.scrollTop = start.scrollHeight }) // wer mit der Tabulatortaste kommt, sieht die Knöpfe auch
   const deck = h('div', { class: 'faecher', role: 'group', 'aria-label': 'Karten' }, cards.map((card) => card.el))
-  const reise = h('div', { class: 'reise' }, hero, h('div', { class: 'buehne' }, process, recentTitle, deck, more, dawn, ink))
-  const strip = h('section', { class: 'band', 'aria-label': 'PaperSkip in einem Satz' }, h('div', { class: 'rolle' }, track))
-  strip.addEventListener('focusin', () => { start.scrollTop = start.scrollHeight }) // die Knöpfe stehen am Ende des Bands
+  const reise = h('div', { class: 'reise' }, hero, h('div', { class: 'buehne' }, process, recentTitle, deck, more, dawn, end))
   const plane = image('flieger', { class: 'flieger' })
   hero.append(plane)
-  ui = { dawnWords: dawn.querySelectorAll('.himmelswort'), reise, hero, letters, signs, cards, canvas, sheet, dot: sheet.querySelector('.punkt'), pen: sheet.querySelector('.zug'), live, track, strip, process, dawn, ink, more, plane, recentTitle, deck, items: [...track.querySelectorAll('.stueck')] }
+  ui = { reise, hero, letters, signs, cards, canvas, stage, texts, live, process, dawn, end, more, plane, recentTitle, deck }
 }
 
 /** Malt die Karten einmal auf. Als SVG würde ihr Korn beim Bewegen in jedem Bild neu gerechnet. */
@@ -79,18 +80,6 @@ async function paint(cards) {
     for (const layer of [picture, grain]) art.firstChild.getContext('2d').drawImage(layer, 0, 0, 600, 792)
     await new Promise((next) => setTimeout(next, 30)) // dazwischen kommt die Bewegung zum Zug
   }
-}
-
-/** Was auf dem Schriftband steht. Jedes `stueck` erscheint, wenn es ins Bild kommt. */
-function band() {
-  const text = (list) => list.split(' ').map((w) => h('span', { class: `stueck wortfall${w.startsWith('*') ? ' leise' : ''}` }, h('span', { class: 'nur-vorlesen' }, `${w.replace('*', '')} `), h('span', { 'aria-hidden': 'true' }, [...w.replace('*', '')].map((c, i) => h('i', { style: `--i:${i}` }, c)))))
-  const label = (words, color, turn) => h('span', { class: 'stueck zettel', style: `--farbe:${color};--dreh:${turn}deg` }, words)
-  const thing = (name, turn, wide = 1.25) => image(name, { class: 'stueck ding', style: `--dreh:${turn}deg;--breit:${wide}em` })
-  const cta = h('div', { class: 'stueck schluss' }, emblem(), slogan(), h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', 'data-k': 'unten-auswaehlen' }),
-    button('up', 'Nach oben', () => { start.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); ui.hero.querySelector('.haupt').focus({ preventScroll: true }) }, {})))
-  return [text('*Nichts drucken. *Nichts scannen.'), thing('flieger', -8, 1.5), text('Zusammenfügen,'), label('einfach hineinziehen', 'var(--sorte-pdf)', -6), thing('klammer', 12), text('trennen,'), thing('schere', -10, 1.35), text('ordnen,'),
-    label('leere Seiten fliegen raus', 'var(--sorte-word)', 5), text('ausfüllen,'), text('stempeln'), thing('stempel', -12, 1.3), text('*und unterschreiben.'), label('auch Word und Excel', 'var(--sorte-excel)', -4), isMacApp && label('gern auf dem iPhone', 'var(--zettel)', 6), thing('boot', 6, 1.6),
-    text('Alles *bleibt *auf *diesem Computer.'), cta].flat().filter(Boolean)
 }
 
 // ---------- Maße ----------
@@ -106,13 +95,11 @@ function measure() {
   if (wide > w - 48) set('--titel', (Math.min(w * 0.082, height * 0.135) * (w - 48)) / wide)
   set('--satz', Math.min(w * 0.052, height * 0.082))
   set('--wort', Math.min(w * 0.054, height * 0.1))
-  set('--schrift-band', Math.min(w * 0.13, height * 0.26))
-  set('--blatt', Math.min(w * 0.31, height * 0.42))
+  size.sheet = Math.min(w * 0.31, height * 0.42)
+  set('--blatt', size.sheet)
   ui.edges = ui.letters.map((el) => el.offsetLeft)
   ui.edges.push(ui.letters.at(-1).offsetLeft + ui.letters.at(-1).offsetWidth)
   ui.sign = ui.signs[0].offsetWidth
-  ui.places = ui.items.map((el) => el.offsetLeft)
-  ui.length = ui.track.scrollWidth
   ui.x = null
 }
 
@@ -172,7 +159,7 @@ function drawCards(p, t, dt) {
   calmed = true
   const spin = at(p, 'scatter')
   for (const card of ui.cards) {
-    const goal = goalOf(card, p, t), direct = t < 1.6 && p < 0.005 && !state.busy && !dropping
+    const goal = goalOf(card, p, t), direct = t < 1.6 && p < 0.05 && !state.busy && !dropping
     // Kommt eine Karte auf der anderen Seite des Rads wieder herein, soll sie nicht quer durchs Bild gleiten.
     if (!card.pose || direct || Math.abs(card.pose[0] - goal[0]) > size.w * 1.3) card.pose = goal
     else card.pose = mix(card.pose, goal, chase(0.075 + (card.i % 4) * 0.012, dt))
@@ -206,10 +193,10 @@ function frame(now) {
   const dt = Math.min(50, now - last || 16), top = start.scrollTop
   last = now
   if (!size || size.w !== start.clientWidth || size.h !== start.clientHeight) measure()
-  const t = (now - born) / 1000, way = ui.reise.offsetHeight - size.h
+  const t = (now - born) / 1000
   read += (top - read) * chase(0.1, dt)
   if (Math.abs(top - read) < 0.3) read = top
-  const p = clamp(read / way), wants = over && p < 0.1 ? 1 : 0
+  const p = clamp(read / size.h, 0, LENGTH), wants = over && p < 1 ? 1 : 0
   dropping += (wants - dropping) * chase(0.13, dt)
   if (Math.abs(wants - dropping) < 0.002) dropping = wants
 
@@ -219,8 +206,9 @@ function frame(now) {
   ui.hero.inert = top > size.h * 0.3
   ui.recentTitle.style.opacity = Math.min(1 - dropping, 1 - at(p, 'scatter') * 3, part(t, 0.7, 1.2))
   ui.more.style.opacity = Math.min(1 - dropping, 1 - at(p, 'scatter') * 2, part(t, 0.9, 1.4))
-  ui.more.inert = p > 0.03
-  drawCards(p, t, dt)
+  ui.more.inert = p > 0.3
+  if (panel < 1) drawCards(p, t, dt) // sonst liegt der Himmel darüber
+  ui.deck.style.visibility = ui.process.style.visibility = panel < 1 ? '' : 'hidden'
 
   const speak = at(p, 'words')
   ui.process.style.opacity = speak
@@ -230,7 +218,6 @@ function frame(now) {
 
   if (t > headEnd + 0.4 && read === top && calmed) warmUp()
   drawSky(p, dt)
-  drawBand(top, way)
   const still = t > headEnd + 0.4 && read === top && calmed && dropping === wants && !ui.moving
   if (!still) wake()
 }
@@ -250,44 +237,25 @@ function warmUp() {
 
 /** Der Himmel wächst aus der Mitte. Er wartet, bis das Rad steht, und dient beim Hineinziehen einer Datei als Fenster zum Ablegen. */
 function drawSky(p, dt) {
-  const wants = p > ways.sky[0] && !calmed && !panel ? 0 : at(p, 'sky')
+  const wants = p > ways.sky[0] && p < JOURNEY && !calmed && !panel ? 0 : at(p, 'sky')
   panel += (wants - panel) * chase(0.12, dt)
   if (Math.abs(wants - panel) < 0.001) panel = wants
   const open = easeInOut(panel), shown = open > 0 || dropping > 0.01, { w, h: tall } = size
   ui.dawn.hidden = !shown
   ui.moving = shown || panel !== wants
-  ui.ink.hidden = true
-  if (!shown) return document.body.classList.toggle('auf-tinte', false)
+  const u = timeAt(p), done = part(u, END - 0.4, END - 0.1)
+  ui.end.style.opacity = done * open
+  ui.end.classList.toggle('da', done > 0.3)
+  if (!shown) return
   const box = dropping > 0.01 && !open ? { w: 0.46 * dropping, h: 0.5 * dropping, y: 0.48 } : { w: 0.17 + 0.83 * open, h: 0.2 + 0.8 * open, y: 0.38 + 0.12 * open }
   const side = ((1 - box.w) / 2) * w, above = Math.max(0, (box.y - box.h / 2) * tall), below = Math.max(0, (1 - box.y - box.h / 2) * tall)
   ui.dawn.style.clipPath = `inset(${above}px ${side}px ${below}px round ${(1 - open) * 26}px)`
   ui.dawn.classList.toggle('ablage', !open)
-  ui.dawn.classList.toggle('da', open > 0.96)
   ui.canvas.style.transform = `scale(${1.18 - 0.18 * open})`
   skyTime += dt / 1000
-  picture?.(skyTime * 1.6 + p * 60, dark.matches) // bis dahin steht der Farbverlauf
-
-  const q = at(p, 'ink') ** 1.5, sign = at(p, 'sign'), yaw = -16 + 28 * part(p, ways.sky[0], ways.ink[0])
-  ui.pen.style.strokeDashoffset = 1 - easeInOut(sign)
-  ui.dot.style.opacity = sign === 1 ? 1 : 0
-  ui.sheet.style.transform = `translate(-50%, -50%) translate(${-q * 0.4125 * ui.sheet.offsetWidth}px, ${Math.sin(skyTime * 1.6) * 6 * (1 - q) - q * 0.35 * ui.sheet.offsetWidth}px) perspective(1100px) rotateX(${6 * (1 - q)}deg) rotateY(${yaw * (1 - q)}deg) rotate(${-3 * (1 - q)}deg) scale(${(0.5 + 0.5 * open) * (1 + q * 5)})`
-  for (const el of ui.dawnWords) el.style.opacity = 1 - part(q, 0, 0.12)
-  if (q > 0 && open === 1) {
-    const r = ui.dot.getBoundingClientRect(), edge = start.getBoundingClientRect(), x = r.left - edge.left + r.width / 2, y = r.top - edge.top + r.height / 2, full = Math.hypot(w, tall) * 1.05, small = Math.max(1, r.width / 2)
-    ui.ink.hidden = false
-    ui.ink.style.clipPath = `circle(${small * (full / small) ** q}px at ${x}px ${y}px)`
-  }
-  document.body.classList.toggle('auf-tinte', q > 0.8)
-}
-
-/** Das Schriftband läuft beim Rollen zur Seite. */
-function drawBand(top, way) {
-  const from = ui.strip.offsetTop, q = clamp((read - from) / (ui.strip.offsetHeight - size.h)), x = size.w * 0.08 - q * (ui.length - size.w + size.w * 0.08)
-  if (top < way) return
-  document.body.classList.add('auf-tinte')
-  ui.track.style.transform = `translate(${x}px, -50%)`
-  if (read < from - size.h * 0.35) return
-  ui.items.forEach((el, i) => { if (ui.places[i] + x < size.w * 0.9) el.classList.add('da') })
+  picture?.(skyTime * 1.6 + Math.min(p, JOURNEY) * 6, dark.matches, clamp((u - 1) / 3.4, 0, 3), Math.max(0, u - 1) * 0.8) // bis dahin steht der Farbverlauf
+  ui.stage.show(u, skyTime, size.sheet, { sign: easeInOut(at(p, 'sign')), open, early: -28 * (1 - part(p, ways.sky[0], JOURNEY)) })
+  ui.texts.forEach((el, i) => el.classList.toggle('da', open > 0.96 && u < i + (i ? 0.99 : 1.03) && (!i || u > i + 0.1)))
 }
 
 // ---------- Anfang, Ende, Zeiger ----------
@@ -315,21 +283,34 @@ takeRecent(showRecents)
 /** Baut die Startseite auf oder zeigt sie wieder. */
 export function openFlight() {
   if (!ui) build()
-  start.replaceChildren(ui.reise, ui.strip)
+  start.replaceChildren(ui.reise)
+  ui.reise.style.setProperty('--lang-weg', LENGTH + 1)
   start.tabIndex = -1
   start.classList.toggle('ruhig-lesen', calm())
   start.scrollTop = read = 0
-  document.body.classList.remove('auf-tinte')
   born = performance.now()
   over = false
   dropping = panel = 0
   size = null
   ui.done = false
   for (const card of ui.cards) card.pose = null
-  for (const el of ui.items) el.classList.toggle('da', calm())
-  if (calm()) { ui.hero.append(recentBox); measure(); ui.live.textContent = 'Zwölf Handgriffe, ein kleines Programm.'; for (const el of [ui.process, ui.dawn]) el.classList.add('da') }
+  if (calm()) { ui.hero.append(recentBox); measure(); ui.live.textContent = 'Zwölf Handgriffe, ein kleines Programm.'; for (const el of [ui.process, ui.end, ...ui.texts]) el.classList.add('da'); freeze() }
   if (document.activeElement === document.body) start.focus({ preventScroll: true }) // damit Leertaste und Pfeile gleich rollen
   wake()
+}
+/** Ohne Bewegung steht unter den Wörtern jeder Szene ein Standbild. */
+function freeze() {
+  Object.assign(ui.dawn, { hidden: false }).style.clipPath = ''
+  ui.end.style.opacity = ui.process.style.opacity = 1
+  ui.deck.style.visibility = ui.process.style.visibility = ''
+  if (painted) return
+  painted = true
+  scenes.forEach(([, , , , moment], i) => {
+    ui.stage.show(moment, 0, size.sheet)
+    const copy = ui.stage.el.cloneNode(true)
+    for (const el of [...copy.children]) if (el.style.visibility === 'hidden') el.remove()
+    ui.texts[i].querySelector('.oben').after(copy)
+  })
 }
 /** Wer etwas tut, wartet nicht auf den Auftakt. */
 const hurry = () => { if (!ui || !state.flight || start.hidden) return; if (!seen) { seen = true; ui.done = false } wake() }
@@ -353,7 +334,7 @@ new MutationObserver(() => {
 
 addEventListener('gesichert', () => {
   const from = $('#sichern')?.getBoundingClientRect()
-  if (!state.flight || calm() || !from?.width) return
+  if (calm() || !from?.width) return
   const x = from.left + from.width / 2, y = from.bottom + 6, plane = image('flieger', { class: 'flieger startet' })
   plane.style.offsetPath = `path("M${x} ${y}C${x - 40} ${y + 170} ${x - 300} ${y + 260} ${x - 420} ${y + 150}S${x - 330} ${y - 10} ${x - 210} ${y + 80}S${x + 40} ${y + 60} ${innerWidth + 160} ${-140}")`
   document.body.append(plane)
