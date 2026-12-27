@@ -42,6 +42,7 @@ button {
   white-space: nowrap;
   transition: background var(--kurz), scale var(--kurz) var(--raus);
 }
+[aria-selected], .griffe [aria-pressed] { transition: none; } /* Schrift und Fläche wechseln zugleich, sonst ist sie kurz unlesbar */
 button:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
 button:active { background: color-mix(in oklab, currentColor 18%, transparent); scale: 0.98; }
 button:disabled { opacity: 0.4; pointer-events: none; }
