@@ -20,7 +20,7 @@ So bedienst du PaperSkip im Einzelnen. Einen Überblick gibt die [Startseite](RE
 
 ## Der erste Start
 
-Zuerst fragt PaperSkip nach der Sprache. Klick auf das Feld mit der Flagge und wähle eine der zehn Sprachen aus der Liste. Mit dem Haken bei „Sprache dauerhaft speichern“ kommt die Frage nur einmal, ohne ihn bei jedem Start. Beides lässt sich in den Einstellungen unter „Sprache“ ändern, auch mit offenem Dokument. Die Fenster von macOS, etwa zum Öffnen und Sichern, wechseln erst beim nächsten Start.
+Zuerst fragt PaperSkip nach der Sprache. Klick auf das Feld mit der Flagge und wähle eine der zehn Sprachen aus der Liste. Mit dem Haken bei „Sprache dauerhaft speichern“ kommt die Frage nur einmal, ohne ihn bei jedem Start. Beides lässt sich in den Einstellungen unter „Sprache“ ändern, auch mit offenem Dokument. Die Fenster von macOS, etwa zum Öffnen und Sichern, wechseln erst beim nächsten Start. Albanisch und Kurdisch kennt macOS nicht, dort bleiben sie in der Sprache des Computers.
 
 Danach kommt eine kurze Einführung in sieben Schritten. Wer sie überspringt, findet sie in den Einstellungen unter „FAQ“ wieder, zusammen mit Antworten auf häufige Fragen. Darunter stehen die Änderungen und unter „Info“ Version, Copyright und Lizenzen.
 
