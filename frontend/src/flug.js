@@ -1,6 +1,6 @@
 import { backOut, chase, clamp, easeInOut, easeOut, fan, mix, part, pile, scatter, TALL, wheel } from './bogen.js'
 import { isMacApp } from './backend.js'
-import { karten, pixel, stuecke, unterschrift } from './bilder.js'
+import { karten, korn, pixel, stuecke, unterschrift } from './bilder.js'
 import { $, button, calm, emblem, h, keyOf, slogan } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { deviceButton } from './geraet.js'
@@ -63,6 +63,7 @@ function build() {
   const deck = h('div', { class: 'faecher', role: 'group', 'aria-label': 'Karten' }, cards.map((card) => card.el))
   const reise = h('div', { class: 'reise' }, hero, h('div', { class: 'buehne' }, process, recentTitle, deck, more, dawn, ink))
   const strip = h('section', { class: 'band', 'aria-label': 'PaperSkip in einem Satz' }, h('div', { class: 'rolle' }, track))
+  strip.addEventListener('focusin', () => { start.scrollTop = start.scrollHeight }) // die Knöpfe stehen am Ende des Bands
   const plane = image('flieger', { class: 'flieger' })
   hero.append(plane)
   ui = { dawnWords: dawn.querySelectorAll('.himmelswort'), reise, hero, letters, signs, cards, canvas, sheet, dot: sheet.querySelector('.punkt'), pen: sheet.querySelector('.zug'), live, track, strip, process, dawn, ink, more, plane, recentTitle, deck, items: [...track.querySelectorAll('.stueck')] }
@@ -70,11 +71,13 @@ function build() {
 
 /** Malt die Karten einmal auf. Als SVG würde ihr Korn beim Bewegen in jedem Bild neu gerechnet. */
 async function paint(cards) {
+  const load = async (src) => { const picture = new Image(); picture.src = src; await picture.decode(); return picture }
+  const grain = h('canvas', { width: 600, height: 792 })
+  grain.getContext('2d').drawImage(await load(korn), 0, 0, 600, 792)
   for (const { art, i } of cards) {
-    const picture = new Image()
-    picture.src = karten[i].src
-    await picture.decode()
-    art.firstChild.getContext('2d').drawImage(picture, 0, 0, 600, 792)
+    const picture = await load(karten[i].src)
+    for (const layer of [picture, grain]) art.firstChild.getContext('2d').drawImage(layer, 0, 0, 600, 792)
+    await new Promise((next) => setTimeout(next, 30)) // dazwischen kommt die Bewegung zum Zug
   }
 }
 
@@ -225,9 +228,10 @@ function frame(now) {
   const now12 = clamp(Math.round(turnAt(p)), 0, 11), told = at(p, 'wheel') > 0.5 ? now12 : -1
   if (told !== ui.told) { ui.told = told; ui.live.replaceChildren(...(told < 0 ? ['Zwölf Handgriffe, ein kleines Programm.'] : [h('b', {}, karten[told].titel.replace('\u00ad', '')), ` ${karten[told].satz}`])) }
 
+  if (t > headEnd + 0.4 && read === top && calmed) warmUp()
   drawSky(p, dt)
   drawBand(top, way)
-  const still = t > Math.max(headEnd, 1.6) && read === top && calmed && dropping === wants && !ui.moving
+  const still = t > headEnd + 0.4 && read === top && calmed && dropping === wants && !ui.moving
   if (!still) wake()
 }
 /** Wo ein Blatt liegt, wenn alle auf dem Stapel in der Mitte warten. */
@@ -236,6 +240,13 @@ export function pileSpot(i) {
   return { x, y, turn, w: 210 }
 }
 export function wake() { if (!running && !calm()) running = requestAnimationFrame(frame) }
+
+/** Der erste Aufruf übersetzt das Programm für die Grafikkarte und stockt. Das passiert, solange noch alles still liegt. */
+function warmUp() {
+  if (picture) return
+  picture = sky(ui.canvas) ?? (() => {})
+  picture(0, dark.matches)
+}
 
 /** Der Himmel wächst aus der Mitte. Er wartet, bis das Rad steht, und dient beim Hineinziehen einer Datei als Fenster zum Ablegen. */
 function drawSky(p, dt) {
@@ -253,9 +264,8 @@ function drawSky(p, dt) {
   ui.dawn.classList.toggle('ablage', !open)
   ui.dawn.classList.toggle('da', open > 0.96)
   ui.canvas.style.transform = `scale(${1.18 - 0.18 * open})`
-  picture ??= sky(ui.canvas) ?? (() => {})
   skyTime += dt / 1000
-  picture(skyTime * 1.6 + p * 60, dark.matches)
+  picture?.(skyTime * 1.6 + p * 60, dark.matches) // bis dahin steht der Farbverlauf
 
   const q = at(p, 'ink') ** 1.5, sign = at(p, 'sign'), yaw = -16 + 28 * part(p, ways.sky[0], ways.ink[0])
   ui.pen.style.strokeDashoffset = 1 - easeInOut(sign)
@@ -318,6 +328,7 @@ export function openFlight() {
   for (const card of ui.cards) card.pose = null
   for (const el of ui.items) el.classList.toggle('da', calm())
   if (calm()) { ui.hero.append(recentBox); measure(); ui.live.textContent = 'Zwölf Handgriffe, ein kleines Programm.'; for (const el of [ui.process, ui.dawn]) el.classList.add('da') }
+  if (document.activeElement === document.body) start.focus({ preventScroll: true }) // damit Leertaste und Pfeile gleich rollen
   wake()
 }
 /** Wer etwas tut, wartet nicht auf den Auftakt. */

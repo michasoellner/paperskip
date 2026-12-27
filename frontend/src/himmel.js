@@ -12,11 +12,11 @@ void main() {
   vec2 uv = gl_FragCoord.xy / size, p = vec2(uv.x * size.x / size.y, uv.y * 1.9) * 1.7;
   float d = cloud(p), toward = cloud(p + vec2(.10, -.13));
   float light = clamp((d - toward) * 3.4 + .55, 0., 1.), cover = smoothstep(.44, .78, d) * mix(.75, 1., uv.y);
-  vec3 low = mix(vec3(.965, .800, .705), vec3(.420, .330, .420), night), high = mix(vec3(.615, .690, .790), vec3(.085, .105, .180), night);
+  vec3 low = mix(vec3(.965, .800, .705), vec3(.330, .245, .350), night), high = mix(vec3(.615, .690, .790), vec3(.085, .105, .180), night);
   vec3 sky = mix(low, high, smoothstep(-.05, .95, uv.y));
   float sun = exp(-distance(vec2(uv.x * size.x / size.y, uv.y), vec2(.74 * size.x / size.y, .16)) * 2.6);
-  sky += sun * mix(vec3(.16, .11, .02), vec3(.30, .14, .10), night);
-  vec3 shade = mix(vec3(.665, .640, .735), vec3(.150, .150, .240), night), bright = mix(vec3(1., .945, .900), vec3(.560, .430, .480), night);
+  sky += sun * mix(vec3(.16, .11, .02), vec3(.17, .07, .05), night);
+  vec3 shade = mix(vec3(.665, .640, .735), vec3(.150, .150, .240), night), bright = mix(vec3(1., .945, .900), vec3(.400, .310, .385), night);
   vec3 color = mix(sky, mix(shade, bright, light), cover);
   gl_FragColor = vec4(color + (hash(gl_FragCoord.xy) - .5) / 128., 1.);
 }`
@@ -43,7 +43,7 @@ export function sky(canvas) {
   const at = (name) => gl.getUniformLocation(program, name), size = at('size'), time = at('time'), night = at('night')
   return (t, dark) => {
     // Wolken sind weich: 640 Punkte Breite reichen, der Rest ist Vergrößern.
-    const w = Math.min(640, canvas.clientWidth), h = Math.round((w * canvas.clientHeight) / canvas.clientWidth) || 1
+    const w = Math.min(640, canvas.clientWidth || 640), h = Math.round((w * canvas.clientHeight) / canvas.clientWidth) || 400
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h) }
     gl.uniform2f(size, w, h)
     gl.uniform1f(time, t)

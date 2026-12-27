@@ -1,12 +1,12 @@
 // Bilder der Gestaltung „Papierflug“: alle selbst gezeichnet, als Scherenschnitt aus übereinander liegenden Papierlagen.
-// Jede Lage wirft einen Schatten auf die darunter, das Korn darüber macht aus Flächen Papier. 300 × 396, oben links steht der Titel.
+// Jede Lage wirft einen Schatten auf die darunter, das Korn darüber (`korn`) macht aus Flächen Papier. 300 × 396, oben links steht der Titel.
 
 const c = { muschel: '#F1ECEA', creme: '#FBF5EC', sand: '#EBC9AE', pfirsich: '#DDAD95', koralle: '#D0785E', rose: '#BF9FA5', flieder: '#B0AEC6', eis: '#BAD9E6', hafen: '#7DA3BB', schiefer: '#4C6165', tief: '#2C4A63', nacht: '#232B45', tinte: '#1F2430', licht: '#F6DC9A' }
 
-const defs = `<defs><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#1F2430" flood-opacity=".25"/><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#1F2430" flood-opacity=".3"/></filter>
-<filter id="k" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .12  0 0 0 0 .14  0 0 0 0 .19  0 0 0 -1.5 .95"/></filter>
-<filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".02 .3" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2 1.1"/></filter></defs>`
-const lage = (inner) => `<g filter="url(#s)">${inner}</g>`
+// Schatten aus versetzten, breiter werdenden Umrissen. Ein Weichzeichner sähe gleich aus, kostet in WebKit aber über 100 ms je Bild.
+const defs = '<style>.d *{fill:#1F2430!important;stroke:#1F2430!important;stroke-opacity:1!important}.d [fill=none]{fill:none!important}.d>g>:not([fill=none]),.d>g>g>:not([fill=none]){stroke-width:var(--w)!important;stroke-linejoin:round}</style>'
+const schatten = [[1, 1, 0.13], [2.5, 3, 0.07], [4, 6, 0.05], [5.5, 9, 0.04], [7, 13, 0.03], [8.5, 17, 0.02]]
+const lage = (inner) => `${schatten.map(([down, wide, dark]) => `<g class="d" style="--w:${wide}" opacity="${dark}" transform="translate(0 ${down})"><g>${inner}</g></g>`).join('')}<g>${inner}</g>`
 const form = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" stroke="#fff" stroke-opacity=".28" stroke-width="1" ${extra}/>`
 const kreis = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#fff" stroke-opacity=".28"/>`
 const strich = (d, color, width = 4, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`
@@ -14,7 +14,7 @@ const strich = (d, color, width = 4, extra = '') => `<path d="${d}" fill="none" 
 const welle = (y, up, half, shift, fill) => lage(form(`M${-half * 2 - shift} ${y}q${half / 2} ${-up} ${half} 0${`t${half} 0`.repeat(Math.ceil(420 / half) + 2)}V420H${-half * 2 - shift}z`, fill))
 const zeilen = (x, y, widths, color = c.hafen, gap = 13, thick = 4) => strich(widths.map((w, i) => `M${x} ${y + i * gap}h${w}`).join(''), color, thick, 'stroke-opacity=".75"')
 const blatt = (x, y, w, turn, fill = c.creme, inside = '') => lage(`<g transform="translate(${x} ${y}) rotate(${turn})">${form(`M${-w / 2} ${-w * 0.7}h${w * 0.76}l${w * 0.24} ${w * 0.24}v${w * 1.16}h${-w}z`, fill)}${form(`M${w * 0.26} ${-w * 0.7}v${w * 0.24}h${w * 0.24}z`, '#E3D8CC')}<g transform="translate(${-w / 2} ${-w * 0.7})">${inside}</g></g>`)
-const bild = (sky, ...layers) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 396" width="600" height="792">${defs}<rect width="300" height="396" fill="${sky}"/>${layers.join('')}<rect width="300" height="396" filter="url(#f)" opacity=".1"/><rect width="300" height="396" filter="url(#k)" opacity=".2"/></svg>`
+const bild = (sky, ...layers) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 396" width="600" height="792">${defs}<rect width="300" height="396" fill="${sky}"/>${layers.join('')}</svg>`
 
 const klammer = (x, y, turn, color) => lage(`<g transform="translate(${x} ${y}) rotate(${turn})">${strich('M14 -34v66a14 14 0 0 1-28 0v-84a22 22 0 0 1 44 0v90a30 30 0 0 1-60 0v-62', color, 8)}${strich('M13 -34v66a14 14 0 0 1-28 0v-84', '#fff', 1.5, 'stroke-opacity=".4"')}</g>`)
 const schere = (x, y, turn, size = 1, klinge = c.tief, dunkler = '#3D6482') => lage(`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${form('M-5 6L-24 -104Q-13 -112 -7 -100L9 0z', klinge)}${form('M5 6L24 -104Q13 -112 7 -100L-9 0z', dunkler)}<circle cx="-21" cy="36" r="19" fill="none" stroke="${c.koralle}" stroke-width="11"/><circle cx="21" cy="36" r="19" fill="none" stroke="${c.koralle}" stroke-width="11"/>${strich('M-9 18L6 -6M9 18L-6 -6', c.koralle, 11)}${kreis(0, -2, 4.5, c.tinte)}</g>`)
@@ -81,6 +81,10 @@ export const karten = [
     lage(strich('M202 282L252 344', c.koralle, 24)), lage(kreis(142, 210, 88, c.tinte)), `<clipPath id="l"><circle cx="142" cy="210" r="74"/></clipPath><g clip-path="url(#l)"><rect x="60" y="120" width="170" height="180" fill="${c.eis}"/>${lage(kreis(180, 176, 20, c.licht))}${boot(138, 236, 0.62, -5)}${welle(248, 26, 58, 14, c.hafen)}${welle(272, 18, 44, 30, c.tief)}</g>`,
     strich('M88 176a62 62 0 0 1 34 -28', '#fff', 6, 'stroke-opacity=".75"'))],
 ].map(([titel, satz, farbe, svg]) => ({ titel, satz, farbe, src: `data:image/svg+xml,${encodeURIComponent(svg)}` }))
+
+/** Das Korn des Papiers, liegt über jeder Karte. Es wird nur einmal gerechnet. */
+export const korn = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 396" width="600" height="792"><filter id="k" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .12  0 0 0 0 .14  0 0 0 0 .19  0 0 0 -1.5 .95"/></filter>
+<filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".02 .3" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2 1.1"/></filter><rect width="300" height="396" filter="url(#f)" opacity=".1"/><rect width="300" height="396" filter="url(#k)" opacity=".2"/></svg>`)}`
 
 const alone = (box, inner) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="480" height="480">${defs}${inner}</svg>`)}`
 /** Einzelne Stücke für das Schriftband und den Flug. */

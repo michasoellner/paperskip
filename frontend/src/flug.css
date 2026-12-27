@@ -32,7 +32,7 @@ body.flug.tisch, body.flug.leerer-tisch { grid-template: auto minmax(0, 1fr) aut
 .flug.eng.tisch:not(.schmal) .sprecher { align-self: flex-start; max-width: calc(100% - 19rem); }
 .flug.eng.tisch:not(.schmal) #zoom { bottom: calc(4.5rem + 2 * var(--a3)); }
 .flug .eigenschaften { bottom: calc(var(--fuss) + var(--a5)); max-height: calc(100vh - var(--kopf) - var(--fuss) - 3 * var(--a5)); }
-body.flug.tisch:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a6)); justify-items: center; }
+body.flug.tisch:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a7) + var(--a3)); justify-items: center; }
 body.flug.tisch:not(.leerer-tisch) .meldung::after { display: none; }
 .flug .meldung { border-radius: var(--r3); }
 
@@ -76,7 +76,7 @@ body.flug.tisch:not(.leerer-tisch) .meldung::after { display: none; }
 .flug.auf-tinte #kopf { color: var(--auf-tinte); }
 .flug.leerer-tisch #kopf :focus-visible { outline-color: currentColor; }
 .reise { position: relative; height: calc(var(--hoch) * 11); }
-.buehne { position: sticky; top: 0; height: var(--hoch); overflow: hidden; background: var(--grund); }
+.buehne { position: sticky; top: 0; height: var(--hoch); overflow: clip; background: var(--grund); }
 .auftakt { position: absolute; inset: 0 0 auto; z-index: 3; display: grid; justify-items: center; align-content: start; gap: var(--a4); height: var(--hoch); padding: calc(var(--hoch) * 0.15 + var(--a3)) var(--a5) 0; text-align: center; pointer-events: none; }
 .auftakt > :is(.knopfreihe, p:not(.slogan)) { pointer-events: auto; }
 .auftakt .slogan { position: absolute; top: 0; display: grid; align-items: center; height: var(--kopf); }
@@ -151,7 +151,7 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 
 /* Das Schriftband */
 .band { position: relative; height: calc(var(--hoch) * 11); background: var(--tinte); color: var(--auf-tinte); }
-.rolle { position: sticky; top: 0; height: var(--hoch); overflow: hidden; }
+.rolle { position: sticky; top: 0; height: var(--hoch); overflow: clip; }
 .spur { position: absolute; left: 0; top: 50%; display: flex; align-items: center; gap: 0.3em; width: max-content; font: var(--fett) var(--schrift-band)/1 var(--form); letter-spacing: -0.025em; white-space: nowrap; will-change: transform; }
 .band .leise { color: var(--tinte-leise); }
 .wortfall i { display: inline-block; font-style: normal; opacity: 0; transform: translateY(0.6em) rotate(14deg); transform-origin: 0 100%; transition: opacity 0.45s, transform 0.55s var(--gleiten); transition-delay: calc(var(--i) * 0.03s); }
@@ -187,6 +187,8 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 
 /* ---------- Schmal, große Schrift ---------- */
 .flug.schmal .auftakt .slogan { display: none; }
+.flug.schmal .zuletzt-flug { clip-path: inset(50%); } /* kein Platz, wird aber vorgelesen */
+.flug.schmal #sichern { margin-left: auto; }
 .flug.schmal .auftakt p { font-size: var(--stufe-2); }
 .flug.schmal.tisch #mappe { padding-top: calc(2 * var(--knopf) + var(--a6)); }
 .flug.schmal .werkzeug { min-height: 0; }

@@ -77,7 +77,11 @@ function wake() {
 }
 
 /** Dreht zu einer Seite. */
-export function wheelTo(index) { goal = index; wake() }
+export function wheelTo(index) {
+  goal = index
+  if (Math.abs(goal - at) > REACH) { at = goal - Math.sign(goal - at) * REACH; poses.clear() } // weite Sprünge beginnen kurz vor dem Ziel
+  wake()
+}
 /** Bringt alles sofort in die Endlage, bevor jemand etwas auf der Seite anfasst. */
 export function settle() { if (!on) return; at = goal; poses.clear(); draw(1e4) }
 /** Wo die sichtbaren Seiten gerade im Fenster liegen: id → {x, y, w, turn}, x und y sind die Mitte. */
