@@ -53,6 +53,9 @@ addEventListener('resize', async () => {
   else if (entered && state.reading) toggleReading()
 })
 
+// Esc gehört hier der Oberfläche. Sonst beendete macOS das Vollbild auch, wenn nur die Suche zugehen soll.
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.reading && !$('#frage').open) e.preventDefault() }, true)
+
 // Ruht die Maus, tritt auch die Leseleiste zurück.
 let resting
 function awake() {

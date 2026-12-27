@@ -356,7 +356,7 @@ textarea.schreibfeld { position: absolute; z-index: 6; min-height: 0; padding: 0
 .vorlage > button[aria-pressed='true'] { outline: 3px solid var(--auswahl); outline-offset: 1px; }
 .vorlage img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
 .vorlage .loeschen { width: var(--knopf-klein); min-height: var(--knopf-klein); }
-.vorlage .behalten { grid-column: 1; min-width: 0; padding: 0 var(--a3); background: var(--flaeche-2); }
+.vorlage .behalten { grid-column: 1; min-width: 0; padding: var(--a1) var(--a3); background: var(--flaeche-2); line-height: 1.2; text-align: left; white-space: normal; }
 .vorlage .behalten:hover { background: color-mix(in oklab, var(--text) 14%, var(--flaeche-2)); }
 .vorlage .loeschen svg { width: 0.875rem; height: 0.875rem; }
 summary { min-height: var(--knopf); padding: var(--a2) 0; border-radius: var(--r2); cursor: default; }
