@@ -1,3 +1,4 @@
+import { scanToA4 } from './anpassen.js'
 import { isMacApp, startDevice } from './backend.js'
 import { $, button, problem, toast } from './dom.js'
 import { addFiles } from './dateien.js'
@@ -30,6 +31,6 @@ export async function receivePages(list) {
   while (state.busy || $('#frage').open) await new Promise((done) => setTimeout(done, 300))
   const date = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
   await addFiles(list.map(({ name, scan, arrayBuffer }) => ({
-    name: `${name} ${date}.pdf`, unsaved: true, arrayBuffer: scan ? arrayBuffer : async () => (await import('./build.js')).photoToPdf(await arrayBuffer()),
+    name: `${name} ${date}.pdf`, unsaved: true, arrayBuffer: async () => (scan ? scanToA4(await arrayBuffer()) : (await import('./build.js')).photoToPdf(await arrayBuffer())),
   })))
 }

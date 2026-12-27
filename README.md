@@ -111,7 +111,7 @@ Das übernimmt macOS selbst, auf dem Gerät ist keine App nötig. Es zeigt nur G
 
 ## Fotos und Scans vom iPhone oder iPad (nur Mac)
 
-„Vom iPhone“ steht auf der Startseite und überall dort, wo man Dateien anfügt → Gerät und „Foto aufnehmen“ oder „Dokumente scannen“ wählen → auf dem Gerät aufnehmen. Die Aufnahmen kommen als neue Seiten ans Ende. Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild. Ein Scan bringt alle Seiten auf einmal mit. Für die Geräte gilt dasselbe wie beim Unterschreiben.
+„Vom iPhone“ steht auf der Startseite und überall dort, wo man Dateien anfügt → Gerät und „Foto aufnehmen“ oder „Dokumente scannen“ wählen → auf dem Gerät aufnehmen. Die Aufnahmen kommen als neue Seiten ans Ende. Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild. Ein Scan bringt alle Seiten auf einmal mit und füllt von selbst das A4-Blatt. Für die Geräte gilt dasselbe wie beim Unterschreiben.
 
 ## Scan auf ganzes A4 bringen
 

@@ -27,7 +27,7 @@ const questions = [
     'Die Unterschrift bleibt da, bis du PaperSkip beendest. Mit „Dauerhaft speichern“ liegt sie auch danach bereit.',
     'Das Gerät muss entsperrt in der Nähe liegen und denselben Apple Account haben wie dein Mac. WLAN, Bluetooth und Handoff müssen an sein.'],
   isMacApp && ['Wie kommen Fotos und Scans vom iPhone ins PDF?', 'Wähl „Vom iPhone“, dann dein Gerät und „Foto aufnehmen“ oder „Dokumente scannen“. Danach geht es auf dem Gerät weiter.',
-    'Jedes Foto wird eine Seite. Ein Scan bringt alle Seiten auf einmal mit.'],
+    'Jedes Foto wird eine Seite. Ein Scan bringt alle Seiten auf einmal mit und füllt von selbst das A4-Blatt.'],
   ['Um meinen Scan ist ein weißer Rand. Wie wird daraus ein ganzes A4?', 'Schlag die Seite auf und wähl „Auf A4“. „Ganzes A4“ macht es mit einem Klick, „Alle Scans“ für das ganze Dokument.',
     'Oder du ziehst Ecken und Kanten selbst bis an den Blattrand. Zieh weiter darüber hinaus, um dunkle Ränder abzuschneiden. Der Knopf erscheint nur, wenn auf der Seite ein Scan oder Foto liegt.'],
   isMacApp && ['Kann ich direkt aus dem Finder unterschreiben?', 'Ja. Klick mit der rechten Maustaste auf die Datei und wähl „Mit PaperSkip unterschreiben“. Bei vielen Einträgen steht das unter „Dienste“.'],

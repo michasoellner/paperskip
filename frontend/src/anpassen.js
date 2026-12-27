@@ -74,6 +74,30 @@ export function leaveFit() {
   if (job) idle().then(() => apply([job]))
 }
 
+/** So groß wie möglich auf A4: der Ausschnitt und das Blatt für diesen Scan. */
+function whole(scan, f) {
+  const sheet = sheetFor(scan, f), to = filled(scan, f, sheet)
+  return { crop: cropFor(scan, to), sheet, odd: to.w < 1 || to.h < 1 }
+}
+/** Ein neuer Scan vom iPhone füllt von selbst das Blatt. Klappt das nicht, bleibt er, wie er ankam, und geht nicht verloren. */
+export async function scanToA4(bytes) {
+  let doc
+  try {
+    const jobs = new Map()
+    doc = await load(bytes)
+    for (let index = 0; index < doc.numPages; index++) {
+      const f = await readPage(doc, index), scan = await pictured(f)
+      if (scan) jobs.set(index, whole(scan, f))
+    }
+    return jobs.size ? await (await import('./build.js')).toA4({ bytes }, jobs) : bytes
+  } catch (error) {
+    console.error(error)
+    return bytes
+  } finally {
+    doc?.loadingTask.destroy()
+  }
+}
+
 /** Setzt diesen Scan oder alle so groß wie möglich auf A4. */
 async function fill(all) {
   if (state.busy) return
@@ -84,9 +108,9 @@ async function fill(all) {
     for (const page of all ? pages() : [pageById(here)]) {
       const scan = await scanOf(page), f = facts.get(page.id)
       if (!scan) continue
-      const sheet = sheetFor(scan, f), to = filled(scan, f, sheet)
-      if (to.w < 1 || to.h < 1) odd++
-      jobs.push({ page, crop: cropFor(scan, to), sheet })
+      const { odd: different, ...job } = whole(scan, f)
+      if (different) odd++
+      jobs.push({ page, ...job })
     }
   } catch (error) {
     console.error(error)
