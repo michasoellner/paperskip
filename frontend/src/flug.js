@@ -357,5 +357,5 @@ addEventListener('gesichert', () => {
   const x = from.left + from.width / 2, y = from.bottom + 6, plane = image('flieger', { class: 'flieger startet' })
   plane.style.offsetPath = `path("M${x} ${y}C${x - 40} ${y + 170} ${x - 300} ${y + 260} ${x - 420} ${y + 150}S${x - 330} ${y - 10} ${x - 210} ${y + 80}S${x + 40} ${y + 60} ${innerWidth + 160} ${-140}")`
   document.body.append(plane)
-  plane.animate([{ offsetDistance: '0%', scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, offset: 0.12 }, { offsetDistance: '100%', scale: 1.5, opacity: 1 }], { duration: 1900, easing: 'cubic-bezier(.45,.05,.4,1)' }).finished.finally(() => plane.remove())
+  plane.animate([{ offsetDistance: '0%', scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, offset: 0.12 }, { offsetDistance: '100%', scale: 1.5, opacity: 1 }], { duration: 1900, easing: 'cubic-bezier(.35,.3,.7,.75)' }).finished.finally(() => plane.remove())
 })
