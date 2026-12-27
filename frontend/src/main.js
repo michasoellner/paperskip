@@ -1,5 +1,5 @@
 import { isMacApp, onCommand, onFiles, onSignature, onSignRequest, setMenu } from './backend.js'
-import { $, button, emblem, face, h, keyOf, slogan } from './dom.js'
+import { $, button, emblem, h, keyOf, slogan } from './dom.js'
 import { addFiles, goHome, mail, pickFiles, print, save, signFile } from './dateien.js'
 import { pageReady, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
@@ -29,7 +29,7 @@ function renderWelcome() {
   const start = $('#start')
   start.hidden = pages().length > 0
   if (start.hidden || start.childElementCount) return
-  start.append(h('div', { class: 'willkommen' }, state.desk ? face() : emblem(), slogan(),
+  start.append(h('div', { class: 'willkommen' }, emblem(), slogan(),
     h('h1', {}, 'Leg deine PDFs hier ab'),
     h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word und Excel gehen auch.'),
     button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }),

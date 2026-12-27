@@ -24,7 +24,6 @@
   --kante: oklch(58.9% 0.036 266);
   --haupt: oklch(25.7% 0.032 266); /* Hauptaktion */
   --auf-haupt: oklch(100.0% 0 0);
-  --haupt-rand: transparent;
   --auswahl: oklch(49.1% 0.186 263); /* Auswahl und Fokus */
   --auf-auswahl: oklch(100.0% 0 0);
   --erfolg: oklch(51.5% 0.110 157);
@@ -137,16 +136,12 @@
 /* Fenster schmal oder Schrift groß: main.js setzt die Klassen, weil Medienabfragen die Schriftgröße der App nicht kennen. */
 .eng { --register: 9.5rem; --mini: 5.5rem; --zeug: 13rem; }
 
-/* Gestaltung „Aufgeräumter Tisch“: nur, was von der Unterschriftsmappe abweicht. Gelb heißt hier: So geht es weiter. */
+/* Gestaltung „Aufgeräumter Tisch“: nur Schrift, Rundung und Maße, die Farben sind dieselben wie in der Unterschriftsmappe. */
 .tisch {
-  --haupt: var(--fehlt);
-  --auf-haupt: var(--auf-fehlt);
-  --haupt-rand: oklch(53.6% 0.111 88);
   --form: Figtree, system-ui, sans-serif;
   --schrift: Figtree, system-ui, sans-serif;
   --r2: 8px;
   --r3: 14px;
-  --knick: var(--auf-fehlt);
   --fuss: 5.75rem;
   --sprecher: 18.5rem;
   --werkzeug: 4.75rem;
@@ -154,6 +149,3 @@
 }
 .tisch.eng { --fuss: 8.25rem; --werkzeug: 4rem; }
 .tisch.schmal { --fuss: 6.5rem; --werkzeug: 2.5rem; }
-@media (prefers-color-scheme: dark) {
-  .tisch { --haupt-rand: transparent; --knick: oklch(66.4% 0.136 85); }
-}

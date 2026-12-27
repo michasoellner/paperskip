@@ -1,4 +1,4 @@
-/** Was das gelbe Blatt auf dem Tisch sagt: [Satz, ...Namen der Knöpfe dazu]. Erst was gerade läuft, dann was als Nächstes kommt.
+/** Der Satz in der Leiste auf dem Tisch: [Satz, ...Namen der Knöpfe dazu]. Erst was gerade läuft, dann was als Nächstes kommt.
  *  open, blank und spot.page sind Seitenzahlen ab 1, open ist 0 in der Übersicht. */
 export function sentence({ busy, writing, writes, hand, tool, hint, waiting, signs, chosen, picked, saved, open, count, blank, spot, left, filled }) {
   if (busy) return [busy]

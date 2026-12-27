@@ -1,4 +1,4 @@
-import { $, button, face, h, keyOf, swap } from './dom.js'
+import { $, button, emblem, h, keyOf, swap } from './dom.js'
 import { isSaved, pickFiles } from './dateien.js'
 import { dropFlag, fill, goOn, pickedItem, spotNow, spotState, taking, writingNow } from './editor.js'
 import { libraryState, listOf } from './library.js'
@@ -8,12 +8,12 @@ import { sentence } from './satz.js'
 import { blankPages, remove, removeBlank } from './seiten.js'
 import { changed, facts, pages, state } from './store.js'
 
-// Gestaltung „Aufgeräumter Tisch“: unten eine feste Leiste. Links sagt das gelbe Blatt den nächsten Schritt, rechts liegen
+// Gestaltung „Aufgeräumter Tisch“: unten eine feste Leiste. Links steht neben dem Icon der nächste Schritt, rechts liegen
 // die Werkzeuge oder der Inhalt des geöffneten. Die Inhalte sind dieselben Abschnitte wie im Schreibzeug.
 
 const root = $('#zeug')
 const words = h('div', { class: 'spruch', role: 'status' })
-const speaker = h('div', { class: 'sprecher' }, face(), words)
+const speaker = h('div', { class: 'sprecher' }, emblem(), words)
 const tray = h('div', {
   class: 'werkzeug',
   onkeydown: (e) => { if (e.key === 'Escape' && openTool()) { e.stopPropagation(); close(true) } },
@@ -81,7 +81,7 @@ function renderAside() {
   field ? swap(aside, properties(field)) : aside.replaceChildren()
 }
 
-// ---------- Das gelbe Blatt ----------
+// ---------- Der nächste Schritt ----------
 
 const doing = {
   show: ['Zeig sie mir', goOn],
@@ -103,7 +103,6 @@ export function renderWords() {
     open: list.findIndex((p) => p.id === state.open) + 1, count: list.length, blank: blankPages().filter((p) => !facts.get(p.id).kept).map(pageOf),
     spot: next && { page: pageOf(next.page), name: next.spot.name, sign: next.spot.field === 'sign' }, left, filled,
   })
-  speaker.classList.toggle('froh', saved || (filled && !left))
   const now = [text, ...names].join()
   if (now === said) return
   said = now

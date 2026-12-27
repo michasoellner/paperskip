@@ -35,7 +35,7 @@ export function renderTools() {
 
 export const properties = (field) => h('section', { onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); finishField() } } }, inspector(field))
 
-// Auf dem Tisch spricht das gelbe Blatt (satz.js), Hinweise im Abschnitt entfallen dort.
+// Auf dem Tisch steht der Satz aus satz.js in der Leiste, Hinweise im Abschnitt entfallen dort.
 const say = (message) => !state.desk && h('p', { class: 'hinweis', role: 'status' }, message)
 const note = (text, props = {}) => !state.desk && h('p', props, text)
 /** Erst worum es geht, dann die Schritte. */

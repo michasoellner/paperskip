@@ -43,7 +43,7 @@ PaperSkip erkennt nicht jede Stelle. Unterschriften, Stempel und Text lassen sic
 Das Zahnrad oben rechts (⌘ , oder Strg+,) öffnet die Einstellungen. Dort wechselt man jederzeit, auch mit offenem Dokument:
 
 - **Unterschriftsmappe** (voreingestellt): die Seite groß, die Werkzeuge rechts, gelbe Fahnen an offenen Stellen. So ist sie in dieser Anleitung beschrieben.
-- **Aufgeräumter Tisch:** alle Seiten im Blick, die Werkzeuge unten. Das gelbe Blatt sagt, was als Nächstes kommt, offene Stellen sind gelb angestrichen.
+- **Aufgeräumter Tisch:** alle Seiten im Blick, die Werkzeuge unten. Unten links steht der nächste Schritt, offene Stellen sind gelb angestrichen.
 
 Beide können dasselbe.
 

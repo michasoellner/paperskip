@@ -47,7 +47,7 @@ export function renderHead() {
 /** Der Zähler im Kopf: wie viele Stellen noch offen sind. Er wird nur bei Änderungen neu geschrieben, weil Screenreader ihn vorlesen. */
 let told = null
 export function renderStand() {
-  renderWords() // auf dem Tisch sagt es das gelbe Blatt
+  renderWords() // auf dem Tisch steht es in der Leiste
   const list = pages(), searching = list.some((p) => !facts.get(p.id).spots), { left, filled } = spotState()
   const say = !list.length ? '' : searching ? (list.length > 12 ? 'Sucht offene Stellen …' : '')
     : left ? `Noch ${left} ${left === 1 ? 'Stelle' : 'Stellen'}` : isSaved() ? 'Gesichert' : filled ? 'Alles ausgefüllt' : ''

@@ -87,13 +87,6 @@ export function button(name, label, onclick, { only = false, class: cls = '', ..
 export const emblem = () => h('img', { class: 'zeichen', src: sign, alt: '', draggable: false })
 export const slogan = () => h('p', { class: 'slogan', lang: 'en' }, 'Keep it simple. Skip the paper')
 
-/** Das gelbe Blatt mit Gesicht: Auf dem Tisch sagt es den nächsten Schritt. */
-export function face() {
-  const el = h('span', { class: 'gesicht', 'aria-hidden': 'true' })
-  el.innerHTML = '<svg viewBox="0 0 64 80"><path class="g-blatt" d="M10 2h30l20 20v48a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8V10a8 8 0 0 1 8-8z"/><path class="g-knick" d="M40 2l20 20H46a6 6 0 0 1-6-6z"/><circle class="g-auge" cx="21" cy="40" r="4.6"/><circle class="g-auge offen" cx="43" cy="40" r="4.6"/><path class="g-strich zu" d="M37 41q6-6 12 0"/><path class="g-strich" d="M20 55q12 12 24 0"/></svg>'
-  return el
-}
-
 let hide
 /** Kurze Nachricht mit höchstens einer Aktion. `stay`: bleibt bis zum Schließen, für Fehler und alles, was man wissen muss. */
 export function toast(message, action, stay) {

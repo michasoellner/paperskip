@@ -119,7 +119,7 @@ const allSpots = () => pages().flatMap((page) => (facts.get(page.id).spots ?? []
 /** {left, filled}: wie viele Stellen noch offen sind und ob schon jemand etwas eingetragen hat */
 export const spotState = () => ({ left: allSpots().filter((x) => x.open).length, filled: pages().some((p) => isFilled(p, facts.get(p.id).spots)) })
 
-/** Worüber das gelbe Blatt auf dem Tisch spricht: die angesprungene Stelle, sonst die erste auf dieser Seite, sonst die nächste. */
+/** Wovon der Satz auf dem Tisch handelt: die angesprungene Stelle, sonst die erste auf dieser Seite, sonst die nächste. */
 export function spotNow() {
   const list = allSpots(), here = list.filter((x) => x.open && x.page.id === state.open)
   return here.find((x) => x.spot.id === visited) ?? here[0] ?? nextOpen(list, visited)
