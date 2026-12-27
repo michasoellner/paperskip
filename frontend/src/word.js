@@ -1,8 +1,8 @@
 import { renderAsync } from 'docx-preview'
 import JSZip from 'jszip'
 import * as fontkit from 'fontkit'
-import { PDFDocument, rgb } from '@cantoo/pdf-lib'
-import { END, FAR, MARK, PAGE, PAGES, START, markFields, markFloating, markPageNumbers, markParagraphs, paragraphOf } from './wordxml.js'
+import { PDFDocument, degrees, rgb } from '@cantoo/pdf-lib'
+import { END, FAR, MARK, PAGE, PAGES, START, UPWARD, markDefaultStyle, markDirections, markFields, markFloating, markPageNumbers, markParagraphs, paragraphOf } from './wordxml.js'
 
 // docx-preview setzt das Dokument als HTML, dieses Modul zeichnet das Ergebnis Wort für Wort in ein PDF.
 // Die mitgelieferten Schriften haben dieselben Zeichenbreiten wie Calibri, Arial, Times New Roman und Courier New.
@@ -74,12 +74,14 @@ export async function docxToPdf(bytes) {
       if (paragraph) paragraph.dataset.absatz = paragraphOf(mark.id)
       mark.remove()
     }
+    const boxes = textBoxes(host)
     resolveNumbering(host)
+    for (const p of host.querySelectorAll('p')) if (!p.textContent && !p.querySelector('img, div, br')) p.append(document.createElement('br')) // eine Leerzeile ist so hoch wie jede andere
     useOwnFonts(host)
     placeMarks(host)
     await Promise.all([...host.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
     await new Promise((done) => setTimeout(done, 700)) // docx-preview rückt Tabulatoren erst nach 500 ms zurecht
-    floatPictures(host)
+    float(host, boxes)
     return fields
   })
 }
@@ -94,11 +96,15 @@ async function prepare(bytes) {
   const main = zip.file('word/document.xml')
   if (!main) throw new Error('Diese Datei ist kein Word-Dokument im Format .docx.')
   let fields = []
+  const parse = async (file) => new DOMParser().parseFromString(await file.async('string'), 'application/xml')
+  const styles = zip.file('word/styles.xml') && await parse(zip.file('word/styles.xml'))
   for (const file of zip.file(/^word\/(document|header\d*|footer\d*)\.xml$/)) {
-    const doc = new DOMParser().parseFromString(await file.async('string'), 'application/xml')
+    const doc = await parse(file)
     if (doc.querySelector('parsererror')) continue
     markPageNumbers(doc)
     markFloating(doc)
+    markDirections(doc)
+    if (styles) markDefaultStyle(doc, styles)
     if (file.name === main.name) {
       markParagraphs(doc)
       fields = markFields(doc)
@@ -163,8 +169,32 @@ function formatCounter(n, style = 'decimal') {
   return String(n)
 }
 
-/** Frei schwebende Bilder stehen bei docx-preview im Textfluss. Hier kommen sie an ihre Stelle und nehmen keinen Platz mehr weg. */
-function floatPictures(host) {
+// shortcut: Rahmen und Füllung von Textfeldern fehlen, an der Seite ausgerichtete stehen links; bei Bedarf hier ergänzen.
+/** Textfelder stecken bei docx-preview in einem SVG. Als Kasten halten sie Innenabstand, Ausrichtung und Textrichtung ein. */
+function textBoxes(host) {
+  const free = []
+  for (const inner of host.querySelectorAll('foreignObject')) {
+    const svg = inner.closest('svg'), css = svg.getAttribute('style') ?? ''
+    const say = (name) => new RegExp(`(?:^|;)\\s*${name}:\\s*([^;]+)`).exec(css)?.[1] ?? ''
+    const el = document.createElement('div'), content = document.createElement('div')
+    el.style.cssText = css
+    const place = (side, axis) => ({ kind: { page: 1, margin: 2 }[say(`mso-position-${axis}-relative`)] ?? 3, by: parseFloat(getComputedStyle(svg)[side]) || 0 })
+    const floats = el.style.position === 'absolute'
+    if (floats) free.push({ el, x: place('marginLeft', 'horizontal'), y: place('marginTop', 'vertical') })
+    const align = say('v-text-anchor')
+    Object.assign(el.style, {
+      margin: 0, left: 0, top: 0, boxSizing: 'border-box', textIndent: 0, display: floats ? 'flex' : 'inline-flex', flexDirection: 'column',
+      justifyContent: align.startsWith('middle') ? 'center' : align.startsWith('bottom') ? 'flex-end' : 'flex-start',
+    })
+    content.append(...inner.childNodes)
+    el.append(content)
+    svg.replaceWith(el)
+  }
+  return free
+}
+
+/** Frei schwebende Bilder stehen bei docx-preview im Textfluss. Hier kommen sie wie die Textfelder an ihre Stelle und nehmen keinen Platz mehr weg. */
+function float(host, boxes) {
   const pictures = [...host.querySelectorAll('p div')].filter((el) => el.style.position === 'relative' && el.style.width === '0px').map((el) => {
     const [x, y] = [el.style.left, el.style.top].map((v) => {
       const kind = Math.max(0, Math.round((parseFloat(v) || 0) / FAR))
@@ -173,7 +203,7 @@ function floatPictures(host) {
     Object.assign(el.style, { position: 'absolute', left: 0, top: 0 })
     return { el, x, y }
   })
-  for (const { el, x, y } of pictures) {
+  for (const { el, x, y } of [...pictures, ...boxes]) {
     const section = el.closest('section'), p = el.closest('p')
     const page = section.getBoundingClientRect(), text = p.getBoundingClientRect(), here = el.getBoundingClientRect(), pad = getComputedStyle(section)
     const left = [, page.left, page.left + parseFloat(pad.paddingLeft)][x.kind] ?? text.left - parseFloat(getComputedStyle(p).marginLeft)
@@ -257,25 +287,26 @@ async function drawText(op, page, pageHeight, { index, count }, pdf, embedFont) 
   const text = op.text.replaceAll(PAGE, index + 1).replaceAll(PAGES, count).replace(/[\u00AD\u200B-\u200F\uFEFF]/g, '').replace(/[\t\n\r]/g, ' ')
   if (!text.trim()) return
   const main = await embedFont(`${op.family}-latin-${op.style}`)
-  const y = (pageHeight - op.baseline) * PT, size = op.size * PT
-  let x = op.left * PT
+  const size = op.size * PT, rotate = degrees(op.turn), right = op.turn ? 0 : 1, up = Math.sign(op.turn) // wohin die Schrift läuft
+  let x = op.x * PT, y = (pageHeight - op.baseline) * PT
+  const go = (width) => { x += right * width; y += up * width }
   for (const part of text.match(/[\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F\u20A0-\u20BF\u2100-\u214F]+|[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F\u20A0-\u20BF\u2100-\u214F]+/g)) {
     const chars = [...part]
     if (chars.every((c) => main.has.has(c.codePointAt(0)))) {
-      page.drawText(part, { x, y, size, font: main.font, color: op.color })
-      x += main.font.widthOfTextAtSize(part, size)
+      page.drawText(part, { x, y, size, font: main.font, color: op.color, rotate })
+      go(main.font.widthOfTextAtSize(part, size))
       continue
     }
     const ext = await embedFont(`${op.family}-latin-ext-${op.style}`)
     if (chars.every((c) => main.has.has(c.codePointAt(0)) || ext.has.has(c.codePointAt(0)))) {
       for (const c of chars) {
         const { font } = main.has.has(c.codePointAt(0)) ? main : ext
-        page.drawText(c, { x, y, size, font, color: op.color })
-        x += font.widthOfTextAtSize(c, size)
+        page.drawText(c, { x, y, size, font, color: op.color, rotate })
+        go(font.widthOfTextAtSize(c, size))
       }
       continue
     }
-    x += await drawAsPicture(part, op, page, x, y, size, pdf)
+    go(await drawAsPicture(part, op, page, x + up * size * 0.4, y - right * size * 0.4, size, pdf))
   }
 }
 
@@ -293,7 +324,7 @@ async function drawAsPicture(text, op, page, x, y, size, pdf) {
   ctx.font = font
   ctx.fillStyle = op.css
   ctx.fillText(text, 0, size * zoom * 1.1)
-  page.drawImage(await pdf.embedPng(canvas.toDataURL('image/png')), { x, y: y - size * 0.4, width: canvas.width / zoom, height: canvas.height / zoom })
+  page.drawImage(await pdf.embedPng(canvas.toDataURL('image/png')), { x, y, width: canvas.width / zoom, height: canvas.height / zoom, rotate: degrees(op.turn) })
   return width / zoom
 }
 
@@ -326,7 +357,7 @@ function paginate(section, fields) {
   const part = (el, dx, dy) => collect(el, box.left - dx, box.top - dy)
   const body = [...section.children].filter((el) => el !== header && el !== footer && !/^(STYLE|SCRIPT)$/.test(el.nodeName))
   const ops = body.flatMap((el) => part(el, 0, 0))
-  const atoms = ops.filter((o) => o.kind === 'text' || (o.kind === 'image' && o.at === undefined) || o.kind === 'field')
+  const atoms = ops.filter((o) => ['text', 'image', 'field'].includes(o.kind) && o.at === undefined)
   const slack = footer?.textContent.trim() ? 4 : Math.min(40, reserve / 2)
 
   const cuts = [top]
@@ -341,7 +372,10 @@ function paginate(section, fields) {
   return cuts.map((start, i) => {
     const from = i ? start : -Infinity, to = cuts[i + 1] ?? Infinity
     const shift = top - start
+    const move = (o, by) => ({ ...o, top: o.top + by, baseline: o.baseline + by, y0: o.y0 + by, y1: o.y1 + by })
     const clipped = ops.flatMap((o) => {
+      // Schwebendes gehört auf das Blatt seines Absatzes, auch wenn es darüber hinausragt
+      if (o.at !== undefined) return o.at >= from && o.at < to ? [move(o, o.fixed ? 0 : shift)] : []
       if (o.kind === 'line') {
         if (o.y1 <= from || o.y0 > to || (o.y0 === o.y1 && o.y0 >= to)) return []
         return [{ ...o, y0: Math.max(o.y0, from) + shift, y1: Math.min(o.y1, to) + shift }]
@@ -350,8 +384,7 @@ function paginate(section, fields) {
         const a = Math.max(o.top, from), b = Math.min(o.top + o.height, to)
         return b > a ? [{ ...o, top: a + shift, height: b - a }] : []
       }
-      const at = o.at ?? o.top // Schwebendes gehört auf das Blatt seines Absatzes, auch wenn es darüber hinausragt
-      return at >= from && at < to ? [{ ...o, top: o.top + (o.fixed ? 0 : shift), baseline: o.baseline + shift }] : []
+      return o.top >= from && o.top < to ? [move(o, shift)] : []
     })
     const frame = [
       ...(header ? part(header, 0, 0) : []),
@@ -434,6 +467,7 @@ function collect(root, originX, originY) {
     const family = /paperskip-(\w+)-latin/.exec(cs.fontFamily)?.[1] ?? 'carlito'
     const base = { family, style: styleKey(cs), size: parseFloat(cs.fontSize), css: cs.color, ...parseColor(cs.color) }
     const deco = decoration(el)
+    const turn = !cs.writingMode.startsWith('vertical') ? 0 : el.closest(`[style*="${UPWARD}"]`) ? 90 : -90
     const range = document.createRange()
     const emit = (start, end) => {
       range.setStart(node, start)
@@ -451,11 +485,17 @@ function collect(root, originX, originY) {
         return
       }
       const text = cs.textTransform === 'uppercase' ? node.data.slice(start, end).toUpperCase() : node.data.slice(start, end)
-      const baseline = r.top + r.height * ascentShare(cs, family)
-      ops.push({ kind: 'text', text, ...r, baseline, ...base })
-      const rule = (y, dash) => ops.push({ kind: 'line', x0: r.left, x1: r.left + r.width, y0: y, y1: y, size: Math.max(0.7, base.size / 16), color: base.color, dash })
-      if (deco.under) rule(baseline + base.size * 0.12, deco.under === 'dotted' ? [1, 2.5] : undefined)
-      if (deco.strike) rule(baseline - base.size * 0.28)
+      const share = ascentShare(cs, family) // hier beginnt die Schrift: links auf der Grundlinie, gedreht unten oder oben
+      const x = turn ? r.left + r.width * (turn > 0 ? share : 1 - share) : r.left
+      const baseline = turn ? r.top + (turn > 0 ? r.height : 0) : r.top + r.height * share
+      ops.push({ kind: 'text', text, ...r, x, baseline, turn, ...base })
+      const rule = (below, dash) => {
+        const at = turn ? x + Math.sign(turn) * below : baseline + below
+        const ends = turn ? { x0: at, x1: at, y0: r.top, y1: r.top + r.height } : { x0: x, x1: x + r.width, y0: at, y1: at }
+        ops.push({ kind: 'line', ...ends, size: Math.max(0.7, base.size / 16), color: base.color, dash })
+      }
+      if (deco.under) rule(base.size * 0.12, deco.under === 'dotted' ? [1, 2.5] : undefined)
+      if (deco.strike) rule(base.size * -0.28)
     }
     for (const m of node.data.matchAll(/\s+|\S+\s*/g)) emit(m.index, m.index + m[0].length)
   }
@@ -467,11 +507,11 @@ function collect(root, originX, originY) {
     }
     const cs = getComputedStyle(el)
     if (cs.display === 'none') return
-    if (el.dataset?.absatz) { // linker Rand der Textspalte, also ohne den Einzug des Absatzes
+    if (el.dataset?.absatz && !cs.writingMode.startsWith('vertical')) { // linker Rand der Textspalte, also ohne den Einzug des Absatzes
       const r = rel(el.getBoundingClientRect())
       ops.push({ kind: 'spot', p: +el.dataset.absatz, left: r.left - parseFloat(cs.marginLeft), top: r.top, at: firstLine(el, originY), width: 0, height: 0 })
     }
-    const inline = cs.display === 'inline'
+    const inline = cs.display === 'inline', before = ops.length
     const { color, alpha } = parseColor(cs.backgroundColor)
     const rects = inline ? [...el.getClientRects()] : [el.getBoundingClientRect()]
     for (const raw of rects) {
@@ -494,14 +534,12 @@ function collect(root, originX, originY) {
       side('Left', l, t, l, b, 1, 0)
       side('Right', rr, t, rr, b, -1, 0)
     }
-    if (el.nodeName === 'IMG') {
-      const free = el.closest('[data-frei]')
-      ops.push({ kind: 'image', ...rel(el.getBoundingClientRect()), src: el.src, element: el, ...(free && { at: firstLine(free.closest('p'), originY), fixed: free.dataset.frei === 'seite' }) })
-    }
+    if (el.nodeName === 'IMG') ops.push({ kind: 'image', ...rel(el.getBoundingClientRect()), src: el.src, element: el })
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) visitText(child)
       else if (child.nodeType === Node.ELEMENT_NODE && !/^(STYLE|SCRIPT)$/.test(child.nodeName)) visit(child)
     }
+    if (el.dataset?.frei) for (const op of ops.slice(before)) Object.assign(op, { at: firstLine(el.closest('p'), originY), fixed: el.dataset.frei === 'seite' })
   }
   visit(root)
   return ops

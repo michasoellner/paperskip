@@ -23,6 +23,11 @@ const text = []
 for (let i = 1; i <= doc.numPages; i++) text.push((await (await doc.getPage(i)).getTextContent()).items.map((t) => t.str).join(''))
 const ok = location.search || (doc.numPages === 2 && /1\.\s*Erstens/.test(text[0]) && /b\)\s*Unterpunkt/.test(text[0]) && text[1].includes('Seite 2 von 2') && text[0].includes('Łukasz') && (text.join('').match(/Größere\s*Änderungen teilen/g) || []).length === 28 &&
   out.fields[0].map((f) => `${f.field}:${f.name}`).join() === 'text:Nachname,choice:Land,check:Newsletter,text:Telefon,check:Einzug')
-document.title = ok ? 'bestanden' : 'FEHLGESCHLAGEN'
+const box = await docxToPdf(new Uint8Array(await (await fetch('/test/fixtures/textfeld.docx')).arrayBuffer()))
+const boxDoc = await pdfjs.getDocument({ data: box.pdf.slice(), standardFontDataUrl: '/pdfjs/standard_fonts/' }).promise
+const way = Object.fromEntries((await (await boxDoc.getPage(1)).getTextContent()).items.map((t) => [t.str, Math.sign(Math.round(t.transform[1]))])) // 1 läuft nach oben, -1 nach unten
+const turned = boxDoc.numPages === 1 && way['Unterschrift der Leitung'] === 1 && way['Aufwärts'] === 1 && way['Abwärts'] === -1 && way['Waagerecht'] === 0
+const anchored = [...out.spots, ...box.spots].every((page) => page.length && page.every((s) => Number.isInteger(s.p ?? 0)))
+document.title = ok && turned && (location.search || anchored) ? 'bestanden' : 'FEHLGESCHLAGEN'
 } catch (e) { document.title = 'Fehler'; document.body.append(e.stack); console.error(e) }
 </script>

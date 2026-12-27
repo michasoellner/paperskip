@@ -6,6 +6,8 @@
 - Zwei Gestaltungen für die Arbeit am Dokument: Im „Klemmbrett“ liegt eine Seite fest vor dir, die Werkzeuge sind rechts. So war PaperSkip bisher aufgeteilt, jetzt mit neuen Farben, Knöpfen und Bewegungen.
 - Neu ist das „Karussell“: Die Seiten drehen sich auf einem großen Rad vorbei, die Werkzeuge schweben darunter. Mausrad, Trackpad, Ziehen oder ein Klick auf die Nachbarseite blättern.
 - Gewechselt wird in den Einstellungen unter „Aussehen“. Den „Aufgeräumten Tisch“ gibt es nicht mehr, wer ihn gewählt hatte, sieht jetzt das „Klemmbrett“.
+- Behoben: Unterschrift, Stempel und Text fehlten nach dem Sichern in Word-Dateien. Das betraf 1.0 bis 1.2, PDF und Excel nicht. Word-Dateien aus dieser Zeit bitte prüfen und noch einmal unterschreiben. Lässt sich etwas nicht einsetzen, bricht das Sichern jetzt mit einer Meldung ab.
+- Word-Dateien sehen näher an Word aus: Gedrehte Textfelder und Tabellenzellen stehen richtig, Leerzeilen sind so hoch wie andere Zeilen, und Text ohne eigene Vorlage hat die richtige Schrift.
 
 ## 1.2 (27. Dezember 2026)
 

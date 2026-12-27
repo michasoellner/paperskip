@@ -108,6 +108,30 @@ export function markPageNumbers(doc) {
   }
 }
 
+/** docx-preview gibt Absätzen ohne Vorlage die Grundschrift des Dokuments. Word nimmt die der Standardvorlage. */
+export function markDefaultStyle(doc, styles) {
+  const id = attr(all(styles, 'style').find((s) => attr(s, 'type') === 'paragraph' && /^(1|true|on)$/.test(attr(s, 'default'))), 'styleId')
+  if (!id) return
+  const w = doc.documentElement.namespaceURI
+  for (const p of doc.getElementsByTagNameNS(w, 'p')) {
+    const props = kids(p, 'pPr')[0] ?? p.insertBefore(doc.createElementNS(w, 'w:pPr'), p.firstChild)
+    if (kids(props, 'pStyle').length) continue
+    props.insertBefore(doc.createElementNS(w, 'w:pStyle'), props.firstChild).setAttributeNS(w, 'w:val', id)
+  }
+}
+
+/** Textrichtung und Innenabstand eines Textfelds gehen bei docx-preview verloren. Sie reisen deshalb als CSS an seiner Form mit. */
+export const UPWARD = 'rotate(180deg)' // so dreht docx-preview auch Tabellenzellen, die von unten nach oben laufen
+export function markDirections(doc) {
+  for (const cell of all(doc, 'textDirection')) if (attr(cell, 'val') === 'lrTb') cell.remove() // heißt „normal“, docx-preview dreht es
+  for (const box of all(doc, 'textbox')) {
+    const flow = box.getAttribute('style') ?? '', [l, t, r, b] = (box.getAttribute('inset') ?? '').split(',')
+    const css = [`padding:${t || '3.6pt'} ${r || '7.2pt'} ${b || '3.6pt'} ${l || '7.2pt'}`]
+    if (/layout-flow:\s*vertical/.test(flow)) css.push('writing-mode:vertical-rl', /bottom-to-top/.test(flow) ? `transform:${UPWARD}` : '')
+    box.parentNode.setAttribute('style', [box.parentNode.getAttribute('style') ?? '', ...css].join(';'))
+  }
+}
+
 export const MARK = 'paperskip-absatz-'
 export const paragraphMark = (i) => MARK + i
 export const paragraphOf = (mark) => +mark.slice(MARK.length)
