@@ -6,7 +6,7 @@ import { turnLeft } from './library.js'
 import { setDirty } from './backend.js'
 import { detect, drawLarge } from './render.js'
 import { blankPages, remove, removeBlank } from './seiten.js'
-import { boxOf, newText } from './text.js'
+import { boxOf, lookOf, newText, restyle } from './text.js'
 import { changed, commit, facts, isLocked, pageById, pages, state, undo } from './store.js'
 import { uid, updatePage } from './table.js'
 
@@ -26,8 +26,8 @@ let picked = null // ausgewähltes Element
 let zoom = 1 // 1 = Lesegröße
 let wide = false // so breit wie das Fenster statt Lesegröße
 let thunk = null // zuletzt gesetzter Stempel, bekommt die Stempel-Animation
-let writing = null // Text, der gerade getippt wird: {item, page, area}
-let typeSize = 11 // Schriftgröße für neuen Text, merkt sich die letzte Änderung
+let writing = null // Text, der gerade getippt wird: {item, was, page, area, bar, el}, `was` ist der Stand davor
+const pen = { size: 11, bold: false, italic: false, underline: false } // so beginnt neuer Text, merkt sich die letzte Änderung
 let focusItem = false // nach dem Zeichnen das ausgewählte Element fokussieren
 let grabbing = false
 
@@ -320,21 +320,56 @@ function interactive(item, scale, f) {
 function handles(item, s, f) {
   const redo = (fn) => () => { focusItem = false; fn(current(item.id)) }
   const bar = h('div', { class: 'griffe', role: 'toolbar', 'aria-label': nameOf(item), onpointerdown: (e) => e.stopPropagation() },
-    button('minus', 'Kleiner', redo((i) => grow(i, 1 / 1.12)), { only: true }),
-    button('plus', 'Größer', redo((i) => grow(i, 1.12)), { only: true }),
+    item.type === 'text' ? letters(item, (look) => redo((i) => setLook(i, look(i)))()) : [
+      button('minus', 'Kleiner', redo((i) => grow(i, 1 / 1.12)), { only: true }),
+      button('plus', 'Größer', redo((i) => grow(i, 1.12)), { only: true })],
     item.type === 'text' && button('pencil', 'Text ändern', redo(write), { only: true }),
     item.type === 'image' && button('rotate', 'Drehen', () => turn(item.id), { only: true }),
     item.type === 'image' && pages().length > 1 && button('copy', 'Auf alle Seiten', redo(onAllPages), { only: true }),
     button('trash', `${nameOf(item)} entfernen`, () => removeItem(item.id), { only: true, class: 'gefahr' }))
-  const w = f.width * s.scale, wide = bar.childElementCount * 36 + 8, top = item.y * f.height * s.scale
-  bar.style.left = `${Math.max(4, Math.min(w - wide - 4, (item.x + item.w / 2) * w - wide / 2))}px`
-  bar.style.top = top > 60 ? `${top - 56}px` : `${(item.y + item.h) * f.height * s.scale + 14}px`
+  dock(bar, item, s, f)
   return bar
+}
+
+/** Legt die Leiste mittig über das Element, am oberen Rand der Seite darunter. */
+function dock(bar, { x, y, w, h: height }, s, f) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), page = f.width * s.scale, tall = 2.5 * rem + 16
+  const long = bar.childElementCount * 2.125 * rem + 0.375 * rem, top = y * f.height * s.scale
+  bar.style.left = `${Math.max(4, Math.min(page - long - 4, (x + w / 2) * page - long / 2))}px`
+  bar.style.top = top > tall ? `${top - tall}px` : `${(y + height) * f.height * s.scale + 14}px`
+}
+
+// ---------- Größe und Auszeichnung von Text ----------
+
+const marks = { bold: ['F', 'Fett', 'B'], italic: ['K', 'Kursiv', 'I'], underline: ['U', 'Unterstrichen', 'U'] }
+const sized = ({ size }, by) => ({ size: Math.max(4, Math.min(96, size * by)) })
+
+/** Die Knöpfe für Text, beim Schreiben und am ausgewählten Text dieselben. `set` bekommt eine Funktion, die zum Text die Änderung liefert. */
+const letters = (item, set) => [
+  ...[['a-klein', 'Schrift kleiner', 1 / 1.12], ['a-gross', 'Schrift größer', 1.12]].map(([look, label, by]) => letter('A', look, label, () => set((i) => sized(i, by)))),
+  ...Object.entries(marks).map(([key, [sign, label, short]]) => letter(sign, lookOf({ [key]: true }), label, () => set((i) => ({ [key]: !i[key] })),
+    { 'data-look': key, 'aria-pressed': String(!!item[key]), title: `${label} (${keyOf(short)})` })),
+]
+const letter = (sign, look, label, onclick, props) => {
+  const knob = button(null, label, onclick, { only: true, class: 'buchstabe', ...props })
+  knob.append(h('span', { class: look, 'aria-hidden': 'true' }, sign))
+  return knob
+}
+/** ⌘B, ⌘I und ⌘U: liefert die Änderung für diesen Text oder nichts. */
+function lookFrom(e, item) {
+  const key = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && Object.keys(marks).find((k) => marks[k][2].toLowerCase() === e.key.toLowerCase())
+  return key ? { [key]: !item[key] } : null
+}
+function setLook(item, look) {
+  Object.assign(pen, look)
+  patch(item.id, restyle(item, look, facts.get(pageWith(item.id).id)))
 }
 
 function keys(e, item, f) {
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return removeItem(item.id) }
   if (e.key === 'Enter' && item.type === 'text') { e.preventDefault(); return write(item) }
+  const look = item.type === 'text' && lookFrom(e, item)
+  if (look) { e.preventDefault(); return setLook(item, look) }
   if (e.key === 'Enter' && item.type === 'field') { e.preventDefault(); return $('#zeug input').select() }
   if (!e.metaKey && !e.ctrlKey && (e.key === '+' || e.key === '-')) { e.preventDefault(); return grow(item, e.key === '+' ? 1.12 : 1 / 1.12) }
   const step = e.shiftKey ? 10 : 1
@@ -346,13 +381,10 @@ function keys(e, item, f) {
 
 const inside = ({ x, y, w, h }) => ({ x: Math.max(0, Math.min(1 - w, x)), y: Math.max(0, Math.min(1 - h, y)), w, h })
 
-/** Größer oder kleiner per Knopf und Taste. Text wächst von seiner Grundlinie aus, alles andere aus der Mitte. */
+/** Größer oder kleiner per Knopf und Taste. Text wächst von seiner ersten Grundlinie aus, alles andere aus der Mitte. */
 function grow(item, by) {
   const f = facts.get(pageWith(item.id).id)
-  if (item.type === 'text') {
-    const size = typeSize = Math.max(4, Math.min(96, item.size * by)), box = boxOf({ ...item, size }, f)
-    return patch(item.id, { size, ...inside({ ...box, y: item.y + item.h - box.h }) })
-  }
+  if (item.type === 'text') return setLook(item, sized(item, by))
   const step = Math.min(by, 1 / item.w, 1 / item.h), w = Math.max(8 / f.width, item.w * step), height = Math.max(8 / f.height, item.h * step)
   patch(item.id, inside({ x: item.x + (item.w - w) / 2, y: item.y + (item.h - height) / 2, w, h: height }))
 }
@@ -372,7 +404,7 @@ function grab(e, item, el, corner) {
     now = corner ? resize(item, corner, dx, dy, box) : inside({ ...item, x: item.x + dx, y: item.y + dy })
     Object.assign(el.style, { left: `${now.x * 100}%`, top: `${now.y * 100}%`, width: `${now.w * 100}%`, height: `${now.h * 100}%` })
     if (item.type === 'text' && corner) {
-      now.size = typeSize = item.size * (now.w / item.w)
+      now.size = pen.size = item.size * (now.w / item.w)
       el.style.fontSize = `${now.size * s.scale}px`
     }
   }
@@ -417,7 +449,7 @@ function resize(item, corner, dx, dy, box) {
 
 function startOnSheet(e, id) {
   const s = sheets.get(id)
-  if (e.button || s.folded || e.target === writing?.area) return
+  if (e.button || s.folded || writing?.el.contains(e.target)) return
   const box = s.el.getBoundingClientRect(), f = facts.get(id)
   const at = (ev) => [Math.max(0, Math.min(1, (ev.clientX - box.left) / box.width)), Math.max(0, Math.min(1, (ev.clientY - box.top) / box.height))]
   const [x0, y0] = at(e)
@@ -467,7 +499,7 @@ root.addEventListener('pointerdown', (e) => { if (e.target === root) unpick() })
 export function writeAt(x = 0.5, y = 0.5) {
   finishText()
   state.writes = false
-  write(newText(x, y, typeSize, facts.get(state.open)))
+  write(newText(x, y, pen, facts.get(state.open)))
 }
 
 /** Öffnet das Schreibfeld. Es liegt neben der Ebene, damit ein Neuzeichnen der Seite die Eingabe nicht wegräumt. */
@@ -477,36 +509,53 @@ function write(item) {
     class: 'schreibfeld', value: item.text, placeholder: 'Text', 'aria-label': 'Text auf der Seite', spellcheck: false, wrap: 'off', rows: 1,
     oninput: () => { setDirty(true); fitArea() },
     onkeydown: (e) => {
+      const look = !e.isComposing && lookFrom(e, writing.item)
+      if (look) { e.preventDefault(); return restyleWriting(look) }
       if (e.isComposing || !(e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey))) return
       e.preventDefault()
       e.stopPropagation()
       finishText()
     },
-    onblur: () => { if (!pressing && document.hasFocus()) finishText() },
   })
-  writing = { item, page, area }
+  const bar = h('div', { class: 'griffe', role: 'toolbar', 'aria-label': 'Schrift', onmousedown: (e) => e.preventDefault() }, // der Cursor bleibt im Text
+    letters(item, (look) => restyleWriting(look(writing.item))))
+  const el = h('div', {
+    class: 'schreiben', onfocusout: (e) => { if (!pressing && document.hasFocus() && !el.contains(e.relatedTarget)) finishText() },
+    onkeydown: (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finishText() } },
+  }, area, bar)
+  writing = { item, was: item, page, area, bar, el }
   picked = null
-  sheetOf(page).el.append(area)
+  sheetOf(page).el.append(el)
   changed()
   area.focus({ preventScroll: true })
   area.select()
 }
 
+function restyleWriting(look) {
+  Object.assign(pen, look)
+  writing.item = restyle({ ...writing.item, text: writing.area.value }, look, facts.get(writing.page))
+  for (const knob of writing.bar.querySelectorAll('[data-look]')) knob.setAttribute('aria-pressed', String(!!writing.item[knob.dataset.look]))
+  setDirty(true)
+  fitArea()
+}
+
 const clean = (text) => text.replaceAll('\t', ' ').replace(/[^\S\n]+$/gm, '').replace(/\n+$/, '')
 function fitArea() {
-  const { item, page, area } = writing, f = facts.get(page), box = boxOf({ ...item, text: area.value || area.placeholder }, f)
+  const { item, page, area, bar } = writing, f = facts.get(page), box = boxOf({ ...item, text: area.value || area.placeholder }, f)
+  area.className = `schreibfeld ${lookOf(item)}`
   Object.assign(area.style, {
     left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `calc(${box.w * 100}% + 2px)`, height: `${box.h * 100}%`, fontSize: `${item.size * sheetOf(page).scale}px`,
   })
+  dock(bar, box, sheetOf(page), f)
 }
 
 /** Übernimmt den getippten Text. Leer heißt: nichts anlegen oder den alten löschen. */
 export function finishText() {
   if (!writing) return
-  const { item, page, area } = writing, text = clean(area.value), before = pageById(page)
+  const { item, was, page, area, el } = writing, text = clean(area.value), before = pageById(page)
   writing = null
-  area.remove()
-  if (!before || text === item.text) return changed()
+  el.remove()
+  if (!before || (text === was.text && (!text || item === was))) return changed()
   const next = { ...item, text, ...boxOf({ ...item, text }, facts.get(page)) }
   if (text) { picked = item.id; focusItem = !!state.open }
   const known = before.items.some((i) => i.id === item.id)
@@ -516,7 +565,7 @@ export function finishText() {
 // Ein Klick daneben beendet das Schreiben erst beim Loslassen: Sonst wäre der angeklickte Knopf schon neu gezeichnet und der Klick verloren.
 let pressing = false
 addEventListener('pointerdown', (e) => {
-  if (!writing || e.target === writing.area) return
+  if (!writing || writing.el.contains(e.target)) return
   pressing = true
   const end = () => { if (pressing) { pressing = false; finishText() } }
   addEventListener('click', end, { capture: true, once: true })

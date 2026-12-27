@@ -282,6 +282,10 @@ body:not(.uebersicht) .mehr { display: contents; }
 .wert { padding: 0.15em 0.3em; white-space: pre-wrap; }
 /* Gleiche Schrift wie später im PDF */
 .schrift, .schreibfeld { font-family: Arial, Helvetica, sans-serif; font-weight: 400; font-kerning: none; font-variant-numeric: normal; line-height: 1.2; letter-spacing: 0; white-space: pre; color: var(--auf-papier); }
+.fett { font-weight: 700; }
+.kursiv { font-style: italic; }
+.unterstrichen { text-decoration: underline 0.06em; text-underline-offset: 0.1em; text-decoration-skip-ink: none; }
+.schreiben { display: contents; }
 textarea.schreibfeld { position: absolute; z-index: 6; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--papier); outline: 2px solid var(--feld); outline-offset: 3px; resize: none; overflow: hidden; caret-color: var(--feld); }
 .schreibfeld::placeholder { color: var(--auf-papier-2); }
 .grossblatt .element { cursor: grab; touch-action: none; overflow: visible; }
@@ -302,6 +306,13 @@ textarea.schreibfeld { position: absolute; z-index: 6; min-height: 0; padding: 0
 .griffe button:is(:hover, :active) { background: var(--leiste-2); }
 .griffe button:focus-visible { outline-color: var(--auf-leiste); outline-offset: -3px; }
 .griffe .gefahr { color: var(--gefahr-leiste); }
+.griffe [aria-pressed='true'], .griffe [aria-pressed='true']:is(:hover, :active) { background: var(--auf-leiste); color: var(--leiste); outline: 0; }
+.griffe [aria-pressed='true']:focus-visible { outline: var(--fokus) solid var(--leiste); outline-offset: -4px; }
+.griffe :is([data-look='bold'], [data-look='underline'] + button) { margin-left: var(--a3); }
+.buchstabe { font-size: var(--stufe-3); }
+.buchstabe .unterstrichen { text-underline-offset: 0.15em; }
+.a-klein { font-size: var(--stufe-1); }
+.a-gross { font-size: var(--stufe-4); }
 .stempelt img { animation: stempeln var(--lang) var(--raus); }
 @keyframes stempeln { 0% { transform: scale(1.5) rotate(-4deg); opacity: 0; } 60% { transform: scale(0.97); opacity: 1; } }
 .gefunden .feld { animation: aufziehen var(--lang) var(--raus) backwards; }

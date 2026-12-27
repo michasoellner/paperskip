@@ -1,9 +1,9 @@
 import {
   PDFDocument, PDFObjectCopier, PDFArray, PDFBool, PDFDict, PDFHexString, PDFName, PDFNumber, PDFPageLeaf,
-  PDFRef, PDFStream, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown, PDFOptionList, StandardFonts, degrees, rgb,
+  PDFRef, PDFStream, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown, PDFOptionList, degrees, rgb,
 } from '@cantoo/pdf-lib'
 import { quarter, toPdf, toPdfRect, visibleBox } from './geometry.js'
-import { BASE, LINE } from './text.js'
+import { BASE, LINE, RULE } from './text.js'
 
 const N = (name) => PDFName.of(name)
 const INK = rgb(0.11, 0.137, 0.2)
@@ -19,12 +19,12 @@ export async function buildPdf({ sources, pages, password }) {
   for (const { src } of pages) {
     if (docs.has(src)) continue
     const doc = await PDFDocument.load(sources[src].bytes, { password: sources[src].password, updateMetadata: false })
-    docs.set(src, { doc, all: doc.getPages(), images: new Map() })
+    docs.set(src, { doc, all: doc.getPages(), embedded: new Map() })
   }
 
   for (const page of pages) {
-    const { doc, all, images } = docs.get(page.src)
-    await applyItems(doc, all[page.index], page, images)
+    const { doc, all, embedded } = docs.get(page.src)
+    await applyItems(doc, all[page.index], page, embedded)
   }
   for (const [src, { doc, all }] of docs) {
     keepPages(doc, all, new Set(pages.filter((p) => p.src === src).map((p) => p.index)))
@@ -56,7 +56,7 @@ export async function buildPdf({ sources, pages, password }) {
 
 // ---------- Elemente auf die Seite bringen ----------
 
-async function applyItems(doc, page, { items = [], widgets = [] }, images) {
+async function applyItems(doc, page, { items = [], widgets = [] }, embedded) {
   if (!items.length && !widgets.length) return
   const rotate = quarter(page.getRotation().angle)
   const box = visibleBox(page.getMediaBox(), page.getCropBox())
@@ -68,16 +68,23 @@ async function applyItems(doc, page, { items = [], widgets = [] }, images) {
   }
   for (const item of items) {
     if (item.type !== 'image') continue
-    if (!images.has(item.data)) images.set(item.data, await doc.embedPng(item.data))
-    page.drawImage(images.get(item.data), { ...toPdf(box, rotate, item), rotate: degrees(rotate) })
+    if (!embedded.has(item.data)) embedded.set(item.data, await doc.embedPng(item.data))
+    page.drawImage(embedded.get(item.data), { ...toPdf(box, rotate, item), rotate: degrees(rotate) })
   }
   const texts = items.filter((i) => i.type === 'text')
   if (texts.length) {
-    const font = await doc.embedFont(StandardFonts.Helvetica), height = rotate % 180 ? box.width : box.height
-    for (const { text, size, x, y } of texts) {
+    const [width, height] = rotate % 180 ? [box.height, box.width] : [box.width, box.height]
+    for (const { text, size, bold, italic, underline, x, y } of texts) {
+      const face = `Helvetica${bold || italic ? '-' : ''}${bold ? 'Bold' : ''}${italic ? 'Oblique' : ''}`
+      if (!embedded.has(face)) embedded.set(face, await doc.embedFont(face))
+      const font = embedded.get(face)
       for (const [i, line] of text.split('\n').entries()) {
-        const at = toPdf(box, rotate, { x, y: y + ((BASE + i * LINE) * size) / height, w: 0, h: 0 })
-        page.drawText(line, { x: at.x, y: at.y, size, font, color: INK, rotate: degrees(rotate) })
+        const at = (right, down) => toPdf(box, rotate, { x: x + right / width, y: y + ((BASE + i * LINE + down) * size) / height, w: 0, h: 0 })
+        const { x: left, y: base } = at(0, 0)
+        page.drawText(line, { x: left, y: base, size, font, color: INK, rotate: degrees(rotate) })
+        // Zeichen für Zeichen gemessen: Der Text steht ohne Unterschneidung da, für die ganze Zeile rechnet pdf-lib sie mit ein.
+        const long = underline && [...line].reduce((sum, char) => sum + font.widthOfTextAtSize(char, size), 0)
+        if (long) page.drawLine({ start: at(0, RULE.down), end: at(long, RULE.down), thickness: RULE.thick * size, color: INK })
       }
     }
   }

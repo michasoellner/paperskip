@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { PDFDocument, PDFName, StandardFonts, degrees } from '@cantoo/pdf-lib'
 import { buildPdf } from '../src/build.js'
-import { BASE, isPlain } from '../src/text.js'
+import { BASE, isPlain, RULE } from '../src/text.js'
 import { bounds, fields, open, render, text } from './helpers.js'
 
 const near = (a, b, tolerance = 0.006) => {
@@ -195,6 +195,23 @@ for (const angle of [0, 90, 180, 270]) {
     const bottom = (box.y + box.h) * top.height / image.height
     assert.ok(Math.abs(box.x - item.x) * width < 3, `links: ${box.x}`)
     assert.ok(Math.abs((bottom - item.y) * height - BASE * 20) < 1, `Grundlinie: ${bottom}`)
+  })
+}
+
+for (const angle of [0, 90, 180, 270]) {
+  test(`Fett, kursiv und unterstrichen kommen bei ${angle}° Drehung ins PDF`, async () => {
+    const source = await sample(['', ''], (doc) => doc.getPages().forEach((page) => page.setRotation(degrees(angle))))
+    const look = { type: 'text', size: 40, x: 0.2, y: 0.3 }
+    const items = [{ ...look, text: 'iiii', bold: true, underline: true }, { ...look, y: 0.6, text: 'Schräg', italic: true }, { ...look, y: 0.8, text: 'beides', bold: true, italic: true }]
+    const bytes = await buildPdf({ sources: { a: source }, pages: [0, 1].map((index) => ({ src: 'a', index, items })) })
+    const doc = await open(bytes), page = await doc.getPage(1), { width, height } = page.getViewport({ scale: 1 })
+    assert.deepEqual(await text(doc), ['iiiiSchrägbeides', 'iiiiSchrägbeides'])
+    const image = await render(page, 2)
+    const box = bounds({ ...image, data: image.data, width: image.width, height: Math.floor(image.height * 0.5) }, (r, g, b) => r + g + b < 380)
+    assert.ok(Math.abs(box.w * width - 4 * 0.278 * 40) < 2, `Strich so lang wie „iiii“ in fett: ${box.w * width}`)
+    assert.ok(Math.abs((box.y + box.h) * 0.5 * height - (0.3 * height + (BASE + RULE.down + RULE.thick / 2) * 40)) < 1, `Unterkante des Strichs: ${(box.y + box.h) * 0.5 * height}`)
+    const fonts = (await PDFDocument.load(bytes)).context.enumerateIndirectObjects().map(([, o]) => o.get?.(PDFName.of('BaseFont'))?.asString()).filter((name) => name?.startsWith('/Helvetica-'))
+    assert.deepEqual(fonts.sort(), ['/Helvetica-Bold', '/Helvetica-BoldOblique', '/Helvetica-Oblique']) // je Schnitt einmal, auch über zwei Seiten
   })
 }
 

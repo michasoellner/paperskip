@@ -1,5 +1,6 @@
 import { h, icon } from './dom.js'
 import { uid } from './table.js'
+import { lookOf } from './text.js'
 
 const glyph = { sign: 'signature', choice: 'select' }
 
@@ -7,7 +8,7 @@ const glyph = { sign: 'signature', choice: 'select' }
 export function itemElement(item, points, pageHeight) {
   const style = `left:${item.x * 100}%;top:${item.y * 100}%;width:${item.w * 100}%;height:${item.h * 100}%`
   if (item.type === 'image') return h('div', { class: 'element bild', style }, h('img', { src: item.data, alt: '', draggable: false }))
-  if (item.type === 'text') return h('div', { class: 'element schrift', style: `${style};font-size:${item.size * points}px` }, item.text)
+  if (item.type === 'text') return h('div', { class: `element schrift ${lookOf(item)}`, style: `${style};font-size:${item.size * points}px` }, item.text)
   const size = item.multiline ? 11 : Math.min(12, Math.max(6, item.h * pageHeight * 0.65))
   const el = h('div', { class: `element feld ${item.field}${item.required ? ' pflicht' : ''}`, style: `${style};font-size:${size * points}px` })
   if (item.field === 'check' || item.field === 'radio') { if (item.value) el.append(icon('check')) }
