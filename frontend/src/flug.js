@@ -164,7 +164,7 @@ function drawCards(p, t, dt) {
 const dark = matchMedia('(prefers-color-scheme: dark)')
 function frame(now) {
   running = 0
-  if (!ui || start.hidden) return
+  if (!ui || start.hidden || calm()) return
   const dt = Math.min(50, now - last || 16), top = start.scrollTop
   last = now
   if (!size || size.w !== start.clientWidth || size.h !== start.clientHeight) measure()
@@ -266,7 +266,6 @@ export function openFlight() {
   dropping = panel = 0
   size = null
   for (const card of ui.cards) card.pose = null
-  recentBox.remove()
   if (calm()) { ui.hero.append(recentBox); measure(); ui.live.textContent = 'Zwölf Handgriffe, ein kleines Programm.'; for (const el of [ui.process, ui.end, ...ui.texts]) el.classList.add('da'); freeze() } else flyBy()
   if (document.activeElement === document.body) start.focus({ preventScroll: true }) // damit Leertaste und Pfeile gleich rollen
   wake()
@@ -288,7 +287,11 @@ function freeze() {
 
 start.addEventListener('scroll', wake, { passive: true })
 addEventListener('resize', () => { if (!ui || start.hidden) return; if (calm()) measure(); else wake() })
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { if (ui && !start.hidden) { openFlight(); showRecent() } })
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+  ui = picture = null // frisch aufbauen, sonst bleiben Stellungen aus der bewegten Fassung stehen
+  painted = false
+  if (!start.hidden) { openFlight(); showRecent() }
+})
 start.addEventListener('pointermove', (e) => { if (!size) return; pointer = clamp(e.clientX / size.w); wake() }, { passive: true })
 start.addEventListener('pointerleave', () => { pointer = null; wake() })
 document.fonts?.addEventListener?.('loadingdone', () => { size = null; wake() })

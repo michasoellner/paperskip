@@ -170,6 +170,7 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 .schluss .knopfreihe { justify-content: center; margin-top: var(--a2); --flaeche-2: var(--flaeche); }
 
 /* ---------- Wenig Bewegung: dieselben Inhalte, ruhig untereinander ---------- */
+.leerer-tisch:has(.ruhig-lesen) #kopf { background: var(--grund); } /* hier rollt der Inhalt darunter durch */
 .ruhig-lesen .reise, .ruhig-lesen .buehne { height: auto; position: static; }
 .ruhig-lesen .auftakt { position: relative; height: auto; padding-bottom: var(--a7); }
 .ruhig-lesen .auftakt h1 { white-space: normal; }
