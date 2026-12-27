@@ -74,6 +74,10 @@ export function SetDirty(arg1) {
   return window['go']['main']['App']['SetDirty'](arg1);
 }
 
+export function SetLanguage(arg1) {
+  return window['go']['main']['App']['SetLanguage'](arg1);
+}
+
 export function SetMenu(arg1, arg2) {
   return window['go']['main']['App']['SetMenu'](arg1, arg2);
 }

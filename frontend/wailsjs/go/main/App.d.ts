@@ -39,6 +39,8 @@ export function ServeHTTP(arg1:http.ResponseWriter,arg2:http.Request):Promise<vo
 
 export function SetDirty(arg1:boolean):Promise<void>;
 
+export function SetLanguage(arg1:string):Promise<void>;
+
 export function SetMenu(arg1:boolean,arg2:boolean):Promise<void>;
 
 export function WriteInto(arg1:string,arg2:string,arg3:string):Promise<string>;
