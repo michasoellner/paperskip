@@ -8,10 +8,10 @@ function languageMenu(pick) {
   const keys = Object.keys(languages), entry = (key) => [flag(key), h('span', { lang: key }, languages[key].name)]
   let at = keys.indexOf(language()), open = false
   const options = keys.map((key, i) => h('li', { role: 'option', id: `sprache-${key}`, onclick: () => pick(key), onpointermove: () => mark(i) }, entry(key)))
-  const list = h('ul', { role: 'listbox', id: 'sprachliste', 'aria-labelledby': 'sprache-name', hidden: true, onpointerdown: (e) => e.preventDefault() }, options)
+  const list = h('ul', { role: 'listbox', id: 'sprachliste', 'aria-labelledby': 'sprache-name', hidden: true }, options)
   const box = h('button', {
     type: 'button', role: 'combobox', id: 'sprache', 'aria-labelledby': 'sprache-name sprache', 'aria-haspopup': 'listbox', 'aria-controls': 'sprachliste', 'aria-expanded': 'false',
-    onclick: () => show(!open), onblur: () => show(false), onkeydown,
+    onclick: () => { box.focus(); show(!open) }, onblur: () => show(false), onkeydown,
   }, entry(language()), icon('down'))
   const mark = (i, scroll) => {
     at = i
@@ -39,7 +39,8 @@ function languageMenu(pick) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(keys[at]) }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); show(false) } // schließt nur die Liste, nicht den Dialog
   }
-  return h('div', { class: 'sprachmenue' }, box, list)
+  // Auf dem Mac nimmt ein Mausklick dem Feld sonst den Fokus. Es muss ihn behalten, damit Tasten wirken und ein Klick daneben die Liste schließt.
+  return h('div', { class: 'sprachmenue', onmousedown: (e) => e.preventDefault() }, box, list)
 }
 
 /** Die Sprachen und der Haken. `done(keep)` läuft nach jeder Wahl und baut alles in der neuen Sprache auf. */
