@@ -90,6 +90,7 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 .schmal .werkzeug .dehner { display: none; }
 .schmal .werkzeug form .zeile { width: 11rem; }
 .schmal .eigenschaften { position: fixed; top: var(--a4); bottom: var(--a4); max-height: none; }
+.schmal .eigenschaften:has(.feldtafel) { position: absolute; top: auto; bottom: calc(100% + var(--a4)); max-height: 50vh; } /* bleibt offen, während man an den Feldern arbeitet */
 
 /* ---------- Gestaltung zur Wahl, Farben der Zeichnungen ---------- */
 .gestaltungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--a4); margin: 0; padding: 0; border: 0; }

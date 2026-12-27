@@ -49,12 +49,11 @@ export const properties = (view, item) => h('section', { onkeydown: (e) => { if 
 
 // ---------- Mehrere Formularfelder und ihre Reihenfolge ----------
 
-const count = (n) => `${n} ${n === 1 ? 'Feld' : 'Felder'}`
 const headed = (title) => h('div', { class: 'kopfzeile' }, h('h2', {}, title), button('check', 'Fertig', finishField, { class: 'ruhig' }))
 const sizeKnobs = (ids, main) => h('div', { class: 'zu-zweit' },
   button(null, 'Gleich breit', () => sameWidth(ids, main), { class: 'ruhig' }), button(null, 'Gleich hoch', () => sameHeight(ids, main), { class: 'ruhig' }))
 
-const groupPanel = ({ ids, main }) => h('div', { class: 'feldtafel' }, headed(`${count(ids.size)} markiert`),
+const groupPanel = ({ ids, main }) => h('div', { class: 'feldtafel' }, headed(`${ids.size} markiert`),
   ids.size > 1 ? button('align', 'Ausrichten', () => alignFields(ids, main), { class: 'ruhig' }) : h('p', { class: 'hinweis' }, 'Geh mit der Tabulatortaste weiter und nimm mit der Leertaste weitere dazu.'),
   ids.size > 1 && sizeKnobs(ids, main), ...fontRows(ids), flagRow(ids, 'Pflichtfeld', 'required'), flagRow(ids, 'Rahmen zeigen', 'frame'),
   button('trash', 'Felder entfernen', () => { removeFields(ids); root.focus() }, { class: 'gefahr' }))

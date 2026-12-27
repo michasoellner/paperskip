@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.2 (27. Dezember 2026)
+
+- Formularfelder sehen von Anfang an gleich aus: eine Schrift, eine Größe. Ein neues Feld übernimmt die Höhe des vorigen und rastet beim Ziehen an den anderen ein.
+- „Alles aufräumen“ bringt mit einem Klick Kanten, Breiten, Höhen, Abstände und Schrift in Ordnung. Felder auf gedruckten Linien und in Kästen bleiben dort.
+- Mehrere Felder auf einmal ändern: Rahmen aufziehen oder mit Umschalt anklicken, dann gilt alles für die markierten. Ist nichts markiert, gilt es für alle.
+- Drei Schriften für Felder: Klar, Klassisch und Maschine
+- „Reihenfolge“ zeigt, wie die Tabulatortaste springt, und ordnet die Felder neu: von selbst oder indem du sie der Reihe nach anklickst.
+- Das alles geht auch bei Formularen aus anderen Programmen.
+
 ## 1.1 (27. Dezember 2026)
 
 - Fotos und Scans vom iPhone oder iPad werden neue Seiten. Der Knopf dafür steht auf der Startseite und überall dort, wo du Dateien anfügst. Nur auf dem Mac.

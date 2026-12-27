@@ -4,7 +4,7 @@
 
 *Keep it simple. Skip the paper*
 
-**Version 1.1.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
+**Version 1.2.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
 
 ## Stand
 
@@ -55,6 +55,14 @@ Eingescannte Seiten sind Bilder. Darin findet die Suche nichts, und es gibt nich
 Unterschriften, Text und Stempel liegen rechts im Schreibzeug: anklicken, dann auf die Stelle im Dokument klicken. Danach lässt sich alles ziehen, vergrößern und löschen.
 
 **Eigene Stempel** entstehen in den Einstellungen unter „Stempel“, aus Text in vier Farben, auf Wunsch mit Tagesdatum, oder aus einem Bild (PNG, JPEG). Dort lassen sie sich auch löschen. Im Schreibzeug liegen nur die angelegten.
+
+## Formulare einrichten
+
+„Ausfüllbar machen“ macht aus einem PDF ein Formular. „Felder erkennen“ findet gedruckte Linien, Kästen und Tabellen von selbst, alles andere zieht man auf. Das geht auch mit Formularen aus anderen Programmen.
+
+- **Aufräumen:** „Alles aufräumen“ macht gleich, was fast gleich ist: Kanten, Breiten, Höhen, Abstände und Schrift. Kurze Felder wie die Postleitzahl bleiben kurz, Felder auf gedruckten Linien und in Kästen bleiben dort.
+- **Mehrere auf einmal:** auf einer freien Stelle der Seite einen Rahmen um die Felder ziehen oder sie mit Umschalt anklicken. Schrift, Größe, Breite, Höhe und „Ausrichten“ gelten dann für alle markierten. Ist nichts markiert, gelten sie für das ganze Dokument. Mit der Tastatur: Tabulatortaste zum Feld, Leertaste markiert es dazu.
+- **Reihenfolge:** Jedes Feld zeigt seine Nummer, eine Linie den Weg der Tabulatortaste. „Zeile für Zeile“ und „Spalte für Spalte“ sortieren von selbst. Oder man klickt die Felder der Reihe nach an.
 
 ## Zwei Gestaltungen zur Wahl
 

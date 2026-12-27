@@ -27,7 +27,7 @@ const steps = [
   ['order', 'Seiten ordnen und trennen', 'In der Übersicht ziehst du Seiten an ihren Platz oder entfernst sie. Ein Klick auf die Schere trennt das Dokument, „Verbinden“ fügt Dateien zusammen. Leere Seiten findet PaperSkip selbst.'],
   ['fill', 'Text auf die Seite schreiben', 'Wähl „Text“, klick auf die Stelle und schreib los, zum Beispiel Ort und Datum. In der kleinen Leiste darüber machst du ihn fett, kursiv oder unterstrichen. Das große und das kleine A ändern die Größe.'],
   ['sign', 'Unterschreiben und stempeln', `Leg deine Unterschrift einmal an: gezeichnet${isMacApp ? ', als Bild oder auf dem iPhone' : ' oder als Bild'}. Danach nimmst du sie und klickst auf die Linie. Mit Stempeln geht es genauso, eigene legst du in den Einstellungen an.`],
-  ['form', 'Formulare und Passwort', 'Mach aus einem PDF ein Formular, das andere am Computer ausfüllen. „Felder erkennen“ nimmt dir das meiste ab. Mit einem Passwort lässt sich die Datei nur damit öffnen.'],
+  ['form', 'Formulare und Passwort', 'Mach aus einem PDF ein Formular, das andere am Computer ausfüllen. „Felder erkennen“ und „Alles aufräumen“ nehmen dir das meiste ab. Mit einem Passwort lässt sich die Datei nur damit öffnen.'],
   ['save', 'Sichern, drucken, verschicken', 'Beim ersten Sichern fragt PaperSkip, ob es die Datei überschreiben oder eine neue anlegen soll. Das Zahnrad oben rechts führt zu Einstellungen, FAQ und dieser Einführung.'],
 ]
 
