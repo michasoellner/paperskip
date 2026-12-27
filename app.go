@@ -57,7 +57,7 @@ var fileCommands = []struct {
 	{"Per E-Mail teilen …", "mail", nil},
 	{},
 	{"Suchen …", "find", keys.CmdOrCtrl("f")},
-	{"Leseansicht", "read", keys.CmdOrCtrl("l")},
+	{"Leseansicht|Menü", "read", keys.CmdOrCtrl("l")},
 	{"Drucken …", "print", keys.CmdOrCtrl("p")},
 }
 

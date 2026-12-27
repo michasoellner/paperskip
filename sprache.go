@@ -47,6 +47,7 @@ func wordIn(name, key string) string {
 	if word, ok := words[name][key]; ok {
 		return word
 	}
+	key, _, _ = strings.Cut(key, "|") // dahinter steht nur, was gemeint ist
 	return key
 }
 

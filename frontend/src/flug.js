@@ -57,7 +57,7 @@ function build() {
   h('ul', { class: 'nur-vorlesen', 'aria-label': t`Was PaperSkip kann` }, karten.map((k) => h('li', {}, `${plain(k.titel)}: ${t(k.satz)}`))))
   const texts = scenes.map(([above, below, title, sentence]) => h('div', { class: 'szenentext' }, h('h2', { class: 'himmelswort oben' }, words(t(above))), h('p', { class: 'himmelswort unten' }, words(t(below), 3)),
     h('p', { class: 'handgriff-name' }, h('b', {}, t(title)), h('span', {}, t(sentence)))))
-  const dawn = h('section', { class: 'himmel' }, canvas, stage.el, texts, h('p', { class: 'loslassen', 'aria-hidden': 'true' }, t`Loslassen`))
+  const dawn = h('section', { class: 'himmel', hidden: true }, canvas, stage.el, texts, h('p', { class: 'loslassen', 'aria-hidden': 'true' }, t`Loslassen`))
   const end = h('section', { class: 'schluss' }, emblem(), slogan(), h('p', {}, t`Alles bleibt auf diesem Computer.`), h('div', { class: 'knopfreihe' }, button('plus', t`Dateien auswählen`, pickFiles, { class: 'haupt', 'data-k': 'unten-auswaehlen' }),
     button('up', t`Nach oben`, () => { start.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); ui.hero.querySelector('.haupt').focus({ preventScroll: true }) }, {})))
   end.addEventListener('focusin', () => { start.scrollTop = start.scrollHeight }) // wer mit der Tabulatortaste kommt, sieht die Knöpfe auch
