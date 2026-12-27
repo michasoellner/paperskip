@@ -62,7 +62,7 @@ func cleanOutbox() {
 
 // draftMail schreibt eine .eml-Datei. X-Unsent sagt Outlook, dass sie ein Entwurf ist und keine empfangene Nachricht.
 func draftMail(dir string, paths []string) (string, error) {
-	f, err := os.Create(filepath.Join(dir, "Entwurf.eml"))
+	f, err := os.Create(filepath.Join(dir, tr("Entwurf")+".eml"))
 	if err != nil {
 		return "", err
 	}

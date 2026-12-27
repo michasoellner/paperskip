@@ -19,6 +19,7 @@ import (
 var assets embed.FS
 
 func main() {
+	setLanguage(preferredLanguage())
 	app := &App{}
 	if runtime.GOOS == "windows" { // Doppelklick und „Öffnen mit“, macOS meldet Dateien über OnFileOpen
 		for _, path := range os.Args[1:] {
@@ -56,16 +57,16 @@ func main() {
 			WebviewUserDataPath: filepath.Join(cache, "PaperSkip"),
 			Theme:               windows.SystemDefault,
 			Messages: &windows.Messages{
-				InstallationRequired: "PaperSkip braucht die WebView2-Laufzeit von Microsoft. ",
-				UpdateRequired:       "Die WebView2-Laufzeit von Microsoft ist zu alt für PaperSkip. ",
-				MissingRequirements:  "PaperSkip: Es fehlt noch etwas",
-				Webview2NotInstalled: "Die WebView2-Laufzeit ist nicht installiert.",
-				Error:                "PaperSkip: Fehler",
-				FailedToInstall:      "Die WebView2-Laufzeit ließ sich nicht installieren. Bitte noch einmal versuchen oder die Administration fragen.",
-				PressOKToInstall:     "Mit OK wird sie jetzt geladen und installiert. Das dauert einen Moment, ohne dass etwas zu sehen ist.",
-				ContactAdmin:         "PaperSkip braucht die WebView2-Laufzeit von Microsoft. Bitte die Administration fragen.",
-				InvalidFixedWebview2: "Die angegebene WebView2-Laufzeit passt nicht.",
-				WebView2ProcessCrash: "Die Anzeige ist abgestürzt. Bitte PaperSkip neu starten.",
+				InstallationRequired: tr("PaperSkip braucht die WebView2-Laufzeit von Microsoft. "),
+				UpdateRequired:       tr("Die WebView2-Laufzeit von Microsoft ist zu alt für PaperSkip. "),
+				MissingRequirements:  tr("PaperSkip: Es fehlt noch etwas"),
+				Webview2NotInstalled: tr("Die WebView2-Laufzeit ist nicht installiert."),
+				Error:                tr("PaperSkip: Fehler"),
+				FailedToInstall:      tr("Die WebView2-Laufzeit ließ sich nicht installieren. Bitte noch einmal versuchen oder die Administration fragen."),
+				PressOKToInstall:     tr("Mit OK wird sie jetzt geladen und installiert. Das dauert einen Moment, ohne dass etwas zu sehen ist."),
+				ContactAdmin:         tr("PaperSkip braucht die WebView2-Laufzeit von Microsoft. Bitte die Administration fragen."),
+				InvalidFixedWebview2: tr("Die angegebene WebView2-Laufzeit passt nicht."),
+				WebView2ProcessCrash: tr("Die Anzeige ist abgestürzt. Bitte PaperSkip neu starten."),
 			},
 		},
 	})

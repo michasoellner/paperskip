@@ -1,28 +1,27 @@
 import { loadLibrary, saveLibrary } from './backend.js'
+import { later, t, today, told } from './sprache.js'
 import { uid } from './table.js'
 
-// Einträge: {id, kind:'sign'|'stamp', data} (Bild) oder {id, kind:'stamp', text, color, date} (Textstempel).
+// Einträge: {id, kind:'sign'|'stamp', data} (Bild) oder {id, kind:'stamp', text, color, date, own} (Textstempel).
 // `temp`: nur bis zum Beenden da und nie auf der Festplatte, etwa die Unterschrift von jemand anderem.
-export const colors = { Rot: '#C4372B', Blau: '#2456C8', Grün: '#1F7A4D', Schwarz: '#1C2333' }
+export const colors = { [later`Rot`]: '#C4372B', [later`Blau`]: '#2456C8', [later`Grün`]: '#1F7A4D', [later`Schwarz`]: '#1C2333' }
 export const inks = { Blau: '#1B3A8A', Schwarz: '#1C2333' }
-const starter = () => [
-  { id: uid(), kind: 'stamp', text: 'Bezahlt', color: colors.Rot },
-  { id: uid(), kind: 'stamp', text: 'Eingegangen', color: colors.Blau, date: true },
-  { id: uid(), kind: 'stamp', text: 'Kopie', color: colors.Schwarz },
-]
+// Mitgelieferte Stempel sprechen die eingestellte Sprache, abgelegt sind sie auf Deutsch. Selbst angelegte tragen `own` und bleiben, wie sie sind.
+const starter = [[later`Bezahlt`, colors.Rot, false], [later`Eingegangen`, colors.Blau, true], [later`Kopie`, colors.Schwarz, false]]
+const spoken = (e) => (!e.own && starter.some(([text, color, date]) => e.text === text && e.color === color && !!e.date === date) ? { ...e, text: t(e.text) } : e)
 
 let entries = []
 export async function initLibrary() {
   await document.fonts.load('600 96px "Barlow Semi Condensed"').catch(console.error) // Textstempel werden damit gezeichnet
-  entries = (await loadLibrary()) ?? starter()
+  entries = (await loadLibrary()) ?? starter.map(([text, color, date]) => ({ id: uid(), kind: 'stamp', text, color, date }))
 }
 /** Neuer Wert nach jeder Änderung, damit die Anzeige merkt, wann sie dran ist. */
 export const libraryState = () => entries
-export const listOf = (kind) => entries.filter((e) => e.kind === kind)
+export const listOf = (kind) => entries.filter((e) => e.kind === kind).map(spoken)
 
 const persist = () => saveLibrary(entries.filter((e) => !e.temp))
 export async function addEntry(entry) {
-  const added = { id: uid(), ...entry }
+  const added = { id: uid(), ...entry, ...(entry.text && { own: true }) }
   entries = [added, ...entries]
   if (!entry.temp) await persist()
   return added
@@ -46,7 +45,7 @@ export function imageOf(entry) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const big = '600 96px "Barlow Semi Condensed", sans-serif', small = '600 44px "Barlow Semi Condensed", sans-serif'
-  const date = entry.date && new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const date = entry.date && today()
   ctx.font = big
   let width = ctx.measureText(entry.text).width
   if (date) { ctx.font = small; width = Math.max(width, ctx.measureText(date).width) }
@@ -67,7 +66,7 @@ export function imageOf(entry) {
 export const loadImage = (src) => new Promise((resolve, reject) => {
   const img = new Image()
   img.onload = () => resolve(img)
-  img.onerror = () => reject(new Error('Dieses Bild lässt sich nicht lesen.'))
+  img.onerror = () => reject(told(t`Dieses Bild lässt sich nicht lesen.`))
   img.src = src
 })
 

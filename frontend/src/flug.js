@@ -4,6 +4,7 @@ import { $, button, calm, emblem, h, keyOf, slogan } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { deviceButton } from './geraet.js'
 import { sky } from './himmel.js'
+import { onLanguage, t } from './sprache.js'
 import { state } from './store.js'
 import { buildStage, END, scenes } from './szenen.js'
 import { recentBox, showRecent, takeRecent } from './zuletzt.js'
@@ -33,7 +34,7 @@ const image = (name, props) => h('img', { src: stuecke[name], alt: '', draggable
 
 function build() {
   const cards = karten.map(({ titel, farbe }, i) => {
-    const art = h('div', { class: 'seite-bild', 'aria-hidden': 'true' }, h('canvas', { width: 600, height: 792 }), h('b', { style: `color:${farbe}` }, titel)), body = h('div', { class: 'koerper' }, art)
+    const art = h('div', { class: 'seite-bild', 'aria-hidden': 'true' }, h('canvas', { width: 600, height: 792 }), h('b', { style: `color:${farbe}` }, t(titel))), body = h('div', { class: 'koerper' }, art)
     return { el: h('div', { class: 'flugkarte' }, body), body, art, i, pose: null, flip: 0, lift: 0 }
   })
   for (const card of cards) {
@@ -44,23 +45,23 @@ function build() {
   const canvas = h('canvas', { 'aria-hidden': 'true' })
   const live = h('p', { class: 'handgriff', 'aria-hidden': 'true' })
   const stage = buildStage()
-  const line = h('span', {}, 'Leg deine PDFs hier ab')
+  const line = h('span', {}, t`Leg deine PDFs hier ab`)
   const hero = h('header', { class: 'auftakt' }, slogan(), h('h1', {}, line),
-    h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word, Excel und Fotos gehen auch.'),
-    h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }), deviceButton('Foto oder Scan vom iPhone')),
-    h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.'))
-  const more = button('down', 'Was PaperSkip kann', () => { start.focus({ preventScroll: true }); start.scrollTo({ top: size.h * 3.5, behavior: calm() ? 'auto' : 'smooth' }) }, { class: 'weiter-unten' })
-  const recentTitle = h('h2', { class: 'zuletzt-flug', hidden: true }, 'Zuletzt geöffnet')
-  const process = h('section', { class: 'vorgang' }, h('h2', { 'aria-label': 'Vom Papier zum PDF, ganz ohne Drucker' },
-    h('span', { 'aria-hidden': 'true' }, words('*Vom Papier'), ' ', h('span', { class: 'wort marke', style: '--i:2' }, h('img', { src: karten[9].src, alt: '' })), ' ', words('*zum PDF', 3)), h('span', { 'aria-hidden': 'true' }, words('*ganz *ohne Drucker', 5))), live,
-  h('ul', { class: 'nur-vorlesen', 'aria-label': 'Was PaperSkip kann' }, karten.map((k) => h('li', {}, `${k.titel.replace('\u00ad', '')}: ${k.satz}`))))
-  const texts = scenes.map(([above, below, title, sentence]) => h('div', { class: 'szenentext' }, h('h2', { class: 'himmelswort oben' }, words(above)), h('p', { class: 'himmelswort unten' }, words(below, 3)),
-    h('p', { class: 'handgriff-name' }, h('b', {}, title), h('span', {}, sentence))))
-  const dawn = h('section', { class: 'himmel' }, canvas, stage.el, texts, h('p', { class: 'loslassen', 'aria-hidden': 'true' }, 'Loslassen'))
-  const end = h('section', { class: 'schluss' }, emblem(), slogan(), h('p', {}, 'Alles bleibt auf diesem Computer.'), h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', 'data-k': 'unten-auswaehlen' }),
-    button('up', 'Nach oben', () => { start.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); ui.hero.querySelector('.haupt').focus({ preventScroll: true }) }, {})))
+    h('p', {}, t`Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word, Excel und Fotos gehen auch.`),
+    h('div', { class: 'knopfreihe' }, button('plus', t`Dateien auswählen`, pickFiles, { class: 'haupt', title: t`Dateien auswählen (${keyOf('O')})` }), deviceButton(t`Foto oder Scan vom iPhone`)),
+    h('p', { class: 'klein' }, t`Alles bleibt auf diesem Computer.`))
+  const more = button('down', t`Was PaperSkip kann`, () => { start.focus({ preventScroll: true }); start.scrollTo({ top: size.h * 3.5, behavior: calm() ? 'auto' : 'smooth' }) }, { class: 'weiter-unten' })
+  const recentTitle = h('h2', { class: 'zuletzt-flug', hidden: true }, t`Zuletzt geöffnet`)
+  const process = h('section', { class: 'vorgang' }, h('h2', { 'aria-label': t`Vom Papier zum PDF, ganz ohne Drucker` },
+    h('span', { 'aria-hidden': 'true' }, words(t`*Vom Papier`), ' ', h('span', { class: 'wort marke', style: '--i:2' }, h('img', { src: karten[9].src, alt: '' })), ' ', words(t`*zum PDF`, 3)), h('span', { 'aria-hidden': 'true' }, words(t`*ganz *ohne Drucker`, 5))), live,
+  h('ul', { class: 'nur-vorlesen', 'aria-label': t`Was PaperSkip kann` }, karten.map((k) => h('li', {}, `${plain(k.titel)}: ${t(k.satz)}`))))
+  const texts = scenes.map(([above, below, title, sentence]) => h('div', { class: 'szenentext' }, h('h2', { class: 'himmelswort oben' }, words(t(above))), h('p', { class: 'himmelswort unten' }, words(t(below), 3)),
+    h('p', { class: 'handgriff-name' }, h('b', {}, t(title)), h('span', {}, t(sentence)))))
+  const dawn = h('section', { class: 'himmel' }, canvas, stage.el, texts, h('p', { class: 'loslassen', 'aria-hidden': 'true' }, t`Loslassen`))
+  const end = h('section', { class: 'schluss' }, emblem(), slogan(), h('p', {}, t`Alles bleibt auf diesem Computer.`), h('div', { class: 'knopfreihe' }, button('plus', t`Dateien auswählen`, pickFiles, { class: 'haupt', 'data-k': 'unten-auswaehlen' }),
+    button('up', t`Nach oben`, () => { start.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); ui.hero.querySelector('.haupt').focus({ preventScroll: true }) }, {})))
   end.addEventListener('focusin', () => { start.scrollTop = start.scrollHeight }) // wer mit der Tabulatortaste kommt, sieht die Knöpfe auch
-  const deck = h('div', { class: 'faecher', role: 'group', 'aria-label': 'Karten' }, cards.map((card) => card.el))
+  const deck = h('div', { class: 'faecher', role: 'group', 'aria-label': t`Karten` }, cards.map((card) => card.el))
   const reise = h('div', { class: 'reise' }, hero, h('div', { class: 'buehne' }, process, recentTitle, deck, more, dawn, end))
   const plane = image('flieger', { class: 'flieger' })
   hero.append(plane)
@@ -161,6 +162,10 @@ function drawCards(p, t, dt) {
 
 // ---------- Ein Bild ----------
 
+const plain = (title) => t(title).replace('\u00ad', '')
+/** Unter dem Rad steht, was die vorderste Karte zeigt. */
+const tell = (card) => ui.live.replaceChildren(...(card < 0 ? [t`Zwölf Handgriffe, ein kleines Programm.`] : [h('b', {}, plain(karten[card].titel)), ` ${t(karten[card].satz)}`]))
+
 const dark = matchMedia('(prefers-color-scheme: dark)')
 function frame(now) {
   running = 0
@@ -187,7 +192,7 @@ function frame(now) {
   ui.process.style.opacity = speak
   ui.process.classList.toggle('da', speak > 0.6)
   const now12 = clamp(Math.round(turnAt(p)), 0, 11), told = at(p, 'wheel') > 0.5 ? now12 : -1
-  if (told !== ui.told) { ui.told = told; ui.live.replaceChildren(...(told < 0 ? ['Zwölf Handgriffe, ein kleines Programm.'] : [h('b', {}, karten[told].titel.replace('\u00ad', '')), ` ${karten[told].satz}`])) }
+  if (told !== ui.told) { ui.told = told; tell(told) }
 
   const landed = t > FLIGHT + 0.2 && read === top && calmed
   if (landed) warmUp()
@@ -266,7 +271,7 @@ export function openFlight() {
   dropping = panel = 0
   size = null
   for (const card of ui.cards) card.pose = null
-  if (calm()) { ui.hero.append(recentBox); measure(); ui.live.textContent = 'Zwölf Handgriffe, ein kleines Programm.'; for (const el of [ui.process, ui.end, ...ui.texts]) el.classList.add('da'); freeze() } else flyBy()
+  if (calm()) { ui.hero.append(recentBox); measure(); tell(-1); for (const el of [ui.process, ui.end, ...ui.texts]) el.classList.add('da'); freeze() } else flyBy()
   if (document.activeElement === document.body) start.focus({ preventScroll: true }) // damit Leertaste und Pfeile gleich rollen
   wake()
 }
@@ -287,11 +292,14 @@ function freeze() {
 
 start.addEventListener('scroll', wake, { passive: true })
 addEventListener('resize', () => { if (!ui || start.hidden) return; if (calm()) measure(); else wake() })
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
-  ui = picture = null // frisch aufbauen, sonst bleiben Stellungen aus der bewegten Fassung stehen
+/** Baut alles frisch auf, sonst blieben Stellungen aus der bewegten Fassung oder Wörter der vorigen Sprache stehen. */
+function rebuild() {
+  ui = picture = null
   painted = false
   if (!start.hidden) { openFlight(); showRecent() }
-})
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', rebuild)
+onLanguage(rebuild)
 start.addEventListener('pointermove', (e) => { if (!size) return; pointer = clamp(e.clientX / size.w); wake() }, { passive: true })
 start.addEventListener('pointerleave', () => { pointer = null; wake() })
 document.fonts?.addEventListener?.('loadingdone', () => { size = null; wake() })

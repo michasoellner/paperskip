@@ -1,4 +1,5 @@
 import { setDirty } from './backend.js'
+import { t } from './sprache.js'
 import { allPages } from './table.js'
 
 export const state = {
@@ -76,13 +77,13 @@ export function titleOf(part) {
   const source = sources[part.pages[0].src]
   // „Vertrag Teil 2“ nur, wenn mehrere Teile mit derselben Datei beginnen
   const alike = state.parts.filter((p) => sources[p.pages[0].src].name === source.name)
-  return alike.length > 1 ? `${base(source.name)} Teil ${alike.indexOf(part) + 1}` : base(source.name)
+  return alike.length > 1 ? t`${base(source.name)} Teil ${alike.indexOf(part) + 1}` : base(source.name)
 }
 /** Vorschlag für eine neue Datei neben dem Original. */
 export function newNameOf(part, ext = 'pdf') {
   const { office, name } = sources[part.pages[0].src]
   if (part.title || isPhoto(name) || (office && ext === 'pdf')) return titleOf(part)
-  return `${titleOf(part)} ${office ? 'unterschrieben' : 'bearbeitet'}`
+  return office ? t`${titleOf(part)} unterschrieben` : t`${titleOf(part)} bearbeitet`
 }
 
 /** Unterschriften, Stempel und Texte [{item, page}] für die Word- oder Excel-Datei selbst. Null, sobald eine Änderung nur als PDF geht. */

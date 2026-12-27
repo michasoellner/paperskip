@@ -54,28 +54,39 @@ import order from '../node_modules/@tabler/icons/icons/outline/list-numbers.svg?
 import rows from '../node_modules/@tabler/icons/icons/outline/layout-rows.svg?raw'
 import fit from '../node_modules/@tabler/icons/icons/outline/arrows-maximize.svg?raw'
 import columns from '../node_modules/@tabler/icons/icons/outline/layout-columns.svg?raw'
+import language from '../node_modules/@tabler/icons/icons/outline/language.svg?raw'
+import { onLanguage, t } from './sprache.js'
 
 const icons = {
   plus, scissors, fileOff, forms, signature, stamp, lock, x, check, undo, redo, left, right, zoomIn, zoomOut, trash,
   wand, text, checkbox, select, photo, pencil, typography, letter, copy, grid, link, eye,
-  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info, save, camera, list, full, small, align, order, rows, columns, fit,
+  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info, save, camera, list, full, small, align, order, rows, columns, fit, language,
 }
 
 export const $ = (selector) => document.querySelector(selector)
 /** Tastenkürzel, wie das System sie schreibt. */
-export const keyOf = (key, shift) => (/Mac/.test(navigator.userAgent) ? `${shift ? '⇧' : ''}⌘${key}` : `Strg+${shift ? 'Umschalt+' : ''}${key}`)
+export const keyOf = (key, shift) => (/Mac/.test(navigator.userAgent) ? `${shift ? '⇧' : ''}⌘${key}` : `${t`Strg`}+${shift ? `${t`Umschalt`}+` : ''}${key}`)
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Kleiner Elementbauer. Zeichenketten landen immer als Text im DOM, nie als HTML. */
+/** Für alles, was nur einmal gebaut wird: `put` läuft jetzt und nach jedem Wechsel der Sprache. */
+export const live = (put) => { put(); onLanguage(put) }
+
+/** Kleiner Elementbauer. Zeichenketten landen immer als Text im DOM, nie als HTML. Beschriftungen als Funktion wechseln mit der Sprache, nur für Elemente, die einmal gebaut werden. */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag)
   for (const [key, value] of Object.entries(props)) {
     if (value == null || value === false) continue
+    const put = (now) => { if (key in el) el[key] = now; else el.setAttribute(key, now === true ? '' : now) }
     if (key.startsWith('on')) el.addEventListener(key.slice(2), value)
-    else if (key in el) el[key] = value
-    else el.setAttribute(key, value === true ? '' : value)
+    else if (typeof value === 'function') live(() => put(value()))
+    else put(value)
   }
-  el.append(...children.flat().filter((c) => c != null && c !== false))
+  el.append(...children.flat().filter((c) => c != null && c !== false).map((c) => {
+    if (typeof c !== 'function') return c
+    const text = new Text()
+    live(() => { text.data = c() })
+    return text
+  }))
   return el
 }
 
@@ -100,14 +111,14 @@ export function button(name, label, onclick, { only = false, class: cls = '', ..
   }, name && icon(name), !only && h('span', {}, label))
 }
 
-/** Farben zum Auswählen, immer mit Namen. */
+/** Farben zum Auswählen, immer mit Namen: {vorgemerkter Name: Farbe} */
 export const palette = (label, list, chosen, pick) => h('div', { class: 'farben', role: 'radiogroup', 'aria-label': label }, Object.entries(list).map(([name, value]) => h('label', { class: 'farbe' },
-  h('input', { type: 'radio', name: 'farbe', checked: value === chosen, onchange: () => pick(value) }), h('i', { style: `background:${value}` }), name)))
+  h('input', { type: 'radio', name: 'farbe', checked: value === chosen, onchange: () => pick(value) }), h('i', { style: `background:${value}` }), t(name))))
 
 /** Knopf, der eine Bilddatei aussuchen lässt. */
 export function pickImage(name, onpick, props) {
   const file = h('input', { type: 'file', accept: 'image/*,.heic,.heif,.jxl', hidden: true, onchange: () => { if (file.files[0]) onpick(file.files[0]); file.value = '' } })
-  return [button('photo', 'Bild laden', () => file.click(), { 'aria-label': name, ...props }), file]
+  return [button('photo', t`Bild laden`, () => file.click(), { 'aria-label': name, ...props }), file]
 }
 
 /** Das Icon des Programms. */
@@ -121,7 +132,7 @@ export function toast(message, action, stay) {
   const later = () => { clearTimeout(hide); if (!stay) hide = setTimeout(close, action ? 10000 : 6000) }
   box.replaceChildren(h('div', { class: 'meldung', role: stay ? 'alert' : null, onpointerenter: () => clearTimeout(hide), onpointerleave: later }, h('span', {}, message),
     action && h('button', { type: 'button', onclick: () => { close(); action.run() } }, action.label),
-    button('x', 'Meldung schließen', close, { only: true })))
+    button('x', t`Meldung schließen`, close, { only: true })))
   later()
 }
 export const problem = (message) => toast(message, null, true)
@@ -153,7 +164,7 @@ export const foot = (back, ...answers) => h('div', { class: 'knopfreihe' }, butt
 const facts = (lines) => h('div', { id: 'frage-text' }, [lines].flat().filter(Boolean).map((line) => h('p', {}, line)))
 
 /** Stellt eine Frage mit einem Knopf je Antwort. Der erste ist der Hauptknopf, `back` der Weg zurück. Liefert die Antwort oder '' bei Abbruch. */
-export function choose(title, lines, answers, back = 'Abbrechen') {
+export function choose(title, lines, answers, back = t`Abbrechen`) {
   return new Promise((resolve) => {
     const [main, ...others] = Object.entries(answers).map(([value, label], i) => button(null, label, () => sheet.close(value), { class: i ? '' : 'haupt' }))
     const sheet = openSheet(title, facts(lines), foot(back, ...others, main))
@@ -165,7 +176,7 @@ export function choose(title, lines, answers, back = 'Abbrechen') {
 /** Passwortfeld mit Auge. Liefert [Feld samt Knopf, Eingabe]. */
 export function passwordField(props) {
   const input = h('input', { type: 'password', ...props })
-  const eye = button('eye', 'Passwort anzeigen', () => {
+  const eye = button('eye', t`Passwort anzeigen`, () => {
     input.type = input.type === 'password' ? 'text' : 'password'
     eye.setAttribute('aria-pressed', String(input.type === 'text'))
   }, { only: true, 'aria-pressed': 'false' })
@@ -177,11 +188,11 @@ export function askPassword(fileName, message, tried) {
   const wrong = tried != null
   return new Promise((resolve) => {
     const [field, input] = passwordField({ id: 'pw', autocomplete: 'off', required: true, value: tried ?? '', ...(wrong && { 'aria-invalid': 'true', 'aria-describedby': 'pw-fehler' }) })
-    const sheet = openSheet(`Passwort für „${fileName}“`, message && facts(message),
+    const sheet = openSheet(t`Passwort für „${fileName}“`, message && facts(message),
       h('form', { method: 'dialog', class: wrong ? 'wackeln' : '', onsubmit: () => { sheet.returnValue = 'ok' } },
-        h('div', { class: 'zeile' }, h('label', { htmlFor: 'pw' }, 'Passwort'), field,
-          wrong && h('p', { id: 'pw-fehler', class: 'fehler', role: 'alert' }, 'Das Passwort passt nicht.')),
-        foot(message ? 'Abbrechen' : 'Nicht öffnen', h('button', { type: 'submit', class: 'haupt', value: 'ok' }, message ? 'Bearbeiten' : 'Öffnen'))))
+        h('div', { class: 'zeile' }, h('label', { htmlFor: 'pw' }, t`Passwort`), field,
+          wrong && h('p', { id: 'pw-fehler', class: 'fehler', role: 'alert' }, t`Das Passwort passt nicht.`)),
+        foot(message ? t`Abbrechen` : t`Nicht öffnen`, h('button', { type: 'submit', class: 'haupt', value: 'ok' }, message ? t`Bearbeiten` : t`Öffnen`))))
     sheet.onclose = () => resolve(sheet.returnValue === 'ok' ? input.value : null)
     input.select()
   })

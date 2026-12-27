@@ -9,22 +9,37 @@
 
 // ---------- Menü ----------
 
-// Wails legt die Standardeinträge nur auf Englisch an.
-static void translate(NSMenu *menu, NSDictionary *words) {
+static NSDictionary<NSString *, NSString *> *words; // Titel in irgendeiner Sprache → Titel in der eingestellten, siehe menuWords in sprache.go
+
+static void translate(NSMenu *menu) {
 	for (NSMenuItem *item in menu.itemArray) {
-		NSString *german = words[item.title];
-		if (german) {
-			item.title = german;
-			item.submenu.title = german;
+		NSString *title = words[item.title];
+		if (title) {
+			item.title = title;
+			item.submenu.title = title;
 		}
-		if (item.submenu) translate(item.submenu, words);
+		if (item.submenu) translate(item.submenu);
 	}
+}
+
+char *preferredLanguage(void) { @autoreleasepool { return strdup((NSLocale.preferredLanguages.firstObject ?: @"en").UTF8String); } }
+
+/// Stellt die Menüleiste um. Was macOS selbst beschriftet, etwa der Dialog zum Sichern, liest die Sprache beim nächsten Start aus AppleLanguages.
+/// Das Land bleibt dabei das des Computers, es bestimmt zum Beispiel, wie Excel-Dateien Zahlen und Tage zeigen.
+void nameMenus(const char *language, const char *list) {
+	NSString *name = @(language), *land = [NSLocale.currentLocale objectForKey:NSLocaleCountryCode];
+	NSDictionary *fresh = [NSJSONSerialization JSONObjectWithData:[@(list) dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+	[NSUserDefaults.standardUserDefaults setObject:@[land ? [NSString stringWithFormat:@"%@-%@", name, land] : name] forKey:@"AppleLanguages"];
+	dispatch_async(dispatch_get_main_queue(), ^{
+		words = fresh;
+		translate(NSApp.mainMenu);
+	});
 }
 
 /// Die ersten beiden Einträge holen etwas herein, alle anderen brauchen ein Dokument.
 void setMenu(bool open, bool document) {
 	dispatch_async(dispatch_get_main_queue(), ^{
-		NSArray<NSMenuItem *> *items = [NSApp.mainMenu itemWithTitle:@"Ablage"].submenu.itemArray;
+		NSArray<NSMenuItem *> *items = [NSApp.mainMenu itemAtIndex:1].submenu.itemArray; // hinter dem Programmmenü, siehe main.go
 		for (NSMenuItem *item in items) item.enabled = [items indexOfObject:item] < 2 ? open : document;
 	});
 }
@@ -145,14 +160,6 @@ static NSMenuItem *import;
 void setupNative(void) {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if (receiver) return;
-		translate(NSApp.mainMenu, @{
-			@"Hide PaperSkip": @"PaperSkip ausblenden", @"Hide Others": @"Andere ausblenden", @"Show All": @"Alle einblenden", @"Quit PaperSkip": @"PaperSkip beenden",
-			@"Edit": @"Bearbeiten", @"Undo": @"Widerrufen", @"Redo": @"Wiederholen", @"Cut": @"Ausschneiden", @"Copy": @"Kopieren", @"Paste": @"Einsetzen",
-			@"Paste and Match Style": @"Einsetzen und Stil anpassen", @"Delete": @"Löschen", @"Select All": @"Alles auswählen",
-			@"Speech": @"Sprachausgabe", @"Start Speaking": @"Sprachausgabe starten", @"Stop Speaking": @"Sprachausgabe stoppen",
-			@"Window": @"Fenster", @"Minimize": @"Im Dock ablegen", @"Zoom": @"Zoomen", @"Full Screen": @"Vollbild",
-		});
-
 		NSView *content = mainWindow().contentView;
 		receiver = [PaperSkipReceiver new];
 		receiver.nextResponder = content.nextResponder;
@@ -161,7 +168,7 @@ void setupNative(void) {
 		NSUpdateDynamicServices(); // sonst kennt der Finder den Eintrag erst nach der nächsten Anmeldung
 
 		NSMenu *own = NSApp.mainMenu.itemArray.firstObject.submenu;
-		NSInteger place = MAX(0, [own indexOfItemWithTitle:@"PaperSkip ausblenden"]);
+		NSInteger place = MAX(0, [own indexOfItemWithTitle:words[@"Hide PaperSkip"] ?: @"Hide PaperSkip"]);
 		[own insertItem:NSMenuItem.separatorItem atIndex:place];
 		[own insertItemWithTitle:@"Einstellungen …" action:@selector(openSettings:) keyEquivalent:@"," atIndex:place].target = receiver;
 
@@ -169,8 +176,8 @@ void setupNative(void) {
 		import = [[NSMenuItem alloc] initWithTitle:@"Vom iPhone oder iPad" action:nil keyEquivalent:@""];
 		import.identifier = NSMenuItemImportFromDeviceIdentifier;
 		import.hidden = YES;
-		NSMenu *edit = [NSApp.mainMenu itemWithTitle:@"Bearbeiten"].submenu;
-		[edit addItem:import];
+		[[NSApp.mainMenu itemAtIndex:2].submenu addItem:import];
+		translate(NSApp.mainMenu);
 		NSMenu *bar = NSApp.mainMenu;
 		NSApp.mainMenu = nil;
 		NSApp.mainMenu = bar;
@@ -224,10 +231,11 @@ static NSMenu *offers(NSArray<NSPasteboardType> *types, NSString *title) {
 }
 
 /// `sketch`: eine Unterschrift zeichnen, sonst Foto oder Scan. 0: kein Gerät da, 1: startet auf dem einzigen Gerät, 2: Auswahl am Mauszeiger.
-int offerDevices(bool sketch) {
+int offerDevices(bool sketch, const char *title) {
+	NSString *name = @(title);
 	__block int answer = 0;
 	dispatch_sync(dispatch_get_main_queue(), ^{
-		NSMenu *menu = sketch ? offers(@[NSPasteboardTypePNG], @"Unterschrift hinzufügen") : offers(@[NSPasteboardTypePDF, UTTypeJPEG.identifier], nil);
+		NSMenu *menu = sketch ? offers(@[NSPasteboardTypePNG], name) : offers(@[NSPasteboardTypePDF, UTTypeJPEG.identifier], nil);
 		if (!menu.numberOfItems) return;
 		answer = sketch && menu.numberOfItems == 2 ? 1 : 2; // Name des Geräts und ein Eintrag
 		if (answer == 1) [receiver startOnDevice:menu.itemArray.lastObject];

@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -33,7 +32,7 @@ func (a *App) Recent() []File {
 // Remember setzt eine freigegebene Datei an die Spitze der Liste.
 func (a *App) Remember(path string) error {
 	if !a.isGranted(path) {
-		return errors.New("diese Datei wurde nicht mit PaperSkip geöffnet")
+		return errors.New(tr("Diese Datei wurde nicht mit PaperSkip geöffnet."))
 	}
 	paths := append([]string{path}, slices.DeleteFunc(recentPaths(), func(known string) bool { return known == path })...)
 	content, err := json.Marshal(paths[:min(len(paths), recentMax)])
@@ -50,7 +49,7 @@ func (a *App) OpenRecent(path string) (File, error) {
 			return files[0], nil
 		}
 	}
-	return File{}, fmt.Errorf("„%s“ ist nicht zu finden. Wurde die Datei verschoben oder gelöscht, oder fehlt gerade das Laufwerk?", filepath.Base(path))
+	return File{}, errors.New(tr("„{0}“ ist nicht zu finden. Wurde die Datei verschoben oder gelöscht, oder fehlt gerade das Laufwerk?", filepath.Base(path)))
 }
 
 // ForgetRecent löscht die Liste.

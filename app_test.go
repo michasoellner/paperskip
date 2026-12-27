@@ -266,6 +266,42 @@ func TestDraftMailCarriesAllAttachments(t *testing.T) {
 	}
 }
 
+// Jeder Text für den Menschen hat in jeder Sprache ein Wort, und das Menü lässt sich zwischen allen Sprachen umstellen.
+func TestWordsAndMenuInEveryLanguage(t *testing.T) {
+	defer setLanguage("de")
+	sources, _ := filepath.Glob("*.go")
+	for _, name := range sources {
+		source, _ := os.ReadFile(name)
+		for _, match := range regexp.MustCompile(`\btr\("([^"]+)"`).FindAllStringSubmatch(string(source), -1) {
+			if words["en"][match[1]] == "" && !strings.HasSuffix(name, "_test.go") {
+				t.Errorf("%s: „%s“ ist nicht übersetzt", name, match[1])
+			}
+		}
+	}
+	for _, format := range formats {
+		if words["en"][format] == "" {
+			t.Errorf("„%s“ ist nicht übersetzt", format)
+		}
+	}
+	setLanguage("de-DE")
+	german := menuWords()
+	setLanguage("en-US")
+	for title, now := range menuWords() {
+		if back := german[now]; back != german[title] {
+			t.Errorf("„%s“ wird „%s“ und zurück „%s“ statt „%s“", title, now, back, german[title])
+		}
+	}
+	if got := menuWords()["Ablage"] + german["Copy"] + german["File"]; got != "FileKopierenAblage" {
+		t.Error(got)
+	}
+	if got := tr("„{0}“ ist nicht zu finden. Wurde die Datei verschoben oder gelöscht, oder fehlt gerade das Laufwerk?", "a.pdf"); !strings.HasPrefix(got, "“a.pdf” can’t be found") {
+		t.Error(got)
+	}
+	if setLanguage("fr-FR"); tr("Ablage") != "File" {
+		t.Error("eine Sprache, die es nicht gibt, soll Englisch werden")
+	}
+}
+
 func TestFileMenuMatchesInterface(t *testing.T) {
 	source, err := os.ReadFile("frontend/src/main.js")
 	if err != nil {

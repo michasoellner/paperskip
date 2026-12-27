@@ -8,6 +8,7 @@ import { allFields, closeTool, fieldView, formular, fromDevice, hint, passwort, 
 import { chosenButtons, cutButtons } from './register.js'
 import { sentence } from './satz.js'
 import { blankPages, removeBlank } from './seiten.js'
+import { onLanguage, t } from './sprache.js'
 import { changed, isLocked, state } from './store.js'
 
 // Die schwebende Leiste im „Karussell“: die Werkzeuge oder der Inhalt des geöffneten, darüber der Satz, was gerade zu tun ist.
@@ -22,6 +23,7 @@ const tray = h('div', {
 })
 const aside = h('div', { class: 'eigenschaften', hidden: true }) // Eigenschaften der Formularfelder, schwebt rechts über den Seiten
 let drawn = null, said = null, shown = null // zuletzt Gezeichnetes: Leiste, Satz, Formularfelder
+onLanguage(() => { drawn = shown = null })
 
 const openTool = () => {
   if (state.fit) return 'fit'
@@ -30,7 +32,8 @@ const openTool = () => {
 }
 
 export function renderToolbar() {
-  if (!tray.isConnected) { root.replaceChildren(speaker, tray, aside); root.setAttribute('aria-label', 'Werkzeuge'); drawn = said = null }
+  if (!tray.isConnected) { root.replaceChildren(speaker, tray, aside); drawn = said = null }
+  root.setAttribute('aria-label', t`Werkzeuge`)
   renderWords()
   renderAside()
   const tool = openTool(), chosen = [...state.selected].join()
@@ -38,14 +41,14 @@ export function renderToolbar() {
   if (drawn?.length === key.length && key.every((v, i) => v === drawn[i])) return
   drawn = key
   document.body.classList.toggle('schneidet', tool === 'cut')
-  swap(tray, isLocked() ? readOnly() : tool ? [contents[tool](), h('span', { class: 'dehner' }), button('x', 'Werkzeug schließen', (e) => close(e.detail === 0), { only: true, class: 'zu' })]
+  swap(tray, isLocked() ? readOnly() : tool ? [contents[tool](), h('span', { class: 'dehner' }), button('x', t`Werkzeug schließen`, (e) => close(e.detail === 0), { only: true, class: 'zu' })]
     : state.selected.size ? h('section', { class: 'auswahl' }, chosenButtons()) : groups())
 }
 
 const contents = {
-  sign: () => (hint?.length > 1 ? h('section', {}, h('ol', {}, hint.slice(1).map((step) => h('li', {}, step))), fromDevice('ruhig', 'Noch einmal')) : signatures()),
+  sign: () => (hint?.length > 1 ? h('section', {}, h('ol', {}, hint.slice(1).map((step) => h('li', {}, step))), fromDevice('ruhig', t`Noch einmal`)) : signatures()),
   stamp: stamps,
-  cut: () => h('section', {}, h('h2', {}, 'Trennen'), h('div', { class: 'paar' }, cutButtons())),
+  cut: () => h('section', {}, h('h2', {}, t`Trennen`), h('div', { class: 'paar' }, cutButtons())),
   form: formular,
   lock: passwort,
   fit: fitTools,
@@ -68,11 +71,11 @@ const opens = (tool) => (e) => {
 const groups = () => {
   const blank = blankPages().length, knob = (tool, name, label) => button(name, label, opens(tool), { 'data-k': `werkzeug-${tool}`, title: label })
   return [
-    group('Seiten', button('plus', 'Hinzufügen', pickFiles, { title: `Datei hinzufügen (${keyOf('O')})` }), deviceButton('Vom iPhone'), fitButton('Auf A4', { 'data-k': 'werkzeug-fit' }), knob('cut', 'scissors', 'Trennen'),
-      button('fileOff', 'Leere Seiten', removeBlank, { title: blank ? `Leere Seiten entfernen (${blank})` : 'Leere Seiten entfernen' })),
-    group('Auf die Seite setzen', button('letter', 'Text', startText, { 'aria-pressed': String(state.writes), title: 'Text schreiben' }),
-      knob('sign', 'signature', 'Unterschrift'), knob('stamp', 'stamp', 'Stempel'), knob('form', 'forms', 'Formular')),
-    group('Datei', knob('lock', 'lock', 'Passwort')),
+    group(t`Seiten`, button('plus', t`Hinzufügen`, pickFiles, { title: t`Datei hinzufügen (${keyOf('O')})` }), deviceButton(t`Vom iPhone`), fitButton(t`Auf A4`, { 'data-k': 'werkzeug-fit' }), knob('cut', 'scissors', t`Trennen`),
+      button('fileOff', t`Leere Seiten`, removeBlank, { title: blank ? t`Leere Seiten entfernen (${blank})` : t`Leere Seiten entfernen` })),
+    group(t`Auf die Seite setzen`, button('letter', t`Text`, startText, { 'aria-pressed': String(state.writes), title: t`Text schreiben` }),
+      knob('sign', 'signature', t`Unterschrift`), knob('stamp', 'stamp', t`Stempel`), knob('form', 'forms', t`Formular`)),
+    group(t`Datei`, knob('lock', 'lock', t`Passwort`)),
   ]
 }
 

@@ -5,6 +5,7 @@ import { fitPages, pageWidth } from './geometry.js'
 import { deviceButton } from './geraet.js'
 import { itemElement, placeImage } from './items.js'
 import { blankPages, remove, removeBlank, shift } from './seiten.js'
+import { onLanguage, t } from './sprache.js'
 import { changed, commit, facts, isLocked, pages, sources, state, titleOf } from './store.js'
 import { cutBefore, cutEverywhere, joinWithPrevious, movePages, updatePage } from './table.js'
 
@@ -12,6 +13,7 @@ import { cutBefore, cutEverywhere, joinWithPrevious, movePages, updatePage } fro
 
 const root = $('#register')
 const cards = new Map()
+onLanguage(() => cards.clear())
 const isOverview = () => !state.open
 const oneFile = () => new Set(pages().map((p) => p.src)).size === 1
 
@@ -35,19 +37,19 @@ function card(page) {
   if (cards.has(page.id)) return cards.get(page.id)
   const { id } = page, f = facts.get(id), source = sources[page.src], only = new Set([id])
   const el = h('div', { class: 'karte' },
-    h('button', { type: 'button', class: 'schere', 'data-k': `s${id}`, title: 'Hier trennen', onclick: () => commit({ parts: cutBefore(state.parts, id) }) }, icon('scissors'), h('span', {}, 'Trennen')),
+    h('button', { type: 'button', class: 'schere', 'data-k': `s${id}`, title: t`Hier trennen`, onclick: () => commit({ parts: cutBefore(state.parts, id) }) }, icon('scissors'), h('span', {}, t`Trennen`)),
     h('div', { class: 'rahmen' },
       h('button', { type: 'button', class: 'papier', 'data-k': `p${id}`, onclick: (e) => clickPage(e, id) },
-        h('img', { alt: '', draggable: false, hidden: true }), h('div', { class: 'ebene' }), h('span', { class: 'leer', hidden: true }, 'Leer')),
+        h('img', { alt: '', draggable: false, hidden: true }), h('div', { class: 'ebene' }), h('span', { class: t`leer`, hidden: true }, t`Leer`)),
       h('div', { class: 'fuss' },
-        button('check', 'Seite auswählen', () => toggle(id), { only: true, class: 'haken', 'data-k': `h${id}` }),
+        button('check', t`Seite auswählen`, () => toggle(id), { only: true, class: 'haken', 'data-k': `h${id}` }),
         h('b', { class: 'nr', 'aria-hidden': 'true' }),
-        button('x', 'Seite entfernen', () => remove(only), { only: true, class: 'weg', 'data-k': `w${id}` })),
+        button('x', t`Seite entfernen`, () => remove(only), { only: true, class: 'weg', 'data-k': `w${id}` })),
       h('div', { class: 'ordnen' },
-        button('up', 'Seite nach vorn', () => shift(only, -1), { only: true, 'data-k': `v${id}` }),
-        button('down', 'Seite nach hinten', () => shift(only, 1), { only: true, 'data-k': `n${id}` }),
-        button('trash', 'Seite entfernen', () => remove(only), { only: true, class: 'gefahr', 'data-k': `e${id}` }))),
-    h('div', { class: 'name', title: `${plain(source.name)}, Seite ${f.number}` }, h('i', { style: `background:${source.color}` }), h('span', {}, plain(source.name))))
+        button('up', t`Seite nach vorn`, () => shift(only, -1), { only: true, 'data-k': `v${id}` }),
+        button('down', t`Seite nach hinten`, () => shift(only, 1), { only: true, 'data-k': `n${id}` }),
+        button('trash', t`Seite entfernen`, () => remove(only), { only: true, class: 'gefahr', 'data-k': `e${id}` }))),
+    h('div', { class: 'name', title: t`${plain(source.name)}, Seite ${f.number}` }, h('i', { style: `background:${source.color}` }), h('span', {}, plain(source.name))))
   el.dataset.id = id
   el.querySelector('.papier').addEventListener('pointerdown', (e) => startDrag(e, id))
   el.addEventListener('focusin', () => rove(id))
@@ -62,7 +64,7 @@ function dress(page, index) {
   const blank = !!f.blank && !page.items.length
   paper.querySelector('.leer').hidden = !blank
   const many = Object.keys(sources).length > 1
-  paper.setAttribute('aria-label', [`Seite ${index + 1}`, many && `aus ${plain(sources[page.src].name)}`, state.selected.has(page.id) && 'ausgewählt', blank && 'leer'].filter(Boolean).join(', '))
+  paper.setAttribute('aria-label', [t`Seite ${index + 1}`, many && t`aus ${plain(sources[page.src].name)}`, state.selected.has(page.id) && t`ausgewählt`, blank && t`leer`].filter(Boolean).join(', '))
   return el
 }
 /** Nur diese eine Karte auffrischen: Ein ganzer Neuaufbau je Seite bremst und risse Eingaben weg. */
@@ -81,11 +83,11 @@ function renderCard(page, index, count, first, width) {
   el.classList.toggle('gewaehlt', state.selected.has(page.id))
   const tick = el.querySelector('.haken')
   tick.setAttribute('aria-pressed', String(state.selected.has(page.id)))
-  tick.setAttribute('aria-label', `Seite ${index + 1} auswählen`)
-  el.querySelector('.weg').setAttribute('aria-label', `Seite ${index + 1} entfernen`)
+  tick.setAttribute('aria-label', t`Seite ${index + 1} auswählen`)
+  el.querySelector('.weg').setAttribute('aria-label', t`Seite ${index + 1} entfernen`)
   const cut = el.querySelector('.schere'), [up, down] = el.querySelectorAll('.ordnen button')
   cut.hidden = first
-  cut.setAttribute('aria-label', `Vor Seite ${index + 1} trennen`)
+  cut.setAttribute('aria-label', t`Vor Seite ${index + 1} trennen`)
   up.disabled = !index
   down.disabled = index === count - 1
   el.querySelector('.ordnen').hidden = count < 2
@@ -99,22 +101,22 @@ function renderCard(page, index, count, first, width) {
 
 const one = { class: 'ruhig' }
 export const cutButtons = () => [
-  button('scissors', 'Nach jeder Seite trennen', () => commit({ parts: cutEverywhere(state.parts) }), { ...one, disabled: state.parts.length === pages().length }),
-  state.parts.length > 1 && button('link', 'Alles verbinden', () => commit({ parts: [{ ...state.parts[0], pages: pages() }] }), one),
+  button('scissors', t`Nach jeder Seite trennen`, () => commit({ parts: cutEverywhere(state.parts) }), { ...one, disabled: state.parts.length === pages().length }),
+  state.parts.length > 1 && button('link', t`Alles verbinden`, () => commit({ parts: [{ ...state.parts[0], pages: pages() }] }), one),
 ]
 export const chosenButtons = (chosen = state.selected) => [
-  h('strong', { role: 'status' }, chosen.size === 1 ? '1 Seite ausgewählt' : `${chosen.size} Seiten ausgewählt`),
-  button('left', 'Nach vorn', () => shift(chosen, -1), one), button('right', 'Nach hinten', () => shift(chosen, 1), one),
-  button('trash', 'Entfernen', () => remove(new Set(chosen)), { class: 'ruhig gefahr' }),
-  button('x', 'Auswahl aufheben', () => { chosen.clear(); changed() }),
+  h('strong', { role: 'status' }, chosen.size === 1 ? t`1 Seite ausgewählt` : t`${chosen.size} Seiten ausgewählt`),
+  button('left', t`Nach vorn`, () => shift(chosen, -1), one), button('right', t`Nach hinten`, () => shift(chosen, 1), one),
+  button('trash', t`Entfernen`, () => remove(new Set(chosen)), { class: 'ruhig gefahr' }),
+  button('x', t`Auswahl aufheben`, () => { chosen.clear(); changed() }),
 ]
-const bar = h('div', { class: 'seitenleiste', role: 'toolbar', 'aria-label': 'Seiten bearbeiten' })
+const bar = h('div', { class: 'seitenleiste', role: 'toolbar', 'aria-label': () => t`Seiten bearbeiten` })
 function renderBar() {
   const blank = blankPages().length
   swap(bar, state.selected.size ? chosenButtons() : [
-    button('plus', 'Datei anfügen', pickFiles, { ...one, title: `Datei anfügen (${keyOf('O')})` }), deviceButton('Vom iPhone anfügen', one),
+    button('plus', t`Datei anfügen`, pickFiles, { ...one, title: t`Datei anfügen (${keyOf('O')})` }), deviceButton(t`Vom iPhone anfügen`, one),
     ...cutButtons(),
-    button('fileOff', blank ? `Leere Seiten entfernen (${blank})` : 'Leere Seiten entfernen', removeBlank, one),
+    button('fileOff', blank ? t`Leere Seiten entfernen (${blank})` : t`Leere Seiten entfernen`, removeBlank, one),
   ])
 }
 
@@ -141,14 +143,14 @@ export function renderRegister(still = false) {
     ...state.parts.map((part, i) => h('section', { class: `teil${many ? ' einzeln' : ''}` },
       many && h('header', {},
         h('input', {
-          value: titleOf(part), 'aria-label': `Dateiname von Teil ${i + 1}`, title: titleOf(part), spellcheck: false, 'data-k': `t${part.id}`,
+          value: titleOf(part), 'aria-label': t`Dateiname von Teil ${i + 1}`, title: titleOf(part), spellcheck: false, 'data-k': `t${part.id}`,
           onchange: (e) => commit({ parts: state.parts.map((p) => (p === part ? { ...p, title: e.target.value.trim() } : p)) }),
           onkeydown: (e) => { if (e.key === 'Enter') e.target.blur() },
         }),
-        h('div', { class: 'mehr' }, h('span', { class: 'anzahl' }, `${part.pages.length} ${part.pages.length === 1 ? 'Seite' : 'Seiten'}`),
-          i > 0 && button('link', 'Verbinden', () => commit({ parts: joinWithPrevious(state.parts, part.id) }), { 'data-k': `z${part.id}`, title: 'Mit den Seiten davor verbinden' }))),
-      h('div', { class: 'seiten', role: 'group', 'aria-label': `Seiten${many ? ` von ${titleOf(part)}` : ''}. Pfeiltasten wechseln die Seite${over ? ', die Leertaste wählt aus' : ''}.` }, part.pages.map((page, n) => renderCard(page, index++, list.length, n === 0, width))))),
-    !over && button('plus', 'Datei anfügen', pickFiles, { class: 'dazu', title: `Datei anfügen (${keyOf('O')})` }), !over && deviceButton('Vom iPhone', { class: 'dazu' }),
+        h('div', { class: 'mehr' }, h('span', { class: 'anzahl' }, part.pages.length === 1 ? t`1 Seite` : t`${part.pages.length} Seiten`),
+          i > 0 && button('link', t`Verbinden`, () => commit({ parts: joinWithPrevious(state.parts, part.id) }), { 'data-k': `z${part.id}`, title: t`Mit den Seiten davor verbinden` }))),
+      h('div', { class: 'seiten', role: 'group', 'aria-label': `${many ? t`Seiten von ${titleOf(part)}.` : t`Seiten.`} ${over ? t`Pfeiltasten wechseln die Seite, die Leertaste wählt aus.` : t`Pfeiltasten wechseln die Seite.`}` }, part.pages.map((page, n) => renderCard(page, index++, list.length, n === 0, width))))),
+    !over && button('plus', t`Datei anfügen`, pickFiles, { class: 'dazu', title: t`Datei anfügen (${keyOf('O')})` }), !over && deviceButton(t`Vom iPhone`, { class: 'dazu' }),
   ])
   root.classList.toggle('eine-datei', oneFile())
   root.scrollTop = scroll

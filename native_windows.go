@@ -11,8 +11,16 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-func setupNative(*App)  {}
-func setMenu(_, _ bool) {} // Windows zeigt keine Menüleiste
+func setupNative(*App)                    {}
+func setMenu(_, _ bool)                   {} // Windows zeigt keine Menüleiste
+func nameMenus(string, map[string]string) {}
+
+func preferredLanguage() string {
+	if names, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME); err == nil && len(names) > 0 {
+		return names[0]
+	}
+	return "en"
+}
 
 // Unter Windows druckt die Oberfläche selbst, und Apples Geräte gibt es nur am Mac.
 func printPDF(string, string) error { return errors.ErrUnsupported }
@@ -24,12 +32,12 @@ func isDefault() bool { return false }
 // registration meldet PaperSkip für den angemeldeten Benutzer als Programm für PDFs an: {Schlüssel, Name, Wert}. Es gibt keine Installation, die das täte.
 func registration(exe string) [][3]string {
 	return [][3]string{
-		{`Software\Classes\PaperSkip.pdf`, "", "PDF-Dokument"},
+		{`Software\Classes\PaperSkip.pdf`, "", tr("PDF-Dokument")},
 		{`Software\Classes\PaperSkip.pdf\DefaultIcon`, "", `"` + exe + `",0`},
 		{`Software\Classes\PaperSkip.pdf\shell\open\command`, "", `"` + exe + `" "%1"`},
 		{`Software\Classes\.pdf\OpenWithProgids`, "PaperSkip.pdf", ""},
 		{`Software\PaperSkip\Capabilities`, "ApplicationName", "PaperSkip"},
-		{`Software\PaperSkip\Capabilities`, "ApplicationDescription", "PDFs lesen, ausfüllen und unterschreiben"},
+		{`Software\PaperSkip\Capabilities`, "ApplicationDescription", tr("PDFs lesen, ausfüllen und unterschreiben")},
 		{`Software\PaperSkip\Capabilities\FileAssociations`, ".pdf", "PaperSkip.pdf"},
 		{`Software\RegisteredApplications`, "PaperSkip", `Software\PaperSkip\Capabilities`},
 	}

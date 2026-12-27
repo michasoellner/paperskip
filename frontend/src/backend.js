@@ -1,3 +1,5 @@
+import { t, told } from './sprache.js'
+
 // Brücke zur Go-Seite. Im reinen Browser (npm run dev) ersetzen Downloads und localStorage die Dateizugriffe.
 const go = () => globalThis.go?.main?.App
 
@@ -21,7 +23,7 @@ const file = ({ url, ...rest }) => ({
   ...rest,
   arrayBuffer: async () => {
     const answer = await fetch(url)
-    if (!answer.ok) throw new Error(`„${rest.name}“ ist nicht mehr da.`)
+    if (!answer.ok) throw told(t`„${rest.name}“ ist nicht mehr da.`)
     return answer.arrayBuffer()
   },
 })
@@ -54,7 +56,7 @@ export const printNative = async (name, bytes) => go().Print(name, await toBase6
 export const startDevice = (sketch) => go().FromDevice(sketch)
 export const onSignature = (fn) => { if (isMacApp) window.runtime.EventsOn('unterschrift', fn) }
 /** Fotos und Scans als [{scan, arrayBuffer}] */
-export const onPages = (fn) => { if (isMacApp) window.runtime.EventsOn('seiten', (list) => fn(list.map((page) => file({ name: page.scan ? 'Scan' : 'Foto', ...page })))) }
+export const onPages = (fn) => { if (isMacApp) window.runtime.EventsOn('seiten', (list) => fn(list.map((page) => file({ name: page.scan ? t`Scan` : t`Foto`, ...page })))) }
 /** „Mit PaperSkip unterschreiben“ aus dem Rechtsklick-Menü des Finders. */
 export function onSignRequest(fn) {
   if (!isMacApp) return
@@ -85,6 +87,8 @@ export function openLink(url) {
 /** Befehle aus dem Mac-Menü. */
 export const onCommand = (fn) => { if (isMacApp) window.runtime.EventsOn('befehl', fn) }
 export const setMenu = (open, document) => { if (isMacApp) go().SetMenu(open, document) }
+/** Sagt der Go-Seite die Sprache, für Menü, Dialoge und Meldungen. */
+export const speak = (language) => go()?.SetLanguage(language)
 export const setDirty = (dirty) => go()?.SetDirty(dirty)
 export const loadLibrary = async () => JSON.parse((go() ? await go().LoadLibrary() : localStorage.bibliothek) || 'null')
 export const saveLibrary = async (list) => {

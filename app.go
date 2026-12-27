@@ -68,10 +68,10 @@ func (a *App) fileMenu() *menu.MenuItem {
 			file.AddSeparator()
 			continue
 		}
-		item := file.AddText(c.label, c.key, func(*menu.CallbackData) { runtime.EventsEmit(a.ctx, "befehl", c.command) })
+		item := file.AddText(tr(c.label), c.key, func(*menu.CallbackData) { runtime.EventsEmit(a.ctx, "befehl", c.command) })
 		item.Disabled = true // bis sich die Oberfläche mit SetMenu meldet
 	}
-	return menu.SubMenu("Ablage", file)
+	return menu.SubMenu(tr("Ablage"), file)
 }
 
 // SetMenu schaltet im Menü „Ablage“ das Öffnen und die Befehle für ein geöffnetes Dokument frei.
@@ -84,14 +84,14 @@ func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 	if !a.dirty.Load() {
 		return false
 	}
-	quit, stay := "Ohne Sichern beenden", "Abbrechen"
+	quit, stay := tr("Ohne Sichern beenden"), tr("Abbrechen")
 	if goruntime.GOOS == "windows" { // zeigt immer Ja/Nein und kennt nur diese Namen
 		quit, stay = "Yes", "No"
 	}
 	answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
 		Type:          runtime.QuestionDialog,
-		Title:         "PaperSkip beenden?",
-		Message:       "Deine Änderungen sind noch nicht gesichert. Trotzdem beenden?",
+		Title:         tr("PaperSkip beenden?"),
+		Message:       tr("Deine Änderungen sind noch nicht gesichert. Trotzdem beenden?"),
 		Buttons:       []string{quit, stay},
 		DefaultButton: stay,
 		CancelButton:  stay,
@@ -107,12 +107,12 @@ var formats = map[string]string{
 // shortcut: Gesicherte Dateien kommen als Base64 über die Wails-Brücke, ab einigen hundert MB wird das träge.
 func (a *App) SaveFile(name, dir, ext, data string) (File, error) {
 	if formats[ext] == "" {
-		return File{}, errors.New("dieses Dateiformat schreibt PaperSkip nicht")
+		return File{}, errors.New(tr("Dieses Dateiformat schreibt PaperSkip nicht."))
 	}
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		DefaultDirectory: dir,
 		DefaultFilename:  cleanName(name) + ext,
-		Filters:          []runtime.FileFilter{{DisplayName: formats[ext] + " (*" + ext + ")", Pattern: "*" + ext}},
+		Filters:          []runtime.FileFilter{{DisplayName: tr(formats[ext]) + " (*" + ext + ")", Pattern: "*" + ext}},
 	})
 	if err != nil || path == "" {
 		return File{}, err
@@ -130,7 +130,7 @@ func (a *App) SaveFile(name, dir, ext, data string) (File, error) {
 
 // PickFolder fragt nach einem Ordner für mehrere Teile.
 func (a *App) PickFolder() (string, error) {
-	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Ordner für die Teile wählen"})
+	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: tr("Ordner für die Teile wählen")})
 }
 
 // WriteInto legt ein PDF in den Ordner und überschreibt dabei nie eine vorhandene Datei.
@@ -181,7 +181,7 @@ func cleanName(name string) string {
 	}, name)
 	name = strings.Trim(name, " .")
 	if name == "" {
-		return "Dokument"
+		return tr("Dokument")
 	}
 	return name
 }

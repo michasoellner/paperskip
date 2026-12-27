@@ -1,6 +1,6 @@
 import { cancelFit, stepBack, stepOn } from './anpassen.js'
-import { isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu } from './backend.js'
-import { $, h, toast } from './dom.js'
+import { isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu, speak } from './backend.js'
+import { $, h, live, toast } from './dom.js'
 import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFile, unlock } from './dateien.js'
 import { finishField, land, pageReady, places, pickAllFields, pickedItem, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
@@ -13,6 +13,8 @@ import { closeSearch, openSearch, searchAgain, selectPage } from './lesen.js'
 import { renderHead } from './kopf.js'
 import { closeTool, receiveSignature, renderTools } from './panels.js'
 import { cardPlaces, cardReady, landCards, renderRegister } from './register.js'
+import { askLanguage } from './sprachwahl.js'
+import { language, onLanguage, t } from './sprache.js'
 import { showRecent } from './zuletzt.js'
 import { changed, facts, isLocked, onChange, onReady, onRefused, pages, state } from './store.js'
 
@@ -126,7 +128,7 @@ onChange(() => {
   body.toggle('mit-leiste', floats && !state.reading)
   body.toggle('leerer-tisch', !any)
   $('.sprung').hidden = !any || state.reading
-  $('.sprung').textContent = state.flight ? 'Zu den Werkzeugen' : 'Zum Schreibzeug'
+  $('.sprung').textContent = state.flight ? t`Zu den Werkzeugen` : t`Zum Schreibzeug`
   body.toggle('uebersicht', any && !state.open)
   body.toggle('traegt', !!state.hand?.data)
   body.toggle('zeichnet', !!state.hand?.field)
@@ -148,12 +150,17 @@ onChange(() => {
   view = next
 })
 onReady((id) => { cardReady(id); pageReady(id) })
-onRefused(() => toast('Dieses PDF ist gegen Änderungen geschützt.', { label: 'Bearbeiten …', run: unlock }))
+onRefused(() => toast(t`Dieses PDF ist gegen Änderungen geschützt.`, { label: t`Bearbeiten …`, run: unlock }))
 if (isMacApp) document.body.classList.add('mac')
 fitWindow()
 onSignature(receiveSignature)
 onPages(receivePages)
-if (!localStorage.eingefuehrt) openIntro()
-onSignRequest(signFile)
-onOpened(openFromSystem)
+live(() => { for (const [id, label] of [['#register', t`Seiten`], ['#mappe', t`Dokument`]]) $(id).setAttribute('aria-label', label) })
+live(() => speak(language()))
+onLanguage(changed)
 changed()
+askLanguage().then(() => { // was per Doppelklick kommt, wartet so lange
+  if (!localStorage.eingefuehrt) openIntro()
+  onSignRequest(signFile)
+  onOpened(openFromSystem)
+})

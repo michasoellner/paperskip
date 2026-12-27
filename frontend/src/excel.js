@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { formatCell, formatCode, general } from './cellformat.js'
 import { areaOf, cellAt, chunks, columnPixels } from './grid.js'
+import { t, told } from './sprache.js'
 import { fontStack, typeset, unreadable } from './word.js'
 
 // Zeigt eine Excel-Mappe als Druckseiten an, damit man sieht, wo unterschrieben wird. Die Mappe selbst bleibt unberührt.
@@ -20,14 +21,14 @@ const flag = (el, name) => ['1', 'true'].includes(attr(el, name))
 /** @returns {{pdf: Uint8Array, fields: Object[][], spots: Object[]}} spots: je Seite Blatt, Maßstab und Zellraster für office.js */
 export async function xlsxToPdf(bytes) {
   let zip
-  try { zip = await JSZip.loadAsync(bytes) } catch { throw new Error(unreadable(bytes, 'Excel')) }
+  try { zip = await JSZip.loadAsync(bytes) } catch { throw told(unreadable(bytes, 'Excel')) }
   const xml = async (name) => { const text = await zip.file(name)?.async('string'); return text ? new DOMParser().parseFromString(text, 'text/xml').documentElement : null }
   const rels = async (part) => new Map(all(await xml(part.replace(/([^/]+)$/, '_rels/$1.rels')), 'Relationship').map((r) => {
     const target = attr(r, 'Target')
     return [attr(r, 'Id'), attr(r, 'TargetMode') === 'External' ? '' : decodeURIComponent(new URL(target, `http://x/${part}`).pathname.slice(1))]
   }))
   const book = await xml('xl/workbook.xml')
-  if (!book) throw new Error('Diese Datei ist keine Excel-Mappe im Format .xlsx.')
+  if (!book) throw told(t`Diese Datei ist keine Excel-Mappe im Format .xlsx.`)
 
   const bookRels = await rels('xl/workbook.xml')
   const theme = await xml([...bookRels.values()].find((t) => /theme\d*\.xml$/.test(t)) ?? 'xl/theme/theme1.xml')
@@ -54,7 +55,7 @@ export async function xlsxToPdf(bytes) {
       for (const { path, area } of sheets) read.push(await readSheet(await xml(path), { path, area, looks, strings, from1904, digit, rels: await rels(path), xml, relsOf: rels, picture }))
       const filled = read.filter((s) => s.used)
       for (const sheet of filled.length ? filled : read.slice(0, 1)) for (const page of layOut(sheet)) {
-        if (spots.push(page.spot) > MAX_PAGES) throw new Error(`Diese Excel-Mappe hat über ${MAX_PAGES} Druckseiten. Bitte in Excel einen Druckbereich festlegen.`)
+        if (spots.push(page.spot) > MAX_PAGES) throw told(t`Diese Excel-Mappe hat über ${MAX_PAGES} Druckseiten. Bitte in Excel einen Druckbereich festlegen.`)
         host.append(page.section)
       }
       await Promise.all([...host.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
@@ -172,7 +173,7 @@ function readValue(c, look, { strings, from1904, looks }) {
   if (kind === 'inlineStr') return { runs: readText(one(c, 'is'), looks), side: 'left' }
   if (raw === undefined || raw === '') return {}
   if (kind === 's') return { runs: strings[raw]?.some((r) => r.text) ? strings[raw] : undefined, side: 'left' }
-  if (kind === 'b') return { runs: [{ text: raw === '1' ? 'WAHR' : 'FALSCH' }], side: 'center' }
+  if (kind === 'b') return { runs: [{ text: raw === '1' ? t`WAHR` : t`FALSCH` }], side: 'center' }
   if (kind === 'e') return { runs: [{ text: raw }], side: 'center' }
   if (kind === 'n' && Number.isFinite(+raw)) {
     const { text, color } = formatCell(+raw, look.code, from1904)
@@ -194,7 +195,7 @@ async function readDrawing(part, { xml, relsOf, picture, colWidth, rowHeight }) 
     const pic = one(anchor, 'pic')
     if (pic && flag(one(pic, 'nvPicPr', 'cNvPr'), 'hidden')) continue
     const url = pic && await picture(rels.get(attr(one(pic, 'blipFill', 'blip'), 'embed')))
-    const text = one(anchor, 'graphicFrame') ? 'Diagramm (hier nicht dargestellt)' : all(one(anchor, 'sp', 'txBody'), 'p').map((p) => p.textContent).join('\n')
+    const text = one(anchor, 'graphicFrame') ? t`Diagramm (hier nicht dargestellt)` : all(one(anchor, 'sp', 'txBody'), 'p').map((p) => p.textContent).join('\n')
     if ((url || text) && w > 0 && h > 0) found.push({ col, row, x, y, w, h, url, text, framed: !!one(anchor, 'graphicFrame') })
   }
   return found

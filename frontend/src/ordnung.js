@@ -1,10 +1,12 @@
 // Ordnung in Formularen: Lage, Schrift und Reihenfolge der Felder. Hier wird nur gerechnet, in Punkten der angezeigten Seite.
 
 /** Schriften für Felder. Alle drei gehören zum PDF-Standard und stecken deshalb nicht in der Datei. */
+import { later } from './sprache.js'
+
 export const fonts = {
-  klar: { label: 'Klar', css: 'Arial, Helvetica, sans-serif', pdf: 'Helvetica' },
-  klassisch: { label: 'Klassisch', css: '"Times New Roman", Times, serif', pdf: 'Times-Roman' },
-  maschine: { label: 'Maschine', css: '"Courier New", Courier, monospace', pdf: 'Courier' },
+  klar: { label: later`Klar`, css: 'Arial, Helvetica, sans-serif', pdf: 'Helvetica' },
+  klassisch: { label: later`Klassisch`, css: '"Times New Roman", Times, serif', pdf: 'Times-Roman' },
+  maschine: { label: later`Maschine`, css: '"Courier New", Courier, monospace', pdf: 'Courier' },
 }
 const usual = { size: 11, font: 'klar' }, least = 8
 /** So groß steht die Schrift in Feldern, die keine feste Größe haben, weil sie sich dem Feld anpassen soll. */

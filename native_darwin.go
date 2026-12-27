@@ -3,13 +3,13 @@ package main
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
 #cgo LDFLAGS: -framework Cocoa -framework ImageIO -framework Quartz -framework UniformTypeIdentifiers
-#include <stdlib.h>
 #include "native_darwin.h"
 */
 import "C"
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
@@ -28,18 +28,36 @@ func setupNative(a *App) {
 
 func setMenu(open, document bool) { C.setMenu(C.bool(open), C.bool(document)) }
 
-func wakeDevices()                 { C.wakeDevices() }
-func offerDevices(sketch bool) int { return int(C.offerDevices(C.bool(sketch))) }
+func preferredLanguage() string {
+	name := C.preferredLanguage()
+	defer C.free(unsafe.Pointer(name))
+	return C.GoString(name)
+}
+
+func nameMenus(language string, words map[string]string) {
+	content, _ := json.Marshal(words)
+	name, list := C.CString(language), C.CString(string(content))
+	defer C.free(unsafe.Pointer(name))
+	defer C.free(unsafe.Pointer(list))
+	C.nameMenus(name, list)
+}
+
+func wakeDevices() { C.wakeDevices() }
+func offerDevices(sketch bool) int {
+	title := C.CString(tr("Unterschrift hinzufügen"))
+	defer C.free(unsafe.Pointer(title))
+	return int(C.offerDevices(C.bool(sketch), title))
+}
 
 func isDefault() bool { return bool(C.isDefault()) }
 
 func makeDefault() error {
 	// Vom Abbild oder frisch aus „Downloads“ gestartet liegt die App an einem Ort, den es später nicht mehr gibt.
 	if exe, _ := os.Executable(); strings.HasPrefix(exe, "/Volumes/") || strings.Contains(exe, "/AppTranslocation/") {
-		return errors.New("Zieh PaperSkip zuerst in den Ordner „Programme“ und starte es von dort.")
+		return errors.New(tr("Zieh PaperSkip zuerst in den Ordner „Programme“ und starte es von dort."))
 	}
 	if !C.makeDefault() {
-		return errors.New("macOS hat die Änderung nicht übernommen.")
+		return errors.New(tr("macOS hat die Änderung nicht übernommen."))
 	}
 	return nil
 }
@@ -75,7 +93,7 @@ func printPDF(name, data string) error {
 	bytes := C.CBytes(content)
 	defer C.free(bytes)
 	if !C.printPDF(bytes, C.int(len(content)), title) {
-		return errors.New("macOS konnte das PDF nicht lesen")
+		return errors.New(tr("macOS konnte das PDF nicht lesen."))
 	}
 	return nil
 }

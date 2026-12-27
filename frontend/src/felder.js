@@ -1,6 +1,7 @@
 import { button, h, toast } from './dom.js'
 import { align, byColumn, byRow, commonStyle, edges, fitSize, fonts, hasText, heightFor, inPoints, inShares, insertInOrder, isTick, limitWidth, tidy } from './ordnung.js'
 import { printed } from './render.js'
+import { language, t } from './sprache.js'
 import { changed, commit, facts, pages, state, undo } from './store.js'
 import { updatePage } from './table.js'
 
@@ -10,7 +11,7 @@ const isField = (item) => item.type === 'field'
 const hit = (ids) => (item) => isField(item) && (!ids || ids.has(item.id))
 export const fieldsOf = (page) => page.items.filter(isField)
 export const chosen = (ids) => pages().flatMap((p) => p.items.filter(hit(ids)))
-const back = { label: 'Rückgängig', run: undo }
+const back = () => ({ label: t`Rückgängig`, run: undo })
 
 /** Übernimmt Änderungen {id: {...}} als einen Schritt. Liefert false, wenn sich nichts ändert. */
 export function patchAll(changes) {
@@ -38,7 +39,7 @@ async function withPaper(ids, job) {
   const todo = pages().filter((p) => p.items.some(hit(ids)) && !facts.get(p.id).paper), slow = todo.length > 3
   try {
     for (const [i, page] of todo.entries()) {
-      if (slow) { state.busy = `Sieht nach … ${i + 1}/${todo.length}`; changed() }
+      if (slow) { state.busy = t`Sieht nach … ${i + 1}/${todo.length}`; changed() }
       await printed(facts.get(page.id))
     }
   } catch (error) {
@@ -57,7 +58,7 @@ export const tidyUp = () => withPaper(null, () => {
   for (const page of pages()) frames.set(page.id, tidy(fieldsOf(page).map((i) => inPoints(i, facts.get(page.id))), { ...paperOf(page), size: usual }))
   const size = fitSize(usual, pages().flatMap((p) => fieldsOf(p).map((i, n) => ({ ...i, ...frames.get(p.id)[n] }))))
   const done = edit(null, (list, f, page) => list.map((i, n) => ({ ...frames.get(page.id)[n], ...(hasText(i) && { size, font }) })))
-  toast(done ? `${all.length} Felder aufgeräumt.` : 'Hier ist schon alles aufgeräumt.', done && back)
+  toast(done ? t`${all.length} Felder aufgeräumt.` : t`Hier ist schon alles aufgeräumt.`, done && back())
 })
 
 export const alignFields = (ids, main) => edit(ids, (list) => align(list, Math.max(0, list.findIndex((i) => i.id === main))))
@@ -97,16 +98,16 @@ export function fontRows(ids) {
   const texts = chosen(ids).filter(hasText)
   if (!texts.length) return []
   const faces = new Set(texts.map((i) => i.font)), sizes = new Set(texts.map((i) => i.size || 0)), [one] = sizes
-  const now = sizes.size > 1 ? 'gemischt' : one ? `${String(one).replace('.', ',')} Punkt` : 'automatisch'
+  const now = sizes.size > 1 ? t`gemischt` : one ? t`${one.toLocaleString(language())} Punkt` : t`automatisch`
   const step = (by, label, look) => {
-    const knob = button(null, label, () => stepSize(ids, by), { only: true, class: 'buchstabe', 'data-k': label, 'aria-label': `${label}, jetzt ${now}` })
+    const knob = button(null, label, () => stepSize(ids, by), { only: true, class: 'buchstabe', 'data-k': label, 'aria-label': t`${label}, jetzt ${now}` })
     knob.append(h('span', { class: look, 'aria-hidden': 'true' }, 'A'))
     return knob
   }
   return [
-    h('div', { class: 'zeile', role: 'group', 'aria-label': 'Schrift' }, h('span', { class: 'klein' }, 'Schrift'), h('div', { class: 'wahl' }, Object.entries(fonts).map(([key, { label, css }]) =>
-      button(null, label, () => setFont(ids, key), { class: 'ruhig', style: `font-family:${css}`, 'data-k': `schrift-${key}`, 'aria-pressed': String(faces.size === 1 && faces.has(key)) })))),
-    h('div', { class: 'kopfzeile' }, h('span', {}, 'Schriftgröße'), h('span', { class: 'kopfzeile' }, step(-1, 'Schrift kleiner', 'a-klein'), h('span', { class: 'jetzt klein' }, now), step(1, 'Schrift größer', 'a-gross'))),
+    h('div', { class: 'zeile', role: 'group', 'aria-label': t`Schrift` }, h('span', { class: 'klein' }, t`Schrift`), h('div', { class: 'wahl' }, Object.entries(fonts).map(([key, { label, css }]) =>
+      button(null, t(label), () => setFont(ids, key), { class: 'ruhig', style: `font-family:${css}`, 'data-k': `schrift-${key}`, 'aria-pressed': String(faces.size === 1 && faces.has(key)) })))),
+    h('div', { class: 'kopfzeile' }, h('span', {}, t`Schriftgröße`), h('span', { class: 'kopfzeile' }, step(-1, t`Schrift kleiner`, 'a-klein'), h('span', { class: 'jetzt klein' }, now), step(1, t`Schrift größer`, 'a-gross'))),
   ]
 }
 
@@ -123,7 +124,7 @@ export function flagRow(ids, label, key) {
 export function removeFields(ids) {
   const n = chosen(ids).length
   commit({ parts: state.parts.map((part) => ({ ...part, pages: part.pages.map((p) => (p.items.some(hit(ids)) ? { ...p, items: p.items.filter((i) => !hit(ids)(i)) } : p)) })) })
-  toast(`${n} Felder entfernt.`, back)
+  toast(t`${n} Felder entfernt.`, back())
 }
 
 // ---------- Reihenfolge ----------
@@ -151,18 +152,18 @@ export function numberNext(page, item) {
   const list = fieldsOf(page), n = nextNumber(page), was = list.findIndex((i) => i.id === item.id), to = was < n - 1 ? n - 1 : n, rest = list.filter((_, i) => i !== was)
   rest.splice(to - 1, 0, list[was])
   reorder(page, rest, to + 1)
-  if (to === list.length && was >= n - 1) toast(`Fertig: Alle ${list.length} Felder haben ihre Nummer.`)
+  if (to === list.length && was >= n - 1) toast(t`Fertig: Alle ${list.length} Felder haben ihre Nummer.`)
 }
 const sorts = { rows: byRow, columns: byColumn }
 const sorted = (page, how) => { const f = facts.get(page.id), list = fieldsOf(page); return sorts[how](list.map((i) => inPoints(i, f))).map(({ id }) => list.find((i) => i.id === id)) }
 export function sortFields(page, how) {
   reorder(page, sorted(page, how))
   const others = pages().filter((p) => p.id !== page.id && fieldsOf(p).length > 1)
-  if (others.length) toast('Diese Seite ist sortiert.', { label: 'Alle Seiten sortieren', run: () => sortAll(how) })
+  if (others.length) toast(t`Diese Seite ist sortiert.`, { label: t`Alle Seiten sortieren`, run: () => sortAll(how) })
 }
 function sortAll(how) {
   commit({ parts: state.parts.map((part) => ({ ...part, pages: part.pages.map((p) => (fieldsOf(p).length > 1 ? { ...p, items: inOrder(p.items, sorted(p, how)) } : p)) })) })
-  toast('Alle Seiten sind sortiert.', back)
+  toast(t`Alle Seiten sind sortiert.`, back())
 }
 /** Elemente der Seite samt neuer Felder, jedes an seiner Stelle in der Reihenfolge. */
 export function withFields(page, fresh) {
@@ -174,7 +175,7 @@ export function withFields(page, fresh) {
 /** Feld für die Nummer, in den Eigenschaften eines Felds. */
 export function numberRow(item) {
   const pageOf = () => pages().find((p) => p.items.some((i) => i.id === item.id)), list = fieldsOf(pageOf()), id = `f-${item.id}-nummer`
-  return list.length > 1 && h('div', { class: 'zeile' }, h('label', { htmlFor: id }, `Nummer in der Reihenfolge (1 bis ${list.length})`),
+  return list.length > 1 && h('div', { class: 'zeile' }, h('label', { htmlFor: id }, t`Nummer in der Reihenfolge (1 bis ${list.length})`),
     h('input', { id, type: 'number', min: 1, max: list.length, value: list.findIndex((i) => i.id === item.id) + 1, onchange: ({ target }) => { const n = Math.round(target.valueAsNumber); if (n >= 1) moveTo(pageOf(), item, Math.min(n, list.length)); else changed() } }))
 }
 

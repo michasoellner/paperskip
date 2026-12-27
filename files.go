@@ -25,8 +25,8 @@ type File struct {
 // OpenFiles fragt nach Dateien. Eine leere Liste heißt: abgebrochen.
 func (a *App) OpenFiles() ([]File, error) {
 	paths, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
-		Title:   "Dateien öffnen",
-		Filters: []runtime.FileFilter{{DisplayName: "PDF, Word, Excel und Fotos", Pattern: "*.pdf;*.docx;*.docm;*.doc;*.xlsx;*.xlsm;*.xls;*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.avif;*.heic;*.heif;*.jxl;*.gif;*.bmp"}},
+		Title:   tr("Dateien öffnen"),
+		Filters: []runtime.FileFilter{{DisplayName: tr("PDF, Word, Excel und Fotos"), Pattern: "*.pdf;*.docx;*.docm;*.doc;*.xlsx;*.xlsm;*.xls;*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.avif;*.heic;*.heif;*.jxl;*.gif;*.bmp"}},
 	})
 	return a.grant(paths), err
 }
@@ -125,7 +125,7 @@ func stampOf(path string) string {
 // Leerer Stand als Antwort: Die Datei wurde inzwischen woanders geändert, nichts ist geschrieben. Leerer Stand als Eingabe überschreibt trotzdem.
 func (a *App) Overwrite(path, stamp, data string) (string, error) {
 	if !a.isGranted(path) {
-		return "", errors.New("diese Datei wurde nicht mit PaperSkip geöffnet")
+		return "", errors.New(tr("Diese Datei wurde nicht mit PaperSkip geöffnet."))
 	}
 	content, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
@@ -143,13 +143,13 @@ func (a *App) Overwrite(path, stamp, data string) (string, error) {
 	if err != nil {
 		os.Remove(spare)
 		if errors.Is(err, os.ErrPermission) {
-			return "", errors.New("Die Datei ist schreibgeschützt. Mit „Neue Datei“ geht es trotzdem.")
+			return "", errors.New(tr("Die Datei ist schreibgeschützt. Mit „Neue Datei“ geht es trotzdem."))
 		}
-		return "", fmt.Errorf("Ist die Datei noch in einem anderen Programm offen? (%w)", err)
+		return "", fmt.Errorf("%s (%w)", tr("Ist die Datei noch in einem anderen Programm offen?"), err)
 	}
 	_, err = f.Write(content)
 	if err = errors.Join(err, f.Truncate(int64(len(content))), f.Sync(), f.Close()); err != nil {
-		return "", fmt.Errorf("Die neue Fassung liegt vollständig unter %s (%w)", spare, err)
+		return "", fmt.Errorf("%s (%w)", tr("Die neue Fassung liegt vollständig unter {0}", spare), err)
 	}
 	os.Remove(spare)
 	return stampOf(path), nil

@@ -11,19 +11,21 @@ import { setDirty } from './backend.js'
 import { commonStyle, hasText, isTick, snap } from './ordnung.js'
 import { detect, drawLarge, printed } from './render.js'
 import { blankPages, remove, removeBlank } from './seiten.js'
+import { later, onLanguage, t } from './sprache.js'
 import { boxOf, lookOf, newText, restyle } from './text.js'
 import { changed, commit, facts, isLocked, pageById, pages, state, undo } from './store.js'
 import { uid, updatePage } from './table.js'
 
 // Größe neuer Felder in Punkten, wenn man nur klickt statt zu ziehen
 export const fieldKinds = {
-  text: { label: 'Textfeld', icon: 'text', size: [180, 18] },
-  check: { label: 'Häkchen', icon: 'checkbox', size: [12, 12] },
-  choice: { label: 'Auswahl', icon: 'select', size: [150, 18] },
-  sign: { label: 'Unterschriftsfeld', icon: 'signature', size: [180, 36] },
+  text: { label: later`Textfeld`, icon: 'text', size: [180, 18] },
+  check: { label: later`Häkchen`, icon: 'checkbox', size: [12, 12] },
+  choice: { label: later`Auswahl`, icon: 'select', size: [150, 18] },
+  sign: { label: later`Unterschriftsfeld`, icon: 'signature', size: [180, 36] },
 }
-const names = { text: 'Textfeld', check: 'Häkchen', choice: 'Auswahl', sign: 'Unterschrift' }
-const nameOf = (item) => (item.type === 'field' ? names[item.field] ?? 'Feld' : item.type === 'text' ? 'Text' : { sign: 'Unterschrift', stamp: 'Stempel' }[item.kind] ?? 'Bild')
+const names = { text: later`Textfeld`, check: later`Häkchen`, choice: later`Auswahl`, sign: later`Unterschrift` }
+const placedNames = { sign: later`Unterschrift`, stamp: later`Stempel` }
+const nameOf = (item) => (item.type === 'field' ? t(names[item.field] ?? later`Feld`) : item.type === 'text' ? t`Text` : t(placedNames[item.kind] ?? later`Bild`))
 
 const sheets = new Map() // Seite -> {el, read, layer, strip, scale, near, asked}
 const root = $('#mappe')
@@ -233,6 +235,7 @@ export function renderEditor() {
   if (focusItem && picked) sheets.get(pageWith(picked).id).layer.querySelector(`[data-k="${picked}"]`)?.focus({ preventScroll: true })
   focusItem = false
 }
+onLanguage(() => { for (const s of sheets.values()) s.key = null }) // die Beschriftungen auf den Seiten neu zeichnen
 /** Die Vorschau einer Seite ist da. */
 export const pageReady = (id) => { if (state.open && pageById(id)) renderEditor() }
 new ResizeObserver(() => { if (state.open) renderEditor() }).observe(root)
@@ -241,17 +244,17 @@ new ResizeObserver(() => { if (state.open) renderEditor() }).observe(root)
 
 const total = h('span')
 const pageField = h('input', {
-  type: 'text', inputMode: 'numeric', autocomplete: 'off', 'aria-label': 'Gehe zu Seite', title: 'Gehe zu Seite', onfocus: () => pageField.select(),
+  type: 'text', inputMode: 'numeric', autocomplete: 'off', 'aria-label': () => t`Gehe zu Seite`, title: () => t`Gehe zu Seite`, onfocus: () => pageField.select(),
   onkeydown: (e) => { if (e.key === 'Enter') root.focus({ preventScroll: true }) }, // übernimmt die Eingabe
   onchange: () => { const n = parseInt(pageField.value, 10), list = pages(); if (n) goTo(list[Math.max(1, Math.min(list.length, n)) - 1].id) },
   onblur: () => setTimeout(renderPager),
 })
-const pageOf = h('label', { class: 'seite-von' }, h('span', {}, 'Seite'), pageField, total)
-const wideKnob = button('wide', 'Breite anpassen', () => { wide = !wide; zoom = 1; renderEditor() }, { only: true })
+const pageOf = h('label', { class: 'seite-von' }, h('span', {}, () => t`Seite`), pageField, total)
+const wideKnob = button('wide', () => t`Breite anpassen`, () => { wide = !wide; zoom = 1; renderEditor() }, { only: true })
 $('#zoom').append(
-  button('search', 'Suchen', openSearch, { only: true, title: `Suchen (${keyOf('F')})` }), pageOf,
-  button('zoomOut', 'Seite kleiner', () => { zoom = Math.max(0.4, zoom / 1.2); renderEditor() }, { only: true }),
-  button('zoomIn', 'Seite größer', () => { zoom = Math.min(5, zoom * 1.2); renderEditor() }, { only: true }), wideKnob)
+  button('search', () => t`Suchen`, openSearch, { only: true, title: () => t`Suchen (${keyOf('F')})` }), pageOf,
+  button('zoomOut', () => t`Seite kleiner`, () => { zoom = Math.max(0.4, zoom / 1.2); renderEditor() }, { only: true }),
+  button('zoomIn', () => t`Seite größer`, () => { zoom = Math.min(5, zoom * 1.2); renderEditor() }, { only: true }), wideKnob)
 
 // ---------- „Karussell“ und Leseansicht: von Seite zu Seite blättern ----------
 
@@ -259,14 +262,14 @@ function leaf(step) {
   const list = pages(), next = list[list.findIndex((p) => p.id === state.open) + step]
   if (next) goTo(next.id)
 }
-const pager = [button('left', 'Vorige Seite', () => leaf(-1), { only: true, class: 'blaettern' }), button('right', 'Nächste Seite', () => leaf(1), { only: true, class: 'blaettern weiter' })]
+const pager = [button('left', () => t`Vorige Seite`, () => leaf(-1), { only: true, class: 'blaettern' }), button('right', () => t`Nächste Seite`, () => leaf(1), { only: true, class: 'blaettern weiter' })]
 $('#zoom').before(...pager)
 function renderPager() {
   const list = pages(), at = list.findIndex((p) => p.id === state.open)
   // Der Knopf bleibt anfahrbar, sonst verlöre er auf der letzten Seite den Tastaturfokus.
   pager.forEach((knob, i) => { knob.hidden = !leafing() || !state.open || list.length < 2; knob.setAttribute('aria-disabled', String(i ? at === list.length - 1 : !at)) })
   pageOf.hidden = list.length < 2
-  total.textContent = `von ${list.length}`
+  total.textContent = t`von ${list.length}`
   pageField.style.width = `calc(${String(list.length).length}ch + 1.25rem)`
   if (document.activeElement !== pageField) pageField.value = at + 1
   wideKnob.setAttribute('aria-pressed', String(wide))
@@ -316,14 +319,14 @@ function renderSheet(page, index, count) {
   if (s.key && key.every((v, i) => v === s.key[i])) return
   s.key = key
   s.el.setAttribute('role', 'group')
-  s.el.setAttribute('aria-label', `Seite ${index + 1}`)
+  s.el.setAttribute('aria-label', t`Seite ${index + 1}`)
   s.strip.hidden = !folded
   if (folded) {
     const blank = blankPages().length
-    swap(s.strip, h('span', {}, `Seite ${index + 1} ist leer.`),
-      button('trash', 'Entfernen', () => remove(new Set([page.id]))),
-      blank > 1 && blank < count && button(null, `Alle ${blank} leeren entfernen`, removeBlank),
-      button(null, 'Beschreiben', () => { f.kept = true; changed() }))
+    swap(s.strip, h('span', {}, t`Seite ${index + 1} ist leer.`),
+      button('trash', t`Entfernen`, () => remove(new Set([page.id]))),
+      blank > 1 && blank < count && button(null, t`Alle ${blank} leeren entfernen`, removeBlank),
+      button(null, t`Beschreiben`, () => { f.kept = true; changed() }))
   }
   s.read.hidden = s.layer.hidden = folded || fitting
   s.layer.inert = locked || state.reading
@@ -371,8 +374,8 @@ function interactive(item, scale, f) {
   el.dataset.k = item.id
   el.setAttribute('role', 'button')
   if (state.order) return isField ? numbered(el, item) : Object.assign(el, { inert: true })
-  const label = item.type === 'text' ? `Text ${item.text}, Eingabetaste ändert` : isField ? `${nameOf(item)} ${item.name}, Eingabetaste öffnet die Eigenschaften, Leertaste markiert mehrere` : nameOf(item)
-  el.setAttribute('aria-label', `${label}. Pfeiltasten verschieben, Plus und Minus ändern die Größe, Entf entfernt`)
+  const label = item.type === 'text' ? t`Text ${item.text}, Eingabetaste ändert.` : isField ? t`${nameOf(item)} ${item.name}, Eingabetaste öffnet die Eigenschaften, Leertaste markiert mehrere.` : `${nameOf(item)}.`
+  el.setAttribute('aria-label', `${label} ${t`Pfeiltasten verschieben, Plus und Minus ändern die Größe, Entf entfernt`}`)
   if (isField) { el.title = item.name; el.setAttribute('aria-pressed', String(group.size ? group.has(item.id) : item.id === picked)) }
   if (group.size ? group.has(item.id) : item.id === picked) {
     el.classList.add('gewaehlt')
@@ -394,7 +397,7 @@ function interactive(item, scale, f) {
 /** Beim Ordnen zeigt jedes Feld seine Nummer, und ein Klick gibt ihm die nächste. */
 function numbered(el, item) {
   const page = pageWith(item.id), at = fieldsOf(page).findIndex((i) => i.id === item.id) + 1, next = nextNumber(page), give = () => numberNext(pageWith(item.id), current(item.id))
-  el.setAttribute('aria-label', `${nameOf(item)} ${item.name}, Nummer ${at}. Eingabetaste gibt ihm Nummer ${next}`)
+  el.setAttribute('aria-label', t`${nameOf(item)} ${item.name}, Nummer ${at}. Eingabetaste gibt ihm Nummer ${next}`)
   el.append(h('span', { class: `nummer${next > 1 && at >= next ? ' offen' : ''}` }, at))
   el.addEventListener('click', give)
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); give() } })
@@ -406,12 +409,12 @@ function handles(item, s, f) {
   const redo = (fn) => () => { focusItem = false; fn(current(item.id)) }
   const bar = h('div', { class: 'griffe', role: 'toolbar', 'aria-label': nameOf(item), onpointerdown: (e) => e.stopPropagation() },
     item.type === 'text' ? letters(item, (look) => redo((i) => setLook(i, look(i)))()) : [
-      button('minus', 'Kleiner', redo((i) => grow(i, 1 / 1.12)), { only: true }),
-      button('plus', 'Größer', redo((i) => grow(i, 1.12)), { only: true })],
-    item.type === 'text' && button('pencil', 'Text ändern', redo(write), { only: true }),
-    item.type === 'image' && button('rotate', 'Drehen', () => turn(item.id), { only: true }),
-    item.type === 'image' && pages().length > 1 && button('copy', 'Auf alle Seiten', redo(onAllPages), { only: true }),
-    button('trash', `${nameOf(item)} entfernen`, () => removeItem(item.id), { only: true, class: 'gefahr' }))
+      button('minus', t`Kleiner`, redo((i) => grow(i, 1 / 1.12)), { only: true }),
+      button('plus', t`Größer`, redo((i) => grow(i, 1.12)), { only: true })],
+    item.type === 'text' && button('pencil', t`Text ändern`, redo(write), { only: true }),
+    item.type === 'image' && button('rotate', t`Drehen`, () => turn(item.id), { only: true }),
+    item.type === 'image' && pages().length > 1 && button('copy', t`Auf alle Seiten`, redo(onAllPages), { only: true }),
+    button('trash', item.type === 'text' ? t`Text entfernen` : { sign: t`Unterschrift entfernen`, stamp: t`Stempel entfernen` }[item.kind] ?? t`Bild entfernen`, () => removeItem(item.id), { only: true, class: 'gefahr' }))
   dock(bar, item, s, f)
   return bar
 }
@@ -426,14 +429,14 @@ function dock(bar, { x, y, w, h: height }, s, f) {
 
 // ---------- Größe und Auszeichnung von Text ----------
 
-const marks = { bold: ['F', 'Fett', 'B'], italic: ['K', 'Kursiv', 'I'], underline: ['U', 'Unterstrichen', 'U'] }
+const marks = { bold: [later`F|fett`, later`Fett`, 'B'], italic: [later`K|kursiv`, later`Kursiv`, 'I'], underline: [later`U|unterstrichen`, later`Unterstrichen`, 'U'] }
 const sized = ({ size }, by) => ({ size: Math.max(4, Math.min(96, size * by)) })
 
 /** Die Knöpfe für Text, beim Schreiben und am ausgewählten Text dieselben. `set` bekommt eine Funktion, die zum Text die Änderung liefert. */
 const letters = (item, set) => [
-  ...[['a-klein', 'Schrift kleiner', 1 / 1.12], ['a-gross', 'Schrift größer', 1.12]].map(([look, label, by]) => letter('A', look, label, () => set((i) => sized(i, by)))),
-  ...Object.entries(marks).map(([key, [sign, label, short]]) => letter(sign, lookOf({ [key]: true }), label, () => set((i) => ({ [key]: !i[key] })),
-    { 'data-look': key, 'aria-pressed': String(!!item[key]), title: `${label} (${keyOf(short)})` })),
+  ...[['a-klein', t`Schrift kleiner`, 1 / 1.12], ['a-gross', t`Schrift größer`, 1.12]].map(([look, label, by]) => letter('A', look, label, () => set((i) => sized(i, by)))),
+  ...Object.entries(marks).map(([key, [sign, label, short]]) => letter(t(sign), lookOf({ [key]: true }), t(label), () => set((i) => ({ [key]: !i[key] })),
+    { 'data-look': key, 'aria-pressed': String(!!item[key]), title: `${t(label)} (${keyOf(short)})` })),
 ]
 const letter = (sign, look, label, onclick, props) => {
   const knob = button(null, label, onclick, { only: true, class: 'buchstabe', ...props })
@@ -620,9 +623,9 @@ function startOnSheet(e, id) {
     frame.remove()
     if (rect && (rect.w * f.width < 6 || rect.h * f.height < 6)) rect = null
     const page = pageById(id), r = sizeNew(field, rect, x0, y0, page, f, box), item = {
-      id: uid(), type: 'field', field, name: freeName(r.name || names[field]), frame: field !== 'sign', required: false,
+      id: uid(), type: 'field', field, name: freeName(r.name || t(names[field])), frame: field !== 'sign', required: false,
       multiline: field === 'text' && r.h * f.height > 32, value: field === 'check' ? false : '',
-      ...(field === 'choice' ? { options: ['Option 1', 'Option 2'] } : {}), x: r.x, y: r.y, w: r.w, h: r.h,
+      ...(field === 'choice' ? { options: [t`Option 1`, t`Option 2`] } : {}), x: r.x, y: r.y, w: r.w, h: r.h,
     }
     lastSize.set(field, item.id)
     addField(page, item)
@@ -700,7 +703,7 @@ export function writeAt(x = 0.5, y = 0.5) {
 function write(item) {
   const page = pageWith(item.id)?.id ?? state.open
   const area = h('textarea', {
-    class: 'schreibfeld', value: item.text, placeholder: 'Text', 'aria-label': 'Text auf der Seite', spellcheck: false, wrap: 'off', rows: 1,
+    class: 'schreibfeld', value: item.text, placeholder: t`Text`, 'aria-label': t`Text auf der Seite`, spellcheck: false, wrap: 'off', rows: 1,
     oninput: () => { setDirty(true); fitArea() },
     onkeydown: (e) => {
       const look = !e.isComposing && lookFrom(e, writing.item)
@@ -711,7 +714,7 @@ function write(item) {
       finishText()
     },
   })
-  const bar = h('div', { class: 'griffe', role: 'toolbar', 'aria-label': 'Schrift', onmousedown: (e) => e.preventDefault() }, // der Cursor bleibt im Text
+  const bar = h('div', { class: 'griffe', role: 'toolbar', 'aria-label': t`Schrift`, onmousedown: (e) => e.preventDefault() }, // der Cursor bleibt im Text
     letters(item, (look) => restyleWriting(look(writing.item))))
   const el = h('div', {
     class: 'schreiben', onfocusout: (e) => { if (!pressing && document.hasFocus() && !el.contains(e.relatedTarget)) finishText() },
@@ -807,12 +810,12 @@ export function inspector(item) {
   const tick = (label, key) => h('label', { class: 'schalter' }, h('input', { type: 'checkbox', id: `${id}-${key}`, checked: !!item[key], onchange: set(key, (e) => e.target.checked) }), h('span', {}, label))
 
   const value = {
-    text: () => row('Vorausgefüllt mit', h(item.multiline ? 'textarea' : 'input', { value: item.value ?? '', rows: 3, onchange: take((el) => patch(item.id, { value: el.value })) }), 'wert'),
+    text: () => row(t`Vorausgefüllt mit`, h(item.multiline ? 'textarea' : 'input', { value: item.value ?? '', rows: 3, onchange: take((el) => patch(item.id, { value: el.value })) }), 'wert'),
     choice: () => {
       const picks = (options, value) => [['', 'nichts'], ...options.map((o) => [o, o])].map(([v, label]) => h('option', { value: v, selected: v === value }, label))
       const first = h('select', { onchange: set('value') }, picks(item.options ?? [], item.value ?? ''))
       return [
-        row('Auswahlmöglichkeiten, je Zeile eine', h('textarea', {
+        row(t`Auswahlmöglichkeiten, je Zeile eine`, h('textarea', {
           rows: Math.max(3, Math.min(8, (item.options ?? []).length + 1)), value: (item.options ?? []).join('\n'),
           onchange: take((el) => {
             const options = [...new Set(el.value.split('\n').map((s) => s.trim()).filter(Boolean))], { value: was } = now(), value = options.includes(was) ? was : ''
@@ -821,28 +824,28 @@ export function inspector(item) {
             first.replaceChildren(...picks(options, value))
           }),
         }), 'optionen'),
-        row('Vorausgewählt', first, 'wert'),
+        row(t`Vorausgewählt`, first, 'wert'),
       ]
     },
-    check: () => tick('Vorab angehakt', 'value'),
-    radio: () => h('label', { class: 'schalter' }, h('input', { type: 'checkbox', checked: !!item.value, onchange: (e) => pickRadio(now(), e.target.checked) }), h('span', {}, 'Vorab gewählt')),
+    check: () => tick(t`Vorab angehakt`, 'value'),
+    radio: () => h('label', { class: 'schalter' }, h('input', { type: 'checkbox', checked: !!item.value, onchange: (e) => pickRadio(now(), e.target.checked) }), h('span', {}, t`Vorab gewählt`)),
     sign: () => null,
   }[item.field]()
 
   return [
-    h('div', { class: 'kopfzeile' }, h('h2', {}, 'Formularfeld'), button('check', 'Fertig', finishField, { class: 'ruhig' })),
-    state.hand?.field && h('p', { class: 'hinweis', role: 'status' }, 'Du kannst gleich das nächste Feld aufziehen.'),
-    row('Name', h('input', { value: item.name, onchange: take((el) => { el.value = el.value.trim() || now().name; rename(now(), el.value) }) }), 'name'),
-    item.field !== 'radio' && row('Art', select(Object.entries(fieldKinds).map(([k, v]) => [k, v.label]), item.field, (e) => retype(now(), e.target.value)), 'art'),
+    h('div', { class: 'kopfzeile' }, h('h2', {}, t`Formularfeld`), button('check', t`Fertig`, finishField, { class: 'ruhig' })),
+    state.hand?.field && h('p', { class: 'hinweis', role: 'status' }, t`Du kannst gleich das nächste Feld aufziehen.`),
+    row(t`Name`, h('input', { value: item.name, onchange: take((el) => { el.value = el.value.trim() || now().name; rename(now(), el.value) }) }), 'name'),
+    item.field !== 'radio' && row(t`Art`, select(Object.entries(fieldKinds).map(([k, v]) => [k, t(v.label)]), item.field, (e) => retype(now(), e.target.value)), 'art'),
     ...[value].flat(),
-    item.field === 'text' && tick('Mehrere Zeilen', 'multiline'),
-    item.field !== 'radio' && tick('Pflichtfeld', 'required'),
-    !item.ref && item.field !== 'sign' && tick('Rahmen zeigen', 'frame'),
+    item.field === 'text' && tick(t`Mehrere Zeilen`, 'multiline'),
+    item.field !== 'radio' && tick(t`Pflichtfeld`, 'required'),
+    !item.ref && item.field !== 'sign' && tick(t`Rahmen zeigen`, 'frame'),
     ...fontRows(new Set([item.id])),
-    h('div', { class: 'kopfzeile' }, h('span', {}, 'Feldgröße'), h('span', { class: 'kopfzeile' },
-      button('minus', 'Feld kleiner', () => grow(now(), 1 / 1.12), { only: true }), button('plus', 'Feld größer', () => grow(now(), 1.12), { only: true }))),
+    h('div', { class: 'kopfzeile' }, h('span', {}, t`Feldgröße`), h('span', { class: 'kopfzeile' },
+      button('minus', t`Feld kleiner`, () => grow(now(), 1 / 1.12), { only: true }), button('plus', t`Feld größer`, () => grow(now(), 1.12), { only: true }))),
     numberRow(item),
-    button('trash', 'Feld entfernen', () => { removeItem(item.id); $('#zeug').focus() }, { class: 'gefahr' }),
+    button('trash', t`Feld entfernen`, () => { removeItem(item.id); $('#zeug').focus() }, { class: 'gefahr' }),
   ].filter(Boolean)
 }
 
@@ -868,7 +871,7 @@ function retype(item, field) {
   patch(item.id, {
     ...(hasText({ field }) && !item.size && { size, font }),
     field, ref: undefined, frame: item.frame ?? false, value: field === 'check' ? false : '', multiline: false,
-    ...(field === 'choice' ? { options: item.options ?? ['Option 1', 'Option 2'] } : {}),
+    ...(field === 'choice' ? { options: item.options ?? [t`Option 1`, t`Option 2`] } : {}),
   })
 }
 
@@ -899,7 +902,7 @@ function onAllPages(item) {
       }),
     })),
   })
-  toast(`Auf allen ${pages().length} Seiten.`, { label: 'Rückgängig', run: undo })
+  toast(t`Auf allen ${pages().length} Seiten.`, { label: t`Rückgängig`, run: undo })
 }
 
 /** Sucht auf allen Seiten nach Stellen, an denen etwas auszufüllen ist, und legt dort Felder an. */
@@ -908,7 +911,7 @@ export async function detectAll() {
   const list = pages(), found = new Map()
   try {
     for (const [i, page] of list.entries()) {
-      state.busy = `Sucht … ${i + 1}/${list.length}`
+      state.busy = t`Sucht … ${i + 1}/${list.length}`
       changed()
       const fields = await detect(facts.get(page.id), page.items)
       if (fields.length) found.set(page.id, fields.map(({ line, beside, ...f }) => ({ ...f, id: uid(), frame: false, required: false, value: f.field === 'check' ? false : '' })))
@@ -918,7 +921,7 @@ export async function detectAll() {
     changed()
   }
   const count = [...found.values()].flat().length
-  if (!count) return toast('Keine weiteren Felder gefunden. Du kannst sie von Hand aufziehen.')
+  if (!count) return toast(t`Keine weiteren Felder gefunden. Du kannst sie von Hand aufziehen.`)
   const dressed = dressNew(found)
   commit({
     parts: state.parts.map((part) => ({
@@ -928,5 +931,5 @@ export async function detectAll() {
   if (!found.has(state.open)) openEditor(found.keys().next().value)
   if (!calm()) root.classList.add('gefunden')
   setTimeout(() => root.classList.remove('gefunden'), 900)
-  toast(`${count} ${count === 1 ? 'Feld' : 'Felder'} angelegt. Anklicken zum Anpassen.`, { label: 'Rückgängig', run: undo })
+  toast(count === 1 ? t`Ein Feld angelegt. Anklicken zum Anpassen.` : t`${count} Felder angelegt. Anklicken zum Anpassen.`, { label: t`Rückgängig`, run: undo })
 }

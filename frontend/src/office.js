@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { t } from './sprache.js'
 
 // Legt Unterschriften und Stempel als Bilder in eine Word- oder Excel-Datei. Geändert wird nur der Text an der
 // Einfügestelle, nie das ganze XML: So bleiben Formatierung, Formeln, Makros und alles Unbekannte, wie sie waren.
@@ -12,7 +13,7 @@ export function markFor(kind, spot, { x, y, w, h, data }, page) {
   if (kind === 'word') { // am nächsten Absatz, damit die Unterschrift bei ihrer Zeile bleibt, wenn Word anders umbricht
     const cost = (s) => Math.abs(s.y + 7 - top - height / 2) + (s.x > left + width ? 50 : 0) + Math.abs(s.x - left) / 100
     const near = spot.reduce((best, s) => (!best || cost(s) < cost(best) ? s : best), null)
-    if (!near) throw new Error('Auf dieser Seite beginnt kein Absatz, an dem die Unterschrift hängen könnte. Als PDF geht es.')
+    if (!near) throw new Error(t`Auf dieser Seite beginnt kein Absatz, an dem die Unterschrift hängen könnte. Als PDF geht es.`)
     return { p: near.p, dx: left - near.x, dy: top - near.y, w: width, h: height, data }
   }
   const px = (points) => points / 0.75 / spot.scale
@@ -28,7 +29,7 @@ export function markFor(kind, spot, { x, y, w, h, data }, page) {
 export async function signOffice(kind, bytes, marks) {
   if (!marks.length) return bytes
   const zip = await JSZip.loadAsync(bytes)
-  if ((await read(zip, kind === 'word' ? 'word/document.xml' : 'xl/workbook.xml'))?.includes('purl.oclc.org/ooxml')) throw new Error('Die Datei hat das seltene Format „Strict Open XML“. Als PDF geht es.')
+  if ((await read(zip, kind === 'word' ? 'word/document.xml' : 'xl/workbook.xml'))?.includes('purl.oclc.org/ooxml')) throw new Error(t`Die Datei hat das seltene Format „Strict Open XML“. Als PDF geht es.`)
   if (kind === 'word') await signWord(zip, marks)
   else for (const sheet of new Set(marks.map((m) => m.sheet))) await signSheet(zip, sheet, marks.filter((m) => m.sheet === sheet))
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
@@ -75,7 +76,7 @@ async function addImages(zip, part, folder, target, marks) {
 }
 
 const picture = (p, id, image, cx, cy) => `<${p}:pic xmlns:${p}="${DRAWING}/${p === 'pic' ? 'picture' : 'spreadsheetDrawing'}" xmlns:a="${DRAWING}/main">`
-  + `<${p}:nvPicPr><${p}:cNvPr id="${id}" name="Unterschrift ${id}"/><${p}:cNvPicPr><a:picLocks noChangeAspect="1"/></${p}:cNvPicPr></${p}:nvPicPr>`
+  + `<${p}:nvPicPr><${p}:cNvPr id="${id}" name="${t`Unterschrift ${id}`}"/><${p}:cNvPicPr><a:picLocks noChangeAspect="1"/></${p}:cNvPicPr></${p}:nvPicPr>`
   + `<${p}:blipFill><a:blip xmlns:r="${OFFICE}" r:embed="${image}"/><a:stretch><a:fillRect/></a:stretch></${p}:blipFill>`
   + `<${p}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${p}:spPr></${p}:pic>`
 
@@ -94,7 +95,7 @@ async function signWord(zip, marks) {
       + `<wp:anchor xmlns:wp="${DRAWING}/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251658240 + id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">`
       + `<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${Math.round(m.dx * POINT)}</wp:posOffset></wp:positionH>`
       + `<wp:positionV relativeFrom="paragraph"><wp:posOffset>${Math.round(m.dy * POINT)}</wp:posOffset></wp:positionV>`
-      + `<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Unterschrift ${id}"/><wp:cNvGraphicFramePr/>`
+      + `<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="${t`Unterschrift ${id}`}"/><wp:cNvGraphicFramePr/>`
       + `<a:graphic xmlns:a="${DRAWING}/main"><a:graphicData uri="${DRAWING}/picture">${picture('pic', id, imageOf(m.data), cx, cy)}</a:graphicData></a:graphic>`
       + `</wp:anchor></${w}drawing></${w}r>`)
   }
@@ -117,7 +118,7 @@ function intoParagraphs(xml, w, runs) {
     done = at
     runs.delete(n)
   }
-  if (runs.size) throw new Error('Die Unterschrift findet in der Word-Datei keinen Platz. Als PDF geht es.') // nie still weglassen
+  if (runs.size) throw new Error(t`Die Unterschrift findet in der Word-Datei keinen Platz. Als PDF geht es.`) // nie still weglassen
   return out + xml.slice(done)
 }
 
@@ -175,5 +176,5 @@ function drawingPlace(xml) {
     if (depth === 1 && after.test(m[2])) return m.index
     if (!m[3]) depth++
   }
-  throw new Error('Diese Excel-Datei ist unvollständig.')
+  throw new Error(t`Diese Excel-Datei ist unvollständig.`)
 }

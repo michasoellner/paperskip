@@ -8,6 +8,7 @@ import { inTabOrder } from './fields.js'
 import { initLibrary, photoToJpeg } from './library.js'
 import { signNow } from './panels.js'
 import { openPdf, preview, readPage } from './render.js'
+import { t, told } from './sprache.js'
 import { base, changed, commit, facts, fileOf, isDirty, isLocked, isPhoto, marksOf, markSaved, newNameOf, officeKind, pageKnown, pages, setFile, sources, state, titleOf, undo } from './store.js'
 import { isPlain, pictureOf } from './text.js'
 import { uid } from './table.js'
@@ -29,17 +30,17 @@ export async function addFiles(files) {
   if (!files.length || state.busy) return
   leaveIntro()
   if (isLocked() && !(await unlock())) return // dazulegen ist auch eine Änderung
-  state.busy = 'Öffnet …'
+  state.busy = t`Öffnet …`
   changed()
   const notes = [], wasEmpty = !state.parts.length, known = new Set(pages().map((p) => p.id))
   for (const file of files) {
-    progress(`Öffnet „${file.name}“ …`)
+    progress(t`Öffnet „${file.name}“ …`)
     try {
       const note = await addFile(file, wasEmpty && files.length === 1)
       if (note) notes.push(note)
     } catch (error) {
       console.error(error)
-      notes.push(/^(Diese|Das|„)/.test(error.message) ? error.message : `„${file.name}“ lässt sich nicht lesen. Ist die Datei beschädigt?`)
+      notes.push(error.told ? error.message : t`„${file.name}“ lässt sich nicht lesen. Ist die Datei beschädigt?`)
     }
   }
   progress('')
@@ -54,9 +55,9 @@ export async function addFiles(files) {
 /** `file.unsaved`: Foto oder Scan, gibt es noch nirgends als Datei. */
 async function addFile(file, alone) {
   const old = /\.(doc|xls)$/i.exec(file.name)?.[1].toLowerCase()
-  if (old) throw new Error(`„${file.name}“ ist im alten Office-Format. Bitte in ${old === 'doc' ? 'Word' : 'Excel'} als .${old}x sichern.`)
+  if (old) throw told(t`„${file.name}“ ist im alten Office-Format. Bitte in ${old === 'doc' ? 'Word' : 'Excel'} als .${old}x sichern.`)
   const kind = officeKind(file.name), photo = isPhoto(file.name)
-  if (!kind && !photo && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new Error(`„${file.name}“ geht hier nicht. PaperSkip öffnet PDF, Word, Excel und Fotos.`)
+  if (!kind && !photo && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw told(t`„${file.name}“ geht hier nicht. PaperSkip öffnet PDF, Word, Excel und Fotos.`)
 
   const original = new Uint8Array(await file.arrayBuffer())
   let bytes = original, fields = [], spots
@@ -65,7 +66,7 @@ async function addFile(file, alone) {
   if (photo) {
     const jpeg = await photoToJpeg(original).catch((error) => {
       console.error(error)
-      throw new Error(/\.(hei[cf]|jxl)$/i.test(file.name) ? `„${file.name}“: Dieses Fotoformat kann dieser Computer nicht lesen. Sichere das Foto als JPG und öffne es dann.` : `„${file.name}“ lässt sich nicht lesen. Ist die Datei beschädigt?`)
+      throw told(/\.(hei[cf]|jxl)$/i.test(file.name) ? t`„${file.name}“: Dieses Fotoformat kann dieser Computer nicht lesen. Sichere das Foto als JPG und öffne es dann.` : t`„${file.name}“ lässt sich nicht lesen. Ist die Datei beschädigt?`)
     })
     bytes = await (await import('./build.js')).photoToPdf(jpeg)
   }
@@ -80,7 +81,7 @@ async function addFile(file, alone) {
     const fact = await readPage(opened.doc, index)
     facts.set(page.id, { ...fact, number: index + 1 })
     added.push(page)
-    if (opened.doc.numPages > 9) progress(`Öffnet „${file.name}“ …`, `${index + 1} von ${opened.doc.numPages}`)
+    if (opened.doc.numPages > 9) progress(t`Öffnet „${file.name}“ …`, t`${index + 1} von ${opened.doc.numPages}`)
   }
   await sortWidgets(added, { bytes, password: opened.password })
   const drawn = dressNew(new Map(added.map((page) => [page.id, (fields[page.index] ?? []).map((w) => ({ ...w, id: uid() }))])))
@@ -102,10 +103,10 @@ async function addFile(file, alone) {
   remember(file.path)
   if (locked) return // das Schreibzeug sagt, was los ist
 
-  if (signed) return `„${file.name}“ ist digital signiert. In der gesicherten Datei gilt diese Signatur nicht mehr.`
-  if (kind) return `Unterschrift, Stempel und Text sichert PaperSkip in die ${kind === 'word' ? 'Word' : 'Excel'}-Datei, alles andere als PDF.`
-  if (opened.restricted) return 'Der Änderungsschutz ist aufgehoben und fehlt in der gesicherten Datei.'
-  if (keeps) return 'Das Passwort bleibt erhalten. Entfernen geht unter „Passwort“.'
+  if (signed) return t`„${file.name}“ ist digital signiert. In der gesicherten Datei gilt diese Signatur nicht mehr.`
+  if (kind) return t`Unterschrift, Stempel und Text sichert PaperSkip in die ${kind === 'word' ? 'Word' : 'Excel'}-Datei, alles andere als PDF.`
+  if (opened.restricted) return t`Der Änderungsschutz ist aufgehoben und fehlt in der gesicherten Datei.`
+  if (keeps) return t`Das Passwort bleibt erhalten. Entfernen geht unter „Passwort“.`
 }
 
 /** Bringt vorgefundene Felder in die Reihenfolge, in der die Tabulatortaste springt. Je nach Vorgabe der Seite ist das nicht die in der Datei. */
@@ -130,7 +131,7 @@ export async function unlock() {
   opened.doc.loadingTask.destroy() // gebraucht wird nur das Passwort, die Seiten sind schon da
   Object.assign(source, { password: opened.password, locked: false, noPrint: false, noCopy: false })
   changed()
-  problem('Du kannst das PDF jetzt bearbeiten. In der gesicherten Datei fehlt der Änderungsschutz.')
+  problem(t`Du kannst das PDF jetzt bearbeiten. In der gesicherten Datei fehlt der Änderungsschutz.`)
   return true
 }
 
@@ -182,12 +183,12 @@ export async function save(ask) {
   finishText()
   await finishFit()
   if (!state.parts.length || state.busy) return
-  if (isLocked()) return toast('Hier gibt es nichts zu sichern, das PDF ist nur zum Lesen offen.')
-  if (state.parts.length > 1) return working('Sichert …', 'Sichern hat nicht geklappt', async () => {
+  if (isLocked()) return toast(t`Hier gibt es nichts zu sichern, das PDF ist nur zum Lesen offen.`)
+  if (state.parts.length > 1) return working(t`Sichert …`, t`Sichern hat nicht geklappt`, async () => {
     const dir = await pickFolder()
     if (!dir) return
     for (const part of state.parts) await writeInto(dir, titleOf(part), await build(part.pages))
-    return saved(`${state.parts.length} PDFs in „${fileName(dir)}“ gesichert.`)
+    return saved(t`${state.parts.length} PDFs in „${fileName(dir)}“ gesichert.`)
   })
 
   const part = state.parts[0], file = fileOf(part), marks = marksOf(part)
@@ -205,25 +206,25 @@ export async function save(ask) {
   let how = file ? 'over' : 'new'
   if (file && (ask || !file.chosen)) {
     const mixed = new Set(part.pages.map((p) => p.src)).size > 1
-    how = await choose(`„${fileName(file.path)}“ überschreiben?`, [
-      office ? 'Unterschrift, Stempel und Text kommen als Bild hinein, alles andere bleibt unverändert.' : 'Die bisherige Fassung geht dabei verloren.',
-      mixed && `Die Datei enthält danach alle ${part.pages.length} Seiten, auch die angefügten.`,
-      part.pages.some((p) => sources[p.src].signed) && 'Die digitale Signatur darin gilt danach nicht mehr.',
-    ], { over: 'Überschreiben', new: 'Neue Datei …', ...(office && { pdf: 'Als PDF …' }) })
+    how = await choose(t`„${fileName(file.path)}“ überschreiben?`, [
+      office ? t`Unterschrift, Stempel und Text kommen als Bild hinein, alles andere bleibt unverändert.` : t`Die bisherige Fassung geht dabei verloren.`,
+      mixed && t`Die Datei enthält danach alle ${part.pages.length} Seiten, auch die angefügten.`,
+      part.pages.some((p) => sources[p.src].signed) && t`Die digitale Signatur darin gilt danach nicht mehr.`,
+    ], { over: t`Überschreiben`, new: t`Neue Datei …`, ...(office && { pdf: t`Als PDF …` }) })
   }
   if (!how) return
-  return working('Sichert …', 'Sichern hat nicht geklappt', async () => {
+  return working(t`Sichert …`, t`Sichern hat nicht geklappt`, async () => {
     if (how === 'over') {
       const bytes = await content(extOf(file.path))
       let stamp = await overwrite(file.path, file.stamp, bytes)
       if (!stamp) {
-        how = await choose(`„${fileName(file.path)}“ hat sich geändert`, 'Die Datei wurde nach dem Öffnen woanders geändert, verschoben oder gelöscht.',
-          { new: 'Neue Datei …', over: 'Trotzdem überschreiben' })
+        how = await choose(t`„${fileName(file.path)}“ hat sich geändert`, t`Die Datei wurde nach dem Öffnen woanders geändert, verschoben oder gelöscht.`,
+          { new: t`Neue Datei …`, over: t`Trotzdem überschreiben` })
         if (how === 'over') stamp = await overwrite(file.path, '', bytes)
       }
       if (stamp) {
         setFile(part, file.path, stamp)
-        return saved(`„${fileName(file.path)}“ gesichert.`)
+        return saved(t`„${fileName(file.path)}“ gesichert.`)
       }
     }
     if (how !== 'new' && how !== 'pdf') return
@@ -234,22 +235,22 @@ export async function save(ask) {
     state.parts = [named]
     setFile(named, path, stamp)
     remember(path)
-    return saved(`„${fileName(path)}“ gesichert.`)
+    return saved(t`„${fileName(path)}“ gesichert.`)
   })
 }
 
-export const print = () => (sources[pages()[0]?.src]?.noPrint ? problem('In diesem PDF ist das Drucken gesperrt. Mit dem Besitzer-Passwort geht es.') : working('Druckt …', 'Drucken hat nicht geklappt', async () => {
+export const print = () => (sources[pages()[0]?.src]?.noPrint ? problem(t`In diesem PDF ist das Drucken gesperrt. Mit dem Besitzer-Passwort geht es.`) : working(t`Druckt …`, t`Drucken hat nicht geklappt`, async () => {
   const bytes = await build(pages(), null)
   if (isMacApp) return printNative(titleOf(state.parts[0]), bytes)
   const { printInBrowser } = await import('./print.js')
   await printInBrowser(bytes)
 }))
 
-export const mail = () => working('Hängt an …', 'Die E-Mail ließ sich nicht öffnen', async () => {
+export const mail = () => working(t`Hängt an …`, t`Die E-Mail ließ sich nicht öffnen`, async () => {
   const files = []
   for (const part of state.parts) files.push({ name: titleOf(part), bytes: await build(part.pages) })
   await mailPdfs(files)
-  toast(files.length > 1 ? `Neue E-Mail mit ${files.length} PDFs im Anhang.` : `Neue E-Mail mit „${files[0].name}.pdf“ im Anhang.`)
+  toast(files.length > 1 ? t`Neue E-Mail mit ${files.length} PDFs im Anhang.` : t`Neue E-Mail mit „${files[0].name}.pdf“ im Anhang.`)
 })
 
 /** Schließt alle Seiten. Liefert false, wenn sie doch offen bleiben sollen. `ask` stellt die Frage davor. */
@@ -266,30 +267,30 @@ async function clearTable(ask) {
 
 export async function goHome() {
   if (!state.parts.length || state.busy) return
-  const ask = (dirty) => (dirty ? choose('Änderungen sichern?', 'Für die Startseite wird das Dokument geschlossen.', { save: 'Sichern', drop: 'Nicht sichern' }) : 'drop')
-  if (await clearTable(ask)) toast('Dokument geschlossen.', { label: 'Wieder öffnen', run: undo })
+  const ask = (dirty) => (dirty ? choose(t`Änderungen sichern?`, t`Für die Startseite wird das Dokument geschlossen.`, { save: t`Sichern`, drop: t`Nicht sichern` }) : 'drop')
+  if (await clearTable(ask)) toast(t`Dokument geschlossen.`, { label: t`Wieder öffnen`, run: undo })
 }
 
 // ---------- Dateien vom System ----------
 
 /** Fragt immer, bevor eine Datei von außen das offene Dokument ersetzt. Auch ein gesichertes lässt sich danach nicht mehr so bearbeiten wie jetzt. */
-function askToReplace(what, dirty) {
-  const { parts } = state, open = parts.length > 1 ? `Dafür werden die ${parts.length} offenen Dokumente geschlossen.` : `Dafür wird „${titleOf(parts[0])}“ geschlossen.`
+function askToReplace(question, dirty) {
+  const { parts } = state, open = parts.length > 1 ? t`Dafür werden die ${parts.length} offenen Dokumente geschlossen.` : t`Dafür wird „${titleOf(parts[0])}“ geschlossen.`
   const placed = pages().some((page) => page.items.some((item) => item.type !== 'field'))
-  return choose(`${what} öffnen?`, [open, dirty ? 'Es gibt ungesicherte Änderungen.' : placed && 'Unterschrift, Stempel und Text sind gesichert, lassen sich dann aber nicht mehr ändern.'],
-    dirty ? { save: 'Sichern und öffnen', drop: 'Nicht sichern' } : { drop: 'Öffnen' }, 'Hier bleiben')
+  return choose(question, [open, dirty ? t`Es gibt ungesicherte Änderungen.` : placed && t`Unterschrift, Stempel und Text sind gesichert, lassen sich dann aber nicht mehr ändern.`],
+    dirty ? { save: t`Sichern und öffnen`, drop: t`Nicht sichern` } : { drop: t`Öffnen` }, t`Hier bleiben`)
 }
-/** Macht Platz für Dateien, die von außen kommen. `again` sagt, was nachher noch einmal zu tun ist, wenn es gerade nicht geht. */
-async function makeRoom(files, again) {
-  if (!files.length) return problem('Die Datei ist nicht mehr da.')
+/** Macht Platz für Dateien, die von außen kommen. `later` sagt, was nachher noch einmal zu tun ist, wenn es gerade nicht geht. */
+async function makeRoom(files, wait) {
+  if (!files.length) return problem(t`Die Datei ist nicht mehr da.`)
   leaveIntro()
-  if (state.busy || $('#frage').open) return problem(`Hier ist noch etwas offen. Schließ es ab und ${again}.`)
-  return clearTable((dirty) => askToReplace(files.length > 1 ? `${files.length} Dateien` : `„${files[0].name}“`, dirty))
+  if (state.busy || $('#frage').open) return problem(wait)
+  return clearTable((dirty) => askToReplace(files.length > 1 ? t`${files.length} Dateien öffnen?` : t`„${files[0].name}“ öffnen?`, dirty))
 }
 
 /** Doppelklick oder „Öffnen mit“: gleich zum Lesen aufschlagen. */
 export async function openFromSystem(files) {
-  if (!(await makeRoom(files, 'öffne die Datei dann noch einmal'))) return
+  if (!(await makeRoom(files, t`Hier ist noch etwas offen. Schließ es ab und öffne die Datei dann noch einmal.`))) return
   await addFiles(files)
   if (!pages().length) return
   openEditor(pages()[0].id)
@@ -299,14 +300,14 @@ export async function openFromSystem(files) {
 
 // „Mit PaperSkip unterschreiben“ aus dem Finder
 
-const libraryReady = initLibrary().catch((error) => { console.error(error); problem('Die hinterlegten Stempel ließen sich nicht laden.') }).finally(changed)
+const libraryReady = initLibrary().catch((error) => { console.error(error); problem(t`Die hinterlegten Stempel ließen sich nicht laden.`) }).finally(changed)
 
 export async function signFile([file, ...more]) {
-  if (!(await makeRoom(file ? [file] : [], 'wähl im Finder noch einmal „Mit PaperSkip unterschreiben“'))) return
+  if (!(await makeRoom(file ? [file] : [], t`Hier ist noch etwas offen. Schließ es ab und wähl im Finder noch einmal „Mit PaperSkip unterschreiben“.`))) return
   await libraryReady
   await addFiles([file])
   if (!pages().length) return // den Grund hat addFiles schon gemeldet
   if (isLocked() && !(await unlock())) return
   signNow()
-  if (more.length) problem(`Bitte eine Datei nach der anderen. Geöffnet ist „${file.name}“.`)
+  if (more.length) problem(t`Bitte eine Datei nach der anderen. Geöffnet ist „${file.name}“.`)
 }

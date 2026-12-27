@@ -4,6 +4,7 @@ import {
 } from '@cantoo/pdf-lib'
 import { fromPdfRect, quarter, toPdf, toPdfRect, visibleBox, within } from './geometry.js'
 import { autoSize, fonts } from './ordnung.js'
+import { t } from './sprache.js'
 import { BASE, LINE, RULE } from './text.js'
 
 const N = (name) => PDFName.of(name)
@@ -121,7 +122,7 @@ export async function tabsOf({ bytes, password }) {
   return doc.getPages().map((page) => { const tabs = page.node.lookup(N('Tabs')); return tabs instanceof PDFName ? tabs.decodeText() : undefined })
 }
 
-export const cleanName = (name) => (name || '').replaceAll('.', ' ').replace(/\s+/g, ' ').trim() || 'Feld'
+export const cleanName = (name) => (name || '').replaceAll('.', ' ').replace(/\s+/g, ' ').trim() || t`Feld`
 
 function uniqueName(doc, wanted) {
   const taken = new Set(rootFields(doc).map(fieldName))
@@ -146,7 +147,7 @@ function addField(doc, page, item, place, rotate, rect, font) {
     if (item.value) field.check()
   } else if (item.field === 'choice') {
     field = form.createDropdown(name)
-    field.addOptions(item.options?.length ? item.options : ['Bitte wählen'])
+    field.addOptions(item.options?.length ? item.options : [t`Bitte wählen`])
     field.addToPage(page, look)
     field.setFontSize(item.size || autoSize(place.height))
     if (item.value) field.select(item.value)

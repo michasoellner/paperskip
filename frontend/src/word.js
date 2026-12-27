@@ -2,6 +2,7 @@ import { renderAsync } from 'docx-preview'
 import JSZip from 'jszip'
 import * as fontkit from 'fontkit'
 import { PDFDocument, degrees, rgb } from '@cantoo/pdf-lib'
+import { t, told } from './sprache.js'
 import {
   ATLEAST, END, FAR, MARK, NOTHING, PAGE, PAGES, START, TIMES, UPWARD,
   markDefaultStyle, markDirections, markEmptyLines, markFields, markFloating, markLines, markPageNumbers, markParagraphs, paragraphOf,
@@ -123,13 +124,13 @@ export async function docxToPdf(bytes) {
 
 /** Mit Passwort verpackt Office die ganze Datei in sein altes Containerformat. */
 export const unreadable = (bytes, app) => (bytes[0] === 0xd0 && bytes[1] === 0xcf
-  ? `Diese ${app}-Datei ist mit einem Passwort geschützt. Bitte erst in ${app} entfernen.` : `Diese ${app}-Datei lässt sich nicht lesen.`)
+  ? t`Diese ${app}-Datei ist mit einem Passwort geschützt. Bitte erst in ${app} entfernen.` : t`Diese ${app}-Datei lässt sich nicht lesen.`)
 
 async function prepare(bytes) {
   let zip
-  try { zip = await JSZip.loadAsync(bytes) } catch { throw new Error(unreadable(bytes, 'Word')) }
+  try { zip = await JSZip.loadAsync(bytes) } catch { throw told(unreadable(bytes, 'Word')) }
   const main = zip.file('word/document.xml')
-  if (!main) throw new Error('Diese Datei ist kein Word-Dokument im Format .docx.')
+  if (!main) throw told(t`Diese Datei ist kein Word-Dokument im Format .docx.`)
   let fields = []
   const parse = async (file) => new DOMParser().parseFromString(await file.async('string'), 'application/xml')
   const styles = zip.file('word/styles.xml') && await parse(zip.file('word/styles.xml'))
@@ -278,7 +279,7 @@ function textNodes(root) {
 async function paint(host, fields, fonts) {
   const sheets = []
   for (const section of host.querySelectorAll('section')) sheets.push(...paginate(section, fields))
-  if (!sheets.length) throw new Error('Das Dokument enthält keine Seiten.')
+  if (!sheets.length) throw told(t`Das Dokument enthält keine Seiten.`)
 
   const pdf = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
@@ -313,7 +314,7 @@ async function paint(host, fields, fonts) {
     }
     spots.push(sheet.ops.filter((op) => op.kind === 'spot').map(({ p, left, top }) => ({ p, x: left * PT, y: top * PT })))
     result.push(sheet.fields.map(({ id, left, top, width, height }) => ({
-      type: 'field', frame: fields[id].field === 'check', ...fields[id], name: fields[id].name || 'Feld',
+      type: 'field', frame: fields[id].field === 'check', ...fields[id], name: fields[id].name || t`Feld`,
       multiline: fields[id].field === 'text' && height > 45,
       x: left / sheet.width, y: top / sheet.height, w: width / sheet.width, h: height / sheet.height,
     })))

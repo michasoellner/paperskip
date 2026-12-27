@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.6 (27. Dezember 2026)
+
+- PaperSkip spricht jetzt auch Englisch: alle Ansichten, Menüs, Meldungen, die Hilfe und die Einführung.
+- Beim Start fragt PaperSkip nach der Sprache. Mit dem Haken bei „Sprache dauerhaft speichern“ nur einmal, ohne ihn jedes Mal.
+- Umstellen geht in den Einstellungen unter „Sprache“, auch mit offenem Dokument.
+- Die mitgelieferten Stempel wechseln mit der Sprache. Deine eigenen bleiben, wie sie sind.
+- Auf Englisch sehen Excel-Dateien aus wie in einem englischen Excel. Komma, Datum und Währung richten sich nach dem Land, das am Computer eingestellt ist.
+
 ## 1.5 (27. Dezember 2026)
 
 - Fotos öffnen sich jetzt wie PDFs, auf dem Mac und unter Windows: ins Fenster ziehen, und jedes wird eine A4-Seite. Das geht mit JPG, PNG, WebP, AVIF, HEIC, JXL, GIF und BMP.

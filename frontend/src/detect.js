@@ -2,6 +2,8 @@
 // Maße in Punkten (1/72 Zoll), `scale` = Pixel pro Punkt.
 
 /** Abweichung jedes Pixels von der Papierfarbe. Positiv = dunkler als das Papier. */
+import { t } from './sprache.js'
+
 function contrast({ data, width, height }) {
   const lum = new Uint8Array(width * height)
   const histogram = new Uint32Array(256)
@@ -269,7 +271,7 @@ export function findFields(image, scale, texts = [], taken = []) {
   function labelInside(c) { return near(c, pt(c.y0), pt(c.ink.y1) + 3) }
 }
 
-const isSignature = (name) => /unterschrift|signatur|unterzeichn/i.test(name)
+const isSignature = (name) => /unterschrift|unterzeichn|signatur|signed\b|\bsign (here|below)/i.test(name) // „signatur“ steckt auch in „signature“
 
 export function overlap(a, b) {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
@@ -296,7 +298,7 @@ function named(list) {
   list.sort((a, b) => line(a) - line(b) || a.x - b.x)
   const count = new Map()
   for (const f of list) {
-    const base = f.name || { check: 'Häkchen', sign: 'Unterschrift' }[f.field] || 'Feld'
+    const base = f.name || { check: t`Häkchen`, sign: t`Unterschrift` }[f.field] || t`Feld`
     const n = (count.get(base) || 0) + 1
     count.set(base, n)
     f.name = n > 1 ? `${base} ${n}` : base

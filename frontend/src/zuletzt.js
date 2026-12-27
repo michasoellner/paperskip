@@ -1,5 +1,6 @@
 import { forgetRecent, isApp, isMacApp, openRecent, recentFiles, rememberFile } from './backend.js'
 import { h, problem, swap } from './dom.js'
+import { t } from './sprache.js'
 
 // Zuletzt geöffnete Dateien auf der Startseite. Die Liste liegt bei den Unterschriften, der Schalter wie die Gestaltung im Browserspeicher der App.
 
@@ -27,7 +28,7 @@ export async function showRecent() {
   const list = await recentButtons()
   if (taker(list)) return
   recentBox.hidden = !list.length
-  swap(recentBox, h('h2', { id: 'zuletzt-titel' }, 'Zuletzt geöffnet'), h('ul', {}, list.map((one) => h('li', {}, one))))
+  swap(recentBox, h('h2', { id: 'zuletzt-titel' }, t`Zuletzt geöffnet`), h('ul', {}, list.map((one) => h('li', {}, one))))
 }
 const folderOf = (path) => {
   const folder = path.replace(/[\\/][^\\/]*$/, '')

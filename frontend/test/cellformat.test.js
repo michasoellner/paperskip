@@ -38,4 +38,16 @@ test('Datum und Uhrzeit', () => {
   assert.equal(show(0.5 + 1 / 1440, 'hh:mm:ss'), '12:01:00')
   assert.equal(show(1.25, '[h]:mm'), '30:00')
   assert.equal(formatCell(44920.75, 'dd.mm.yyyy', true).text, '26.12.2026') // Zählung ab 1904
+  assert.equal(show(day, formatCode(15)), '26. Dez 26')
+  assert.equal(show(day, 'ddd'), 'Sa')
+})
+
+test('auf Englisch gilt das Land des Computers, für Punkt und Komma, Tag und Währung', () => {
+  const at = (where) => (value, id, custom) => formatCell(value, formatCode(id, custom, where), false, where).text.replace(/\s+/g, ' ').trim()
+  const us = at('en-US'), gb = at('en-GB'), de = at('en-DE'), day = 46382.75
+  assert.deepEqual([us(1234567.891, 4), gb(1234567.891, 4), de(1234567.891, 4)], ['1,234,567.89', '1,234,567.89', '1.234.567,89'])
+  assert.deepEqual([us(1234.5, 0), us(12345, 11), us(1500000, 0, '#,##0,"k"')], ['1234.5', '1.23E+04', '1,500k'])
+  assert.deepEqual([us(1234.5, 44), gb(1234.5, 44), de(1234.5, 44), at('en-IN')(1234.5, 7)], ['$1,234.50', '£1,234.50', '1.234,50 €', '1,234.50'])
+  assert.deepEqual([us(day, 14), gb(day, 14), de(day, 14), us(day, 15)], ['12/26/2026', '26/12/2026', '26.12.2026', '26-Dec-26'])
+  assert.deepEqual([us(day, 0, 'dddd, mmmm d'), us(day, 0, 'ddd mmm'), us(day, 0, '[$-407]dddd, d. mmmm')], ['Saturday, December 26', 'Sat Dec', 'Samstag, 26. Dezember'])
 })

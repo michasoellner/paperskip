@@ -3,6 +3,7 @@ import { $, button, h, keyOf, toast } from './dom.js'
 import { goTo, openEditor } from './editor.js'
 import { fromPdfRect } from './geometry.js'
 import { layText } from './render.js'
+import { onLanguage, t } from './sprache.js'
 import { findAll, flatten } from './suche.js'
 import { facts, pageById, pages, sources, state } from './store.js'
 
@@ -42,7 +43,7 @@ async function links(page, src) {
     const web = /^(https?|mailto):/i.test(a.url) && a.url
     if (!web && !a.dest) return null
     // Kein echter Link: Den könnte man ins Fenster ziehen, und statt PaperSkip stünde dort eine Webseite.
-    return h('button', { type: 'button', role: 'link', class: 'link', title: web || null, 'aria-label': web || 'Zur verlinkten Stelle', style: placed(fromPdfRect(box, page.rotate, a.rect)), onclick: () => (web ? openLink(web) : follow(src, a.dest)) })
+    return h('button', { type: 'button', role: 'link', class: 'link', title: web || null, 'aria-label': web || t`Zur verlinkten Stelle`, style: placed(fromPdfRect(box, page.rotate, a.rect)), onclick: () => (web ? openLink(web) : follow(src, a.dest)) })
   }).filter(Boolean)
 }
 /** Löst ein Ziel auf, so wie PDF es beschreibt: [Seite, Art, ...Maße]. Liefert [Nummer der Seite in der Datei, Ziel]. */
@@ -54,7 +55,7 @@ export async function locate(src, dest) {
 export async function follow(src, dest) {
   const [index, target] = await locate(src, dest)
   const page = pages().find((p) => p.src === src && p.index === index)
-  if (!page) return toast('Diese Seite ist nicht dabei.')
+  if (!page) return toast(t`Diese Seite ist nicht dabei.`)
   const f = facts.get(page.id), [, how, ...sizes] = target, top = { XYZ: sizes[1], FitH: sizes[0], FitBH: sizes[0], FitR: sizes[3] }[how?.name]
   goTo(page.id, top == null ? 0 : placeOf(f, sizes[0] ?? 0, top)[1], 0.05)
 }
@@ -116,7 +117,7 @@ export function selectPage() {
 
 let hits = [], at = -1 // {id, span}: Fundstellen im ganzen Dokument und die gerade gezeigte
 let run = 0, searched = null // laufende Nummer der Suche; wonach und in welchen Seiten zuletzt gesucht wurde
-const input = h('input', { type: 'text', placeholder: 'Im Text suchen', 'aria-label': 'Im Text suchen', spellcheck: false, autocomplete: 'off', oninput: () => { clearTimeout(typing); typing = setTimeout(() => search(), 150) } })
+const input = h('input', { type: 'text', placeholder: () => t`Im Text suchen`, 'aria-label': () => t`Im Text suchen`, spellcheck: false, autocomplete: 'off', oninput: () => { clearTimeout(typing); typing = setTimeout(() => search(), 150) } })
 let typing
 const count = h('span', { class: 'klein', role: 'status' })
 const bar = h('div', {
@@ -124,9 +125,10 @@ const bar = h('div', {
     if (e.key === 'Escape') { e.stopPropagation(); closeSearch() }
     if (e.key === 'Enter' && e.target === input) { e.preventDefault(); searchAgain(e.shiftKey ? -1 : 1) }
   },
-}, input, count, button('up', 'Voriger Treffer', () => searchAgain(-1), { only: true, title: `Voriger Treffer (${keyOf('G', true)})` }), button('down', 'Nächster Treffer', () => searchAgain(1), { only: true, title: `Nächster Treffer (${keyOf('G')})` }),
-button('x', 'Suche schließen', () => closeSearch(), { only: true }))
+}, input, count, button('up', () => t`Voriger Treffer`, () => searchAgain(-1), { only: true, title: () => t`Voriger Treffer (${keyOf('G', true)})` }), button('down', () => t`Nächster Treffer`, () => searchAgain(1), { only: true, title: () => t`Nächster Treffer (${keyOf('G')})` }),
+button('x', () => t`Suche schließen`, () => closeSearch(), { only: true }))
 $('#mappe').before(bar)
+onLanguage(() => { if (!bar.hidden) search(true) })
 
 export function openSearch() {
   if (!pages().length) return
@@ -158,7 +160,7 @@ async function search(still) {
   const mine = ++run, list = pages(), query = input.value, found = []
   searched = { key: keyNow() }
   if (!query.trim()) return show([], '')
-  const slow = setTimeout(() => { if (mine === run) count.textContent = 'Sucht …' }, 300)
+  const slow = setTimeout(() => { if (mine === run) count.textContent = t`Sucht …` }, 300)
   let any = false
   for (const { id } of list) {
     const { flat } = await wordsOf(facts.get(id)).catch(() => ({ flat: { text: '', from: [] } })) // eine unlesbare Seite hält die Suche nicht auf
@@ -167,7 +169,7 @@ async function search(still) {
     for (const span of findAll(flat, query)) found.push({ id, span })
   }
   clearTimeout(slow)
-  if (!found.length) return show([], any ? 'Nichts gefunden' : 'Kein Text, nur Bilder')
+  if (!found.length) return show([], any ? t`Nichts gefunden` : t`Kein Text, nur Bilder`)
   // weiter ab der aufgeschlagenen Seite, danach von vorn
   const here = list.findIndex((p) => p.id === state.open), order = new Map(list.map((p, i) => [p.id, i]))
   show(found, null, Math.max(0, found.findIndex((x) => order.get(x.id) >= here)), still)
@@ -179,7 +181,7 @@ export function searchAgain(step) {
 function show(list, message, index = -1, still) {
   hits = list
   at = index
-  count.textContent = message ?? `${at + 1} von ${hits.length}`
+  count.textContent = message ?? t`${at + 1} von ${hits.length}`
   for (const id of layers.keys()) mark(id)
   if (at >= 0 && !still) reveal(hits[at])
 }

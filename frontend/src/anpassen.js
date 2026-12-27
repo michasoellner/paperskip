@@ -4,6 +4,7 @@ import { showPage, unpick } from './editor.js'
 import { cropFor, filled, laid, pulled, sheetFor, within } from './geometry.js'
 import { itemElement } from './items.js'
 import { drawLarge, load, pictured, preview, readPage } from './render.js'
+import { later, t } from './sprache.js'
 import { changed, commit, facts, isDirty, isLocked, pageById, pageKnown, pages, redo, sources, state, undo } from './store.js'
 import { uid } from './table.js'
 import { boxOf } from './text.js'
@@ -104,7 +105,7 @@ async function fill(all) {
   const jobs = [], here = state.fit
   let odd = 0
   try {
-    state.busy = 'Passt an …'
+    state.busy = t`Passt an …`
     for (const page of all ? pages() : [pageById(here)]) {
       const scan = await scanOf(page), f = facts.get(page.id)
       if (!scan) continue
@@ -114,12 +115,13 @@ async function fill(all) {
     }
   } catch (error) {
     console.error(error)
-    return problem('Ein Scan ließ sich nicht lesen.')
+    return problem(t`Ein Scan ließ sich nicht lesen.`)
   } finally {
     state.busy = false
   }
-  const rest = odd && (jobs.length > 1 ? ` ${odd} davon ${odd > 1 ? 'haben' : 'hat'} eine andere Form und deshalb noch einen Rand.` : ' Er hat eine andere Form, deshalb bleibt ein Rand.')
-  await apply(jobs, `${jobs.length > 1 ? `${jobs.length} Scans sind` : 'Der Scan ist'} jetzt A4.${rest || ''}`)
+  if (jobs.length < 2) return apply(jobs, odd ? t`Der Scan ist jetzt A4. Er hat eine andere Form, deshalb bleibt ein Rand.` : t`Der Scan ist jetzt A4.`)
+  const done = t`${jobs.length} Scans sind jetzt A4.`
+  await apply(jobs, !odd ? done : `${done} ${odd > 1 ? t`${odd} davon haben eine andere Form und deshalb noch einen Rand.` : t`Einer davon hat eine andere Form und deshalb noch einen Rand.`}`)
 }
 
 const inside = ({ x, y, w, h }) => { const c = { w: Math.min(1, w), h: Math.min(1, h) }; return { x: Math.max(0, Math.min(1 - c.w, x)), y: Math.max(0, Math.min(1 - c.h, y)), ...c } }
@@ -131,9 +133,9 @@ function moved(item, { crop, sheet }, f) {
   return { ...next, ...boxOf(next, sheet) }
 }
 
-async function apply(jobs, message = 'Der Scan ist angepasst.') {
+async function apply(jobs, message = t`Der Scan ist angepasst.`) {
   if (work) work.sent = true
-  state.busy = 'Passt an …'
+  state.busy = t`Passt an …`
   changed()
   const { open } = state, fresh = new Map(), files = new Map() // alte Seite → neue, alte Datei → neue Fassung
   try {
@@ -158,17 +160,17 @@ async function apply(jobs, message = 'Der Scan ist angepasst.') {
   state.fit = work = null
   if (!fresh.size) {
     changed()
-    return problem('Der Scan ließ sich nicht anpassen. Es ist alles wie vorher.')
+    return problem(t`Der Scan ließ sich nicht anpassen. Es ist alles wie vorher.`)
   }
   commit({ parts: state.parts.map((part) => ({ ...part, pages: part.pages.map((p) => fresh.get(p.id) ?? (files.has(p.src) ? { ...p, src: files.get(p.src) } : p)) })) })
   for (const { id } of fresh.values()) if (!facts.get(id).thumb) preview(facts.get(id)).then(() => pageKnown(id), console.error)
   $('#zeug').focus()
-  toast(message, { label: 'Rückgängig', run: undo })
+  toast(message, { label: t`Rückgängig`, run: undo })
 }
 
 // ---------- Das Blatt mit dem Scan darauf ----------
 
-const edges = { n: 'Oberer Rand', e: 'Rechter Rand', s: 'Unterer Rand', w: 'Linker Rand' }
+const edges = { n: later`Oberer Rand`, e: later`Rechter Rand`, s: later`Unterer Rand`, w: later`Linker Rand` }
 const place = (el, r) => Object.assign(el.style, { left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` })
 
 /** Das Blatt für die Seite in der Ansicht. `scale`: Anzeigegröße eines Punkts */
@@ -177,7 +179,7 @@ export function fitFrame(scale) {
   const { page, scan, sheet } = work, f = facts.get(page.id), canvas = h('canvas', { hidden: true, 'aria-hidden': 'true' })
   const picture = h('div', { class: 'scan', style: `background-image:url(${f.thumb})`, onpointerdown: (e) => drag(e, 'nesw') }, canvas, page.items.map((item) => itemElement(item, scale, f.height)))
   const sliders = Object.entries(edges).map(([side, label]) => h('span', {
-    class: `kante ${side}`, role: 'slider', tabIndex: 0, 'aria-label': label, 'aria-orientation': side === 'n' || side === 's' ? 'vertical' : 'horizontal', 'data-k': side,
+    class: `kante ${side}`, role: 'slider', tabIndex: 0, 'aria-label': t(label), 'aria-orientation': side === 'n' || side === 's' ? 'vertical' : 'horizontal', 'data-k': side,
     onpointerdown: (e) => drag(e, side), onkeydown: (e) => push(e, side),
   }))
   const frame = h('div', { class: 'scanrahmen' }, sliders, ['nw', 'ne', 'sw', 'se'].map((corner) => h('span', { class: `griff ${corner}`, 'aria-hidden': 'true', onpointerdown: (e) => drag(e, corner) })))
@@ -189,7 +191,7 @@ export function fitFrame(scale) {
     const gaps = { n: to.y * sheet.height, e: (1 - to.x - to.w) * sheet.width, s: (1 - to.y - to.h) * sheet.height, w: to.x * sheet.width }
     for (const el of sliders) {
       const side = el.dataset.k, mm = Math.round((gaps[side] / 72) * 25.4), across = side === 'n' || side === 's' ? sheet.height : sheet.width
-      for (const [key, value] of Object.entries({ valuemin: -Math.round((across / 72) * 25.4), valuemax: Math.round((across / 72) * 25.4), valuenow: mm, valuetext: mm > 0 ? `${mm} Millimeter frei` : mm < 0 ? `${-mm} Millimeter abgeschnitten` : 'am Blattrand' })) el.setAttribute(`aria-${key}`, value)
+      for (const [key, value] of Object.entries({ valuemin: -Math.round((across / 72) * 25.4), valuemax: Math.round((across / 72) * 25.4), valuenow: mm, valuetext: mm > 0 ? t`${mm} Millimeter frei` : mm < 0 ? t`${-mm} Millimeter abgeschnitten` : t`am Blattrand` })) el.setAttribute(`aria-${key}`, value)
     }
   }
   work.el = h('div', { class: 'anpassen' }, h('div', { class: 'neues-blatt' }, picture), frame)
@@ -229,11 +231,10 @@ function push(e, side) {
 // ---------- Knöpfe ----------
 
 /** Der Knopf, der das Anpassen beginnt. Es gibt ihn nur, wenn auf der Seite ein Scan oder Foto liegt. */
-export const fitButton = (label, props) => scanHere() && button('fit', label, startFit, { title: 'Scan bis an die Ränder ziehen, damit er ein ganzes A4-Blatt füllt', ...props })
-export const fitTools = () => h('section', { class: 'scan-tafel' }, h('h2', {}, 'Scan auf A4'),
-  !state.flight && h('p', { class: 'hinweis', role: 'status' }, FIT),
+export const fitButton = (label, props) => scanHere() && button('fit', label, startFit, { title: t`Scan bis an die Ränder ziehen, damit er ein ganzes A4-Blatt füllt`, ...props })
+export const fitTools = () => h('section', { class: 'scan-tafel' }, h('h2', {}, t`Scan auf A4`),
+  !state.flight && h('p', { class: 'hinweis', role: 'status' }, t`Zieh die Ecken und Kanten bis an den Blattrand. Was darüber hinausragt, wird abgeschnitten.`),
   h('div', { class: 'paar' },
-    button('fit', 'Ganzes A4', () => fill(false), { class: 'breit' }),
-    pages().length > 1 && button('copy', 'Alle Scans', () => fill(true), { class: 'breit', title: 'Alle Scans im Dokument auf ganzes A4 bringen' })),
-  h('div', { class: 'zu-zweit' }, button('check', 'Fertig', finishFit, { class: 'ruhig' }), !state.flight && button(null, 'Abbrechen', cancelFit, { class: 'ruhig' })))
-export const FIT = 'Zieh die Ecken und Kanten bis an den Blattrand. Was darüber hinausragt, wird abgeschnitten.'
+    button('fit', t`Ganzes A4`, () => fill(false), { class: 'breit' }),
+    pages().length > 1 && button('copy', t`Alle Scans`, () => fill(true), { class: 'breit', title: t`Alle Scans im Dokument auf ganzes A4 bringen` })),
+  h('div', { class: 'zu-zweit' }, button('check', t`Fertig`, finishFit, { class: 'ruhig' }), !state.flight && button(null, t`Abbrechen`, cancelFit, { class: 'ruhig' })))

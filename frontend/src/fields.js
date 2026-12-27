@@ -1,5 +1,6 @@
 import { fromPdfRect } from './geometry.js'
 import { byColumn, byRow } from './ordnung.js'
+import { t } from './sprache.js'
 
 /**
  * Übersetzt ein von pdf.js gelesenes Formularfeld in ein bearbeitbares Element.
@@ -10,7 +11,7 @@ export function fromAnnotation(a, view, rotate) {
   const [x0, y0, x1, y1] = view
   const box = { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }
   const item = {
-    type: 'field', ref: a.id, name: a.fieldName || 'Feld', required: !!a.required,
+    type: 'field', ref: a.id, name: a.fieldName || t`Feld`, required: !!a.required,
     ...fromPdfRect(box, rotate, a.rect),
   }
   if (a.fieldType === 'Tx') return { ...item, ...styleOf(a), field: 'text', multiline: !!a.multiLine, value: a.fieldValue || '' }

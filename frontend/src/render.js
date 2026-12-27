@@ -3,6 +3,7 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { findFields, isBlank, scanIn } from './detect.js'
 import { fromAnnotation, readTexts } from './fields.js'
 import { askPassword } from './dom.js'
+import { t } from './sprache.js'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 const assets = new URL('pdfjs/', document.baseURI).href
@@ -30,7 +31,7 @@ export async function openPdf(name, bytes, toRead) {
       wrong = password != null
     }
     password = await askPassword(name, restricted
-      ? 'Dieses PDF ist gegen Änderungen geschützt. Mit dem Besitzer-Passwort lässt es sich bearbeiten.'
+      ? t`Dieses PDF ist gegen Änderungen geschützt. Mit dem Besitzer-Passwort lässt es sich bearbeiten.`
       : '', wrong ? password : null)
     if (password === null) return null
   }

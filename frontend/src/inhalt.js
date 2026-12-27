@@ -1,6 +1,7 @@
 import { openLink } from './backend.js'
 import { $, button, h, swap } from './dom.js'
 import { follow, locate } from './lesen.js'
+import { onLanguage, t } from './sprache.js'
 import { base, pages, sources, state } from './store.js'
 
 // Das Inhaltsverzeichnis eines PDFs (seine Lesezeichen), links neben der Seite. Den Knopf dafür gibt es nur, wenn eines da ist.
@@ -10,10 +11,11 @@ let shown = false, drawn = '', chosen = null // zuletzt angeklickter Eintrag: Au
 
 const list = h('div', { class: 'eintraege' })
 const nav = h('nav', { id: 'inhalt', 'aria-labelledby': 'inhalt-titel', hidden: true, onkeydown: keys },
-  h('div', { class: 'kopfzeile' }, h('h2', { id: 'inhalt-titel' }, 'Inhalt'), button('x', 'Inhaltsverzeichnis schließen', () => toggle(false), { only: true })), list)
+  h('div', { class: 'kopfzeile' }, h('h2', { id: 'inhalt-titel' }, () => t`Inhalt`), button('x', () => t`Inhaltsverzeichnis schließen`, () => toggle(false), { only: true })), list)
 $('#start').after(nav)
-const knob = button('list', 'Inhaltsverzeichnis', () => toggle(!shown), { only: true, 'aria-controls': 'inhalt' })
+const knob = button('list', () => t`Inhaltsverzeichnis`, () => toggle(!shown), { only: true, 'aria-controls': 'inhalt' })
 $('#zoom').prepend(knob)
+onLanguage(() => { drawn = '' })
 
 function toggle(on) {
   shown = on
@@ -26,7 +28,7 @@ async function read(source, src) {
   known.set(source, [])
   const entry = async ({ title, url, dest, items }) => {
     const web = /^(https?|mailto):/i.test(url) && url
-    return { title: title.replace(/\s+/g, ' ').trim() || 'Ohne Titel', url: web, dest, index: dest ? (await locate(src, dest))[0] : null, children: await Promise.all(items.map(entry)) }
+    return { title: title.replace(/\s+/g, ' ').trim() || t`Ohne Titel`, url: web, dest, index: dest ? (await locate(src, dest))[0] : null, children: await Promise.all(items.map(entry)) }
   }
   known.set(source, await Promise.all(((await source.doc.getOutline()) ?? []).map(entry)))
   renderOutline()
@@ -52,7 +54,7 @@ export function renderOutline() {
 }
 // shortcut: Alle Ebenen stehen offen da. Zum Auf- und Zuklappen umbauen, wenn jemand mit Hunderten Einträgen arbeitet.
 const branch = (tree) => h('ul', {}, tree.map((e) => h('li', {},
-  e.n || e.url ? h('button', { type: 'button', role: e.url ? 'link' : null, title: e.url || null, 'aria-label': e.n ? `${e.title}, Seite ${e.n}` : null, 'data-k': `${e.src}/${e.index}/${e.title}`, 'data-seite': e.n, tabIndex: -1, onclick: (event) => go(event, e) }, h('span', {}, e.title)) : h('span', {}, e.title),
+  e.n || e.url ? h('button', { type: 'button', role: e.url ? 'link' : null, title: e.url || null, 'aria-label': e.n ? t`${e.title}, Seite ${e.n}` : null, 'data-k': `${e.src}/${e.index}/${e.title}`, 'data-seite': e.n, tabIndex: -1, onclick: (event) => go(event, e) }, h('span', {}, e.title)) : h('span', {}, e.title),
   e.children.length > 0 && branch(e.children))))
 
 function go({ currentTarget }, { src, url, dest }) {
