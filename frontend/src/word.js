@@ -2,7 +2,10 @@ import { renderAsync } from 'docx-preview'
 import JSZip from 'jszip'
 import * as fontkit from 'fontkit'
 import { PDFDocument, degrees, rgb } from '@cantoo/pdf-lib'
-import { END, FAR, MARK, PAGE, PAGES, START, UPWARD, markDefaultStyle, markDirections, markFields, markFloating, markPageNumbers, markParagraphs, paragraphOf } from './wordxml.js'
+import {
+  ATLEAST, END, FAR, MARK, NOTHING, PAGE, PAGES, START, TIMES, UPWARD,
+  markDefaultStyle, markDirections, markEmptyLines, markFields, markFloating, markLines, markPageNumbers, markParagraphs, paragraphOf,
+} from './wordxml.js'
 
 // docx-preview setzt das Dokument als HTML, dieses Modul zeichnet das Ergebnis Wort für Wort in ein PDF.
 // Die mitgelieferten Schriften haben dieselben Zeichenbreiten wie Calibri, Arial, Times New Roman und Courier New.
@@ -19,6 +22,12 @@ function familyFor(css) {
   if (/arial|helvetica|verdana|tahoma|segoe|liberation sans/.test(name)) return 'arimo'
   return 'carlito'
 }
+// Zeilenhöhe im Verhältnis zur Schriftgröße, gemessen an den Schriften, die Word mitbringt. Für andere gilt die des Ersatzes.
+const HEIGHTS = {
+  carlito: 1.2207, arimo: 1.1499, tinos: 1.1499, cousine: 1.1328,
+  cambria: 1.1724, consolas: 1.1709, garamond: 1.125, georgia: 1.1362, 'palatino linotype': 1.3491, tahoma: 1.207, verdana: 1.2153,
+}
+const heightOf = (css) => HEIGHTS[css.split(',')[0].replace(/["']/g, '').trim().toLowerCase()] ?? HEIGHTS[familyFor(css)]
 export const fontStack = (name) => { const family = familyFor(name); return `paperskip-${family}-latin, paperskip-${family}-latin-ext, sans-serif` }
 const styleKey = (cs) => `${+cs.fontWeight >= 600 ? 700 : 400}-${cs.fontStyle === 'normal' ? 'normal' : 'italic'}`
 
@@ -48,23 +57,45 @@ export async function typeset(fill) {
   }
 }
 
+/** Setzt unsere Schriften ein und die Zeilen so hoch wie Word. */
 function useOwnFonts(host) {
-  host.querySelectorAll('*').forEach((el) => {
-    const stack = fontStack(getComputedStyle(el).fontFamily)
+  const looks = new Map([...host.querySelectorAll('*')].map((el) => {
+    const cs = getComputedStyle(el)
+    return [el, { font: cs.fontFamily, size: parseFloat(cs.fontSize), line: parseFloat(cs.lineHeight) }]
+  }))
+  const inside = new Map() // Absatz -> Aussehen seiner Textstücke. Nur sie zählen, nicht die Schrift des Absatzes selbst.
+  for (const { parentElement } of textNodes(host)) {
+    const p = parentElement.closest('p')
+    if (p) inside.set(p, [...inside.get(p) ?? [], looks.get(parentElement)])
+  }
+  for (const [el, look] of looks) {
+    const texts = inside.get(el) ?? [look]
+    const { font, size } = texts.reduce((a, b) => (b.size < a.size ? b : a)), height = heightOf(font), times = look.line / look.size
     el.style.hyphens = el.style.webkitHyphens = 'manual' // sonst trennt der Browser Wörter, wo Word es nicht tut
-    el.style.fontFamily = stack
-  })
+    el.style.fontFamily = fontStack(font)
+    if (inside.has(el)) el.style.fontSize = `${size}px`
+    if (el.closest('sup, sub')) el.style.lineHeight = 0 // Hochgestelltes macht die Zeile nicht höher
+    else if (times >= ATLEAST) el.style.lineHeight = `${Math.max(height * size, (times - ATLEAST) / 10 / PT)}px`
+    else if (times >= TIMES || Number.isNaN(times)) {
+      const factor = times >= TIMES ? (times - TIMES) / 100 : 1
+      el.style.lineHeight = height * factor
+      // Der Browser verteilt zusätzlichen Platz über und unter die Zeile, Word legt ihn darunter
+      if (inside.has(el) && factor > 1) el.dataset.hoch = Math.max(...texts.map((t) => t.size * heightOf(t.font))) * (factor - 1) / 2
+    }
+  }
 }
 
 /** @returns {{pdf: Uint8Array, fields: Object[][], spots: Object[][]}} je Seite Felder (Lage als Anteil der Seite) und Absatzanfänge (Punkt) */
 export async function docxToPdf(bytes) {
-  const { blob, fields } = await prepare(bytes)
+  const { blob, fields, pages } = await prepare(bytes)
   return typeset(async (host, styles) => {
     await renderAsync(blob, host, styles, {
       className: 'paperskipdocx', inWrapper: false, ignoreLastRenderedPageBreak: false, experimental: true, useBase64URL: true,
       renderAltChunks: false, // eingebettetes HTML aus fremden Dateien bleibt draußen
     })
-    for (const section of host.querySelectorAll('section')) { // ohne Seitenangabe im Dokument: A4 mit 2,5 cm Rand
+    const sections = host.querySelectorAll('section')
+    for (const section of sections) { // ohne Seitenangabe im Dokument: A4 mit 2,5 cm Rand
+      if (sections.length === pages) section.dataset.ganz = true // so viele Seiten zählt auch Word, also ist jede genau ein Blatt
       if (!section.style.width) section.style.width = '595.3pt'
       if (!section.style.minHeight) section.style.minHeight = '841.9pt'
       if (!section.style.paddingTop) section.style.padding = '70.9pt'
@@ -76,7 +107,11 @@ export async function docxToPdf(bytes) {
     }
     const boxes = textBoxes(host)
     resolveNumbering(host)
-    for (const p of host.querySelectorAll('p')) if (!p.textContent && !p.querySelector('img, div, br')) p.append(document.createElement('br')) // eine Leerzeile ist so hoch wie jede andere
+    for (const p of host.querySelectorAll('p')) { // Absätze, an denen nur ein Textfeld hängt, sind trotzdem eine Zeile
+      if (textNodes(p).some((n) => n.parentElement.closest('p') === p) || p.querySelector('img')) continue
+      p.append(document.createElement('span'))
+      p.lastChild.textContent = NOTHING
+    }
     useOwnFonts(host)
     placeMarks(host)
     await Promise.all([...host.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
@@ -98,20 +133,23 @@ async function prepare(bytes) {
   let fields = []
   const parse = async (file) => new DOMParser().parseFromString(await file.async('string'), 'application/xml')
   const styles = zip.file('word/styles.xml') && await parse(zip.file('word/styles.xml'))
-  for (const file of zip.file(/^word\/(document|header\d*|footer\d*)\.xml$/)) {
+  for (const file of zip.file(/^word\/(document|styles|numbering|footnotes|endnotes|header\d*|footer\d*)\.xml$/)) {
     const doc = await parse(file)
     if (doc.querySelector('parsererror')) continue
     markPageNumbers(doc)
     markFloating(doc)
     markDirections(doc)
+    markLines(doc)
     if (styles) markDefaultStyle(doc, styles)
     if (file.name === main.name) {
       markParagraphs(doc)
       fields = markFields(doc)
     }
+    markEmptyLines(doc)
     zip.file(file.name, new XMLSerializer().serializeToString(doc))
   }
-  return { blob: await zip.generateAsync({ type: 'blob' }), fields }
+  const pages = +/<Pages>(\d+)</.exec(await zip.file('docProps/app.xml')?.async('string'))?.[1]
+  return { blob: await zip.generateAsync({ type: 'blob' }), fields, pages }
 }
 
 // ---------- Nachbearbeitung im DOM ----------
@@ -360,6 +398,12 @@ function paginate(section, fields) {
   const atoms = ops.filter((o) => ['text', 'image', 'field'].includes(o.kind) && o.at === undefined)
   const slack = footer?.textContent.trim() ? 4 : Math.min(40, reserve / 2)
 
+  // Word hat hier alles auf ein Blatt bekommen. Ist unser Satz etwas höher, rücken die Zeilen zusammen, statt ein Blatt anzuhängen.
+  const bottom = atoms.reduce((low, a) => Math.max(low, a.top + a.height), top), tight = available / (bottom - top)
+  if (section.dataset.ganz && bottom > top + available + slack && tight > 0.85) {
+    for (const o of ops) if (!o.fixed) for (const key of ['top', 'baseline', 'y0', 'y1', 'at']) if (o[key] !== undefined) o[key] = top + (o[key] - top) * tight
+  }
+
   const cuts = [top]
   while (!section.dataset.fest) { // Excel-Blätter sind schon aufgeteilt
     const start = cuts.at(-1), limit = start + available + slack
@@ -460,14 +504,21 @@ function collect(root, originX, originY) {
   const ops = []
   let field = null
   const rel = (r) => ({ left: r.left - originX, top: r.top - originY, width: r.width, height: r.height })
+  const turnOf = (el, cs) => (!cs.writingMode.startsWith('vertical') ? 0 : el.closest(`[style*="${UPWARD}"]`) ? 90 : -90)
+  /** Was in der Zeile steht, rückt an ihren oberen Rand (siehe `hoch` in useOwnFonts). */
+  const inLine = (raw, el, cs) => {
+    const r = rel(raw), lift = +(el.closest('p')?.dataset.hoch ?? 0), turn = turnOf(el, cs)
+    if (turn) r.left -= Math.sign(turn) * lift
+    else r.top -= lift
+    return r
+  }
 
   const visitText = (node) => {
     const el = node.parentElement, cs = getComputedStyle(el)
     if (cs.visibility === 'hidden') return
     const family = /paperskip-(\w+)-latin/.exec(cs.fontFamily)?.[1] ?? 'carlito'
     const base = { family, style: styleKey(cs), size: parseFloat(cs.fontSize), css: cs.color, ...parseColor(cs.color) }
-    const deco = decoration(el)
-    const turn = !cs.writingMode.startsWith('vertical') ? 0 : el.closest(`[style*="${UPWARD}"]`) ? 90 : -90
+    const deco = decoration(el), turn = turnOf(el, cs)
     const range = document.createRange()
     const emit = (start, end) => {
       range.setStart(node, start)
@@ -478,7 +529,7 @@ function collect(root, originX, originY) {
         return
       }
       if (!rects.length) return
-      const r = rel(rects[0])
+      const r = inLine(rects[0], el, cs)
       if (field) {
         const cell = el.closest('td')?.getBoundingClientRect()
         ops.push({ kind: 'field', ...field, ...r, cellRight: cell ? cell.right - originX - 4 : Infinity })
@@ -515,7 +566,7 @@ function collect(root, originX, originY) {
     const { color, alpha } = parseColor(cs.backgroundColor)
     const rects = inline ? [...el.getClientRects()] : [el.getBoundingClientRect()]
     for (const raw of rects) {
-      const r = rel(raw)
+      const r = inline ? inLine(raw, el, cs) : rel(raw)
       if (alpha > 0 && el.nodeName !== 'SECTION') ops.push({ kind: 'fill', ...r, color, alpha })
       const collapsed = cs.borderCollapse === 'collapse'
       const side = (name, x0, y0, x1, y1, nx, ny) => {
@@ -534,7 +585,10 @@ function collect(root, originX, originY) {
       side('Left', l, t, l, b, 1, 0)
       side('Right', rr, t, rr, b, -1, 0)
     }
-    if (el.nodeName === 'IMG') ops.push({ kind: 'image', ...rel(el.getBoundingClientRect()), src: el.src, element: el })
+    if (el.nodeName === 'IMG') {
+      const raw = el.getBoundingClientRect()
+      ops.push({ kind: 'image', ...(el.closest('[data-frei]') ? rel(raw) : inLine(raw, el, cs)), src: el.src, element: el })
+    }
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) visitText(child)
       else if (child.nodeType === Node.ELEMENT_NODE && !/^(STYLE|SCRIPT)$/.test(child.nodeName)) visit(child)

@@ -120,6 +120,30 @@ export function markDefaultStyle(doc, styles) {
   }
 }
 
+/**
+ * Word misst Zeilen an der natürlichen Höhe der Schrift, docx-preview an der Schriftgröße, und „Mindestens“ zählt es dazu.
+ * Damit word.js selbst rechnen kann, reist die Angabe als übergroßer Faktor mit: TIMES + Faktor × 100 oder ATLEAST + Punkt × 10.
+ */
+export const TIMES = 10000, ATLEAST = 20000
+export function markLines(doc) {
+  for (const spacing of all(doc, 'spacing')) {
+    const line = Math.min(parseInt(attr(spacing, 'line')), 20000), rule = attr(spacing, 'lineRule')
+    if (!(line > 0) || rule === 'exact') continue
+    spacing.setAttributeNS(W, 'w:line', Math.round((rule === 'atLeast' ? ATLEAST + line / 2 : TIMES + line / 2.4) * 240))
+    spacing.setAttributeNS(W, 'w:lineRule', 'auto')
+  }
+}
+
+/** Eine Leerzeile ist so hoch wie ihre Absatzmarke. docx-preview kennt deren Schrift nicht, also bekommt sie ein Zeichen ohne Breite. */
+export const NOTHING = '\u200B'
+export function markEmptyLines(doc) {
+  for (const p of doc.getElementsByTagNameNS(doc.documentElement.namespaceURI, 'p')) {
+    if (all(p, 'r').length) continue
+    const look = kids(kids(p, 'pPr')[0] ?? p, 'rPr')[0], run = p.appendChild(textRun(doc, NOTHING))
+    if (look) run.prepend(look.cloneNode(true))
+  }
+}
+
 /** Textrichtung und Innenabstand eines Textfelds gehen bei docx-preview verloren. Sie reisen deshalb als CSS an seiner Form mit. */
 export const UPWARD = 'rotate(180deg)' // so dreht docx-preview auch Tabellenzellen, die von unten nach oben laufen
 export function markDirections(doc) {

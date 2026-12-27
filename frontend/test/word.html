@@ -28,6 +28,12 @@ const boxDoc = await pdfjs.getDocument({ data: box.pdf.slice(), standardFontData
 const way = Object.fromEntries((await (await boxDoc.getPage(1)).getTextContent()).items.map((t) => [t.str, Math.sign(Math.round(t.transform[1]))])) // 1 läuft nach oben, -1 nach unten
 const turned = boxDoc.numPages === 1 && way['Unterschrift der Leitung'] === 1 && way['Aufwärts'] === 1 && way['Abwärts'] === -1 && way['Waagerecht'] === 0
 const anchored = [...out.spots, ...box.spots].every((page) => page.length && page.every((s) => Number.isInteger(s.p ?? 0)))
-document.title = ok && turned && (location.search || anchored) ? 'bestanden' : 'FEHLGESCHLAGEN'
+// Zeilenabstände in Punkt, gerechnet wie Word: natürliche Höhe der Schrift × Faktor. Je Fall liegen zwei Zeilen zwischen X1 und X3.
+const due = { A: 12.65, B: 18.97, C: 14.49, D: 20, E: 12.65, F: 15, G: 25.3, H: 9.2, I: 8.62, J: 12.65, K: 12.65, L: 13.37 }
+const lineDoc = await pdfjs.getDocument({ data: (await docxToPdf(new Uint8Array(await (await fetch('/test/fixtures/zeilen.docx')).arrayBuffer()))).pdf, standardFontDataUrl: '/pdfjs/standard_fonts/' }).promise
+const y = Object.fromEntries((await (await lineDoc.getPage(1)).getTextContent()).items.map((t) => [t.str.slice(0, 2), t.transform[5]]))
+const wrong = Object.entries(due).map(([k, d]) => [k, d, +((y[k + 1] - y[k + 3]) / 2).toFixed(2)]).filter(([, d, is]) => !(Math.abs(d - is) < 0.1))
+if (wrong.length) console.error('Zeilenabstand [Fall, soll, ist]', JSON.stringify(wrong))
+document.title = ok && turned && !wrong.length && (location.search || anchored) ? 'bestanden' : 'FEHLGESCHLAGEN'
 } catch (e) { document.title = 'Fehler'; document.body.append(e.stack); console.error(e) }
 </script>
