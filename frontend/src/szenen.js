@@ -2,7 +2,7 @@ import { clamp, part, track } from './bogen.js'
 import { stuecke, unterschrift } from './bilder.js'
 import { h, icon } from './dom.js'
 
-// Die Szenen am Himmel des „Papierflugs“: Dieselben Blätter wandern von einer Funktion zur nächsten. Alles hängt nur von der Zeit `u` ab,
+// Die Szenen am Himmel der Startseite: Dieselben Blätter wandern von einer Funktion zur nächsten. Alles hängt nur von der Zeit `u` ab,
 // deshalb läuft es beim Zurückrollen rückwärts. Szene i spielt von u = i bis i + 1, Szene 0 ist die Unterschrift.
 // Maße in Blattbreiten ab der Bildmitte. Ein Blatt ist 320 × 420 gezeichnet.
 

@@ -2,10 +2,10 @@
 
 ## 1.3 (27. Dezember 2026)
 
-- Eine neue Gestaltung, „Papierflug“: Die Seiten drehen sich auf einem großen Rad vorbei, die Werkzeuge schweben darunter. Mausrad, Trackpad, Ziehen oder ein Klick auf die Nachbarseite blättern.
-- Im Papierflug liegen die zuletzt geöffneten Dateien als Karten bereit. Weiter unten zeigt die Startseite jede Funktion in einer eigenen Szene.
-- Die Unterschriftsmappe ist aufgeteilt wie bisher, hat aber neue Farben, Knöpfe und Bewegungen, passend zum Papierflug.
-- „Aufgeräumter Tisch“ gibt es nicht mehr. Wer ihn gewählt hatte, sieht jetzt die Unterschriftsmappe. Wechseln geht in den Einstellungen unter „Aussehen“.
+- Neue Startseite: Die zuletzt geöffneten Dateien liegen als Karten bereit. Beim Herunterrollen zeigt jede Funktion in einer eigenen Szene, was sie kann.
+- Zwei Gestaltungen für die Arbeit am Dokument: Im „Klemmbrett“ liegt eine Seite fest vor dir, die Werkzeuge sind rechts. So war PaperSkip bisher aufgeteilt, jetzt mit neuen Farben, Knöpfen und Bewegungen.
+- Neu ist das „Karussell“: Die Seiten drehen sich auf einem großen Rad vorbei, die Werkzeuge schweben darunter. Mausrad, Trackpad, Ziehen oder ein Klick auf die Nachbarseite blättern.
+- Gewechselt wird in den Einstellungen unter „Aussehen“. Den „Aufgeräumten Tisch“ gibt es nicht mehr, wer ihn gewählt hatte, sieht jetzt das „Klemmbrett“.
 
 ## 1.2 (27. Dezember 2026)
 

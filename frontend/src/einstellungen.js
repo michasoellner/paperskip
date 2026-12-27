@@ -22,8 +22,8 @@ const pictures = {
   flug: `${[[-38, 2.4], [-19, 0.6], [0, 0], [19, 0.6], [38, 2.4]].map(([turn]) => `<rect class="s-blatt" x="48" y="9" width="24" height="33.6" rx="1.5" transform="rotate(${turn / 1.45} 60 92)"/>`).join('')}<rect class="s-leiste" x="28" y="52" width="64" height="12" rx="6"/><path class="s-strich" d="M38 58h6M51 58h6M64 58h6M77 58h5"/>`,
 }
 const designs = [
-  ['mappe', 'Unterschriftsmappe', 'Eine Seite groß, die übrigen links daneben. Die Werkzeuge liegen rechts.'],
-  ['flug', 'Papierflug', 'Die Seiten drehen sich auf einem großen Rad vorbei. Die Werkzeuge schweben darunter.'],
+  ['mappe', 'Klemmbrett', 'Eine Seite liegt fest vor dir, die übrigen links daneben. Die Werkzeuge liegen rechts.'],
+  ['flug', 'Karussell', 'Die Seiten drehen sich auf einem großen Rad vorbei. Die Werkzeuge schweben darunter.'],
 ]
 
 /** Was beim Öffnen gilt, nur in der App: Doppelklick und Startseite. */
@@ -51,7 +51,7 @@ function opening() {
 
 function design() {
   const now = state.flight ? 'flug' : 'mappe'
-  return [h('fieldset', { class: 'gestaltungen' }, h('legend', {}, 'So sieht PaperSkip aus'), designs.map(([name, title, text]) => {
+  return [h('fieldset', { class: 'gestaltungen' }, h('legend', {}, 'So liegen deine Seiten beim Arbeiten'), designs.map(([name, title, text]) => {
     const picture = h('span', { class: 'bildchen', 'aria-hidden': 'true' })
     picture.innerHTML = `<svg viewBox="0 0 120 70">${pictures[name]}</svg>` // eigene, mitgelieferte Zeichnung
     return h('label', {}, h('input', { type: 'radio', name: 'gestaltung', value: name, checked: name === now, 'aria-describedby': `g-${name}`, onchange: () => setLook(name) }),

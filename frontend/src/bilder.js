@@ -1,4 +1,4 @@
-// Bilder der Gestaltung „Papierflug“: alle selbst gezeichnet, als Scherenschnitt aus übereinander liegenden Papierlagen.
+// Bilder der Startseite: alle selbst gezeichnet, als Scherenschnitt aus übereinander liegenden Papierlagen.
 // Jede Lage wirft einen Schatten auf die darunter, das Korn darüber (`korn`) macht aus Flächen Papier. 300 × 396, oben links steht der Titel.
 
 const c = { muschel: '#F1ECEA', creme: '#FBF5EC', sand: '#EBC9AE', pfirsich: '#DDAD95', koralle: '#D0785E', rose: '#BF9FA5', flieder: '#B0AEC6', eis: '#BAD9E6', hafen: '#7DA3BB', schiefer: '#4C6165', tief: '#2C4A63', nacht: '#232B45', tinte: '#1F2430', licht: '#F6DC9A' }
@@ -101,17 +101,3 @@ export const stuecke = {
 }
 /** Unterschrift, 300 breit. Sie endet mit einem Punkt. */
 export const unterschrift = { zug, punkt: [292, 236] }
-
-// ---------- Pixel-Zeichen: 9 × 9, daraus entsteht die Überschrift ----------
-
-const farben = { k: 'currentColor', b: c.hafen, w: c.creme, p: c.pfirsich, r: c.koralle }
-const muster = {
-  flieger: '........k ......kkw ....kkwwk ..kkwwwk. kkwwwwkb. ..kkwkbb. ....kbk.. ....kk... ....k....',
-  blatt: '.kkkkk... .kwwwkk.. .kwwwkkk. .kbbbwwk. .kwwwwwk. .kbbbbwk. .kwwwwwk. .kbbwwwk. .kkkkkkk.',
-  stift: '......kk. .....kppk ....kpppk ...kpppk. ..kpppk.. .kwppk... .kwwk.... .kkk..... k........',
-  stempel: '...kkk... ..krrrk.. ..krrrk.. ...krk... ...krk... .kkrrrkk. krrrrrrrk kkkkkkkkk .bbbbbbb.',
-  schere: '.k.....k. .kk...kk. ..kk.kk.. ...kkk... ....k.... ..kk.kk.. .krk.krk. .krk.krk. ..k...k..',
-  schloss: '...kkk... ..k...k.. ..k...k.. .kkkkkkk. .kpppppk. .kppkppk. .kppkppk. .kpppppk. .kkkkkkk.',
-  haken: '......... ........k .......kb ......kb. .k...kb.. .bk.kb... ..bkb.... ...b..... .........',
-}
-export const pixel = Object.values(muster).map((rows) => `<svg viewBox="0 0 9 9" shape-rendering="crispEdges">${rows.split(' ').flatMap((row, y) => [...row].map((k, x) => (k === '.' ? '' : `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${farben[k]}"/>`))).join('')}</svg>`)

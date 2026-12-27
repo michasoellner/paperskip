@@ -10,8 +10,8 @@ export const state = {
   order: false, // die Reihenfolge der Formularfelder ist zu sehen und lässt sich anklicken
   busy: false,
   reading: false, // Leseansicht: nur die Seite, ohne Leisten
-  flight: false, // Gestaltung „Papierflug“, sonst „Unterschriftsmappe“
-  tool: null, // im „Papierflug“: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
+  flight: false, // Gestaltung „Karussell“, sonst „Klemmbrett“
+  tool: null, // im „Karussell“: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
 }
 /** Dateien: {doc, bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
 export const sources = {}

@@ -1,7 +1,7 @@
 import { chase, mix, onArc, rest, step } from './bogen.js'
 import { calm } from './dom.js'
 
-// „Papierflug“: Die Seiten liegen auf einem großen Rad. Die aufgeschlagene steht gerade in der Mitte, ihre Nachbarn neigen sich
+// „Karussell“: Die Seiten liegen auf einem großen Rad. Die aufgeschlagene steht gerade in der Mitte, ihre Nachbarn neigen sich
 // links und rechts davon weg. In Ruhe hat sie keine Verschiebung, deshalb stimmen Klicks, Text und Ziehen wie in den anderen Ansichten.
 
 const REACH = 3 // so viele Nachbarn je Seite sind höchstens zu sehen

@@ -1,10 +1,10 @@
 import { isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu } from './backend.js'
-import { $, button, emblem, h, keyOf, slogan, toast } from './dom.js'
+import { $, h, toast } from './dom.js'
 import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFile, unlock } from './dateien.js'
 import { finishField, land, pageReady, places, pickAllFields, pickedItem, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
 import { openFlight, pileSpot, wake } from './flug.js'
-import { addFromDevice, deviceButton, receivePages } from './geraet.js'
+import { addFromDevice, receivePages } from './geraet.js'
 import { openSettings } from './einstellungen.js'
 import { renderOutline } from './inhalt.js'
 import { renderReading, toggleReading } from './leseansicht.js'
@@ -12,7 +12,7 @@ import { closeSearch, openSearch, searchAgain, selectPage } from './lesen.js'
 import { renderHead } from './kopf.js'
 import { closeTool, receiveSignature, renderTools } from './panels.js'
 import { cardPlaces, cardReady, landCards, renderRegister } from './register.js'
-import { recentBox, showRecent } from './zuletzt.js'
+import { showRecent } from './zuletzt.js'
 import { changed, facts, isLocked, onChange, onReady, onRefused, pages, redo, state, undo } from './store.js'
 
 // ---------- Dateien ablegen ----------
@@ -35,16 +35,8 @@ function renderWelcome() {
   const start = $('#start'), was = start.hidden
   start.hidden = pages().length > 0
   if (start.hidden) return
-  const look = state.flight ? 'flug' : 'schlicht', other = start.dataset.look !== look
-  if (state.flight && (was || other)) openFlight()
-  if (other) start.dataset.look = look
-  if (was || other) showRecent()
-  if (state.flight) return wake()
-  if (other) start.replaceChildren(h('div', { class: 'willkommen' }, emblem(), slogan(),
-    h('h1', {}, 'Leg deine PDFs hier ab'),
-    h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word und Excel gehen auch.'),
-    h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }), deviceButton('Foto oder Scan vom iPhone')),
-    h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.'), recentBox))
+  if (was) { openFlight(); showRecent() }
+  wake()
 }
 
 // ---------- Größe der Oberfläche ----------
@@ -128,8 +120,9 @@ onChange(() => {
   const any = pages().length > 0, body = document.body.classList, next = !any ? 'start' : state.open ? 'seite' : 'alle'
   const from = view && next !== view && { start: null, alle: cardPlaces, seite: state.flight ? places : cardPlaces }[view]?.() // bevor die Ansicht wechselt
   renderReading()
-  body.toggle('flug', state.flight)
-  body.toggle('mit-leiste', state.flight && !state.reading)
+  const floats = state.flight || !any // die Startseite ist in beiden Gestaltungen dieselbe
+  body.toggle('flug', floats)
+  body.toggle('mit-leiste', floats && !state.reading)
   body.toggle('leerer-tisch', !any)
   $('.sprung').hidden = !any || state.reading
   $('.sprung').textContent = state.flight ? 'Zu den Werkzeugen' : 'Zum Schreibzeug'
@@ -149,8 +142,7 @@ onChange(() => {
   renderTools()
   if (view && next !== view) {
     const come = view === 'start' ? (id, i) => pileSpot(i) : (id) => from?.get(id)
-    if (next === 'seite' && state.flight) land(come)
-    if (next === 'alle') landCards(come)
+    next === 'seite' && state.flight ? land(come) : next !== 'start' && landCards(come)
   }
   view = next
 })

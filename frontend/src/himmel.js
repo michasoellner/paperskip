@@ -1,4 +1,4 @@
-// Der Himmel im „Papierflug“: ziehende Wolken, auf der Grafikkarte gerechnet. Ohne sie bleibt der Farbverlauf aus flug.css stehen.
+// Der Himmel der Startseite: ziehende Wolken, auf der Grafikkarte gerechnet. Ohne sie bleibt der Farbverlauf aus flug.css stehen.
 // Auf der Reise vergeht ein Tag: `hour` 0 ist Morgen, 1 Mittag, 2 goldener Nachmittag, 3 Abend. `lift` hebt die Ansicht über die Wolken.
 
 const vertex = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }'

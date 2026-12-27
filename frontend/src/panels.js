@@ -9,7 +9,7 @@ import { renderToolbar } from './leiste.js'
 import { changed, commit, isLocked, pageById, pages, state } from './store.js'
 
 // Das Schreibzeug rechts: immer offen, damit die Seite beim Werkzeugwechsel nie ihre Größe ändert.
-// Im „Papierflug“ liegen dieselben Abschnitte einzeln in der Leiste unten, siehe leiste.js.
+// Im „Karussell“ liegen dieselben Abschnitte einzeln in der Leiste unten, siehe leiste.js.
 
 const root = $('#zeug')
 const unfolded = new Set() // aufgeklappte Abschnitte
@@ -80,7 +80,7 @@ function orderPanel(page) {
     ].flat() : h('p', {}, 'Auf dieser Seite gibt es keine Felder.'))
 }
 
-// Im „Papierflug“ steht der Satz aus satz.js über der Leiste, Hinweise im Abschnitt entfallen dort.
+// Im „Karussell“ steht der Satz aus satz.js über der Leiste, Hinweise im Abschnitt entfallen dort.
 const say = (message) => !state.flight && h('p', { class: 'hinweis', role: 'status' }, message)
 const note = (text, props = {}) => !state.flight && h('p', props, text)
 /** Statt der Werkzeuge, solange ein schreibgeschütztes PDF nur zum Lesen offen ist. */
@@ -341,7 +341,7 @@ export function passwort() {
       note('Gut merken: Ohne Passwort bleibt die Datei zu, auch für PaperSkip.', { class: 'klein' })))
 }
 
-/** Im „Papierflug“: legt das Werkzeug weg, die Leiste zeigt wieder alle. */
+/** Im „Karussell“: legt das Werkzeug weg, die Leiste zeigt wieder alle. */
 export function closeTool() {
   hint = state.tool = state.hand = null
   state.writes = state.order = false

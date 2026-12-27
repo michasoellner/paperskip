@@ -1,5 +1,5 @@
-import { backOut, chase, clamp, easeInOut, easeOut, fan, mix, part, pile, scatter, TALL, wheel } from './bogen.js'
-import { karten, korn, pixel, stuecke } from './bilder.js'
+import { backOut, chase, clamp, easeInOut, fan, mix, part, pile, scatter, TALL, wheel } from './bogen.js'
+import { karten, korn, stuecke } from './bilder.js'
 import { $, button, calm, emblem, h, keyOf, slogan } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { deviceButton } from './geraet.js'
@@ -8,15 +8,14 @@ import { state } from './store.js'
 import { buildStage, END, scenes } from './szenen.js'
 import { recentBox, showRecent, takeRecent } from './zuletzt.js'
 
-// Startseite der Gestaltung „Papierflug“: eine Reise durch Scrollen. Oben liegt alles, was man zum Anfangen braucht. Weiter unten
+// Startseite: eine Reise durch Scrollen. Oben liegt alles, was man zum Anfangen braucht. Weiter unten
 // streuen sich die Karten, werden ein Stapel, dann ein Rad mit allem, was PaperSkip kann. Der Himmel geht auf, eine Unterschrift
 // entsteht, und von dort führt die Reise durch einen Tag lang Himmel von Funktion zu Funktion, siehe szenen.js.
 // Alles richtet sich nach der Rollposition. Gerechnet wird nur, solange sich etwas bewegt.
 
-const start = $('#start'), title = 'Leg deine PDFs hier ab', FAN = 6
+const start = $('#start'), FAN = 6
 let ui = null // Elemente, sobald die Startseite einmal aufgebaut ist
 let size, running = 0, last = 0, born = 0, read = 0 // read: geglättete Rollposition
-let seen = false // der große Auftakt läuft einmal je Programmstart
 let pointer = null, over = false, dropping = 0, panel = 0, picture = null, skyTime = 0, recents = 0, painted = false
 
 // Wo auf dem Weg nach unten was geschieht, gemessen in Fensterhöhen
@@ -33,8 +32,6 @@ const words = (text, from = 0) => text.split(' ').flatMap((w, i) => [i ? ' ' : '
 const image = (name, props) => h('img', { src: stuecke[name], alt: '', draggable: false, ...props })
 
 function build() {
-  const letters = [...title].map((c) => h('span', { class: 'buchstabe-flug' }, c === ' ' ? '\u00a0' : c))
-  const signs = pixel.map((one) => { const el = h('span', { class: 'pixel' }); el.innerHTML = one; return el })
   const cards = karten.map(({ titel, farbe }, i) => {
     const art = h('div', { class: 'seite-bild', 'aria-hidden': 'true' }, h('canvas', { width: 600, height: 792 }), h('b', { style: `color:${farbe}` }, titel)), body = h('div', { class: 'koerper' }, art)
     return { el: h('div', { class: 'flugkarte' }, body), body, art, i, pose: null, flip: 0, lift: 0 }
@@ -47,8 +44,8 @@ function build() {
   const canvas = h('canvas', { 'aria-hidden': 'true' })
   const live = h('p', { class: 'handgriff', 'aria-hidden': 'true' })
   const stage = buildStage()
-  const hero = h('header', { class: 'auftakt' }, slogan(),
-    h('h1', { 'aria-label': title }, h('span', { class: 'zeile-flug', 'aria-hidden': 'true' }, letters), h('span', { class: 'pixelreihe', 'aria-hidden': 'true' }, signs)),
+  const line = h('span', {}, 'Leg deine PDFs hier ab')
+  const hero = h('header', { class: 'auftakt' }, slogan(), h('h1', {}, line),
     h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word und Excel gehen auch.'),
     h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }), deviceButton('Foto oder Scan vom iPhone')),
     h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.'))
@@ -67,7 +64,7 @@ function build() {
   const reise = h('div', { class: 'reise' }, hero, h('div', { class: 'buehne' }, process, recentTitle, deck, more, dawn, end))
   const plane = image('flieger', { class: 'flieger' })
   hero.append(plane)
-  ui = { reise, hero, letters, signs, cards, canvas, stage, texts, live, process, dawn, end, more, plane, recentTitle, deck }
+  ui = { reise, hero, line, cards, canvas, stage, texts, live, process, dawn, end, more, plane, recentTitle, deck }
 }
 
 /** Malt die Karten einmal auf. Als SVG würde ihr Korn beim Bewegen in jedem Bild neu gerechnet. */
@@ -91,45 +88,23 @@ function measure() {
   set('--hoch', height)
   set('--karte', size.card)
   set('--titel', Math.min(w * 0.082, height * 0.135))
-  const wide = ui.letters.reduce((sum, el) => sum + el.offsetWidth, 0)
+  const wide = ui.line.offsetWidth
   if (wide > w - 48) set('--titel', (Math.min(w * 0.082, height * 0.135) * (w - 48)) / wide)
   set('--satz', Math.min(w * 0.052, height * 0.082))
   set('--wort', Math.min(w * 0.054, height * 0.1))
   size.sheet = Math.min(w * 0.31, height * 0.42)
   set('--blatt', size.sheet)
-  ui.edges = ui.letters.map((el) => el.offsetLeft)
-  ui.edges.push(ui.letters.at(-1).offsetLeft + ui.letters.at(-1).offsetWidth)
-  ui.sign = ui.signs[0].offsetWidth
-  ui.x = null
 }
 
-// ---------- Auftakt: Papierflieger, Pixel-Zeichen, Überschrift ----------
+// ---------- Auftakt: Ein Papierflieger zieht durchs Bild, die Überschrift blendet ein (flug.css) ----------
 
-const LAND = 1.05, SIGNS = 0.05, MORPH = 1.7, STEP = 0.08, headEnd = MORPH + STEP * title.length + 0.5
-function drawTitle(t, dt) {
-  const { letters, signs, edges, sign, plane } = ui, gap = sign * 0.26, count = clamp(Math.floor((t - MORPH) / STEP) + 1, 0, letters.length)
-  const left = Math.ceil((signs.length * (letters.length - count)) / letters.length), used = signs.length - left
-  const whole = edges[count] + (left ? (count ? gap * 1.8 : 0) + left * (sign + gap) - gap : 0), from = -whole / 2
-  const goal = [from, from + edges[count] + (count ? gap * 1.8 : 0)], k = ui.x && t < headEnd ? chase(0.2, dt) : 1
-  ui.x = ui.x ? mix(ui.x, goal, k) : goal
-  letters[0].parentNode.style.transform = `translateX(${ui.x[0]}px)`
-  letters.forEach((el, i) => { const q = easeOut(part(t, MORPH + i * STEP, MORPH + i * STEP + 0.24)); el.style.clipPath = q < 1 ? `inset(-20% ${(1 - q) * 100}% -30% 0)` : '' })
-  signs.forEach((el, i) => {
-    const pop = i ? part(t, LAND + i * SIGNS, LAND + i * SIGNS + 0.32) : part(t, LAND - 0.04, LAND + 0.06), gone = i < used
-    const since = MORPH + (Math.ceil(((i + 1) * letters.length) / signs.length) - 1) * STEP // mit diesem Buchstaben ist seine Zeit um
-    const q = gone ? part(t, since, since + 0.26) : 0, press = Math.min(1, q * 2) // erst zum Strich gedrückt, dann verweht
-    const x = gone ? el.x : ui.x[1] + (i - used) * (sign + gap)
-    if (!gone) el.x = x
-    el.style.transform = `translate(${x}px, ${-sign * 0.08}px) rotate(${-28 * press - 50 * Math.max(0, q * 2 - 1)}deg) scale(${backOut(pop) * (1 + 0.25 * press)}, ${backOut(pop) * (1 - 0.84 * press)})`
-    el.style.opacity = Math.min(1, pop * 4) * (1 - Math.max(0, q * 2 - 1))
-  })
-  plane.hidden = t > LAND + 0.12
-  if (plane.hidden) return
-  const box = ui.hero.querySelector('h1'), y = box.offsetTop + box.offsetHeight * 0.46, end = size.w / 2 + goal[0] + sign / 2, { w, h: tall } = size
-  plane.style.offsetPath = `path("M${-w * 0.08} ${tall * 0.74}C${w * 0.12} ${tall * 0.68} ${w * 0.3} ${tall * 0.42} ${w * 0.4} ${tall * 0.24}S${w * 0.3} ${tall * 0.06} ${w * 0.2} ${tall * 0.2}S${end - w * 0.1} ${y + 30} ${end} ${y}")`
-  plane.style.offsetDistance = `${easeInOut(part(t, 0.02, LAND)) * 40 + part(t, 0.02, LAND) * 60}%`
-  plane.style.opacity = 1 - part(t, LAND, LAND + 0.1)
-  plane.style.scale = 1 - 0.55 * part(t, LAND * 0.55, LAND + 0.05)
+const FLIGHT = 3 // Sekunden
+function flyBy() {
+  const { plane } = ui, w = start.clientWidth, tall = start.clientHeight, spot = (x, y) => `${x * w} ${y * tall}`
+  for (const old of plane.getAnimations()) old.cancel()
+  plane.style.offsetPath = `path("M${spot(-0.1, 0.62)}C${spot(0.08, 0.6)} ${spot(0.24, 0.3)} ${spot(0.44, 0.19)}S${spot(0.88, 0.08)} ${spot(0.9, 0.34)}S${spot(0.8, 0.62)} ${spot(0.73, 0.5)}S${spot(0.8, 0.36)} ${spot(1.12, 0.1)}")`
+  // `scale` würde die Bahn mit verkleinern, `transform` lässt sie, wie sie ist
+  plane.animate([{ offsetDistance: '0%', opacity: 1, transform: 'scale(0.7)' }, { transform: 'scale(1.1)', offset: 0.5 }, { offsetDistance: '100%', opacity: 1, transform: 'scale(0.8)' }], { duration: FLIGHT * 1000, easing: 'cubic-bezier(.3,.35,.6,.8)' })
 }
 
 // ---------- Karten ----------
@@ -189,7 +164,7 @@ function drawCards(p, t, dt) {
 const dark = matchMedia('(prefers-color-scheme: dark)')
 function frame(now) {
   running = 0
-  if (!ui || !state.flight || start.hidden || !ui.reise.isConnected) return
+  if (!ui || start.hidden) return
   const dt = Math.min(50, now - last || 16), top = start.scrollTop
   last = now
   if (!size || size.w !== start.clientWidth || size.h !== start.clientHeight) measure()
@@ -200,8 +175,6 @@ function frame(now) {
   dropping += (wants - dropping) * chase(0.13, dt)
   if (Math.abs(wants - dropping) < 0.002) dropping = wants
 
-  if (t < headEnd || !ui.done) { drawTitle(seen ? 99 : t, dt); ui.done = seen || t >= headEnd }
-  if (t >= headEnd) seen = true
   ui.hero.style.opacity = Math.min(1 - dropping, clamp(1 - top / (size.h * 0.2)))
   ui.hero.inert = top > size.h * 0.3
   ui.recentTitle.style.opacity = Math.min(1 - dropping, 1 - at(p, 'scatter') * 3, part(t, 0.7, 1.2))
@@ -216,10 +189,10 @@ function frame(now) {
   const now12 = clamp(Math.round(turnAt(p)), 0, 11), told = at(p, 'wheel') > 0.5 ? now12 : -1
   if (told !== ui.told) { ui.told = told; ui.live.replaceChildren(...(told < 0 ? ['Zwölf Handgriffe, ein kleines Programm.'] : [h('b', {}, karten[told].titel.replace('\u00ad', '')), ` ${karten[told].satz}`])) }
 
-  if (t > headEnd + 0.4 && read === top && calmed) warmUp()
+  const landed = t > FLIGHT + 0.2 && read === top && calmed
+  if (landed) warmUp()
   drawSky(p, dt)
-  const still = t > headEnd + 0.4 && read === top && calmed && dropping === wants && !ui.moving
-  if (!still) wake()
+  if (!landed || dropping !== wants || ui.moving) wake()
 }
 /** Wo ein Blatt liegt, wenn alle auf dem Stapel in der Mitte warten. */
 export function pileSpot(i) {
@@ -261,7 +234,7 @@ function drawSky(p, dt) {
 // ---------- Anfang, Ende, Zeiger ----------
 
 function showRecents(list) {
-  if (!state.flight || !ui || calm()) return false // ruhig gelesen steht die Liste wie gewohnt unter den Knöpfen
+  if (calm()) return false // ruhig gelesen steht die Liste wie gewohnt unter den Knöpfen
   recents = list.length
   ui.recentTitle.hidden = !recents
   const order = [2, 3, 1, 4, 0] // die neueste liegt in der Mitte
@@ -292,9 +265,9 @@ export function openFlight() {
   over = false
   dropping = panel = 0
   size = null
-  ui.done = false
   for (const card of ui.cards) card.pose = null
-  if (calm()) { ui.hero.append(recentBox); measure(); ui.live.textContent = 'Zwölf Handgriffe, ein kleines Programm.'; for (const el of [ui.process, ui.end, ...ui.texts]) el.classList.add('da'); freeze() }
+  recentBox.remove()
+  if (calm()) { ui.hero.append(recentBox); measure(); ui.live.textContent = 'Zwölf Handgriffe, ein kleines Programm.'; for (const el of [ui.process, ui.end, ...ui.texts]) el.classList.add('da'); freeze() } else flyBy()
   if (document.activeElement === document.body) start.focus({ preventScroll: true }) // damit Leertaste und Pfeile gleich rollen
   wake()
 }
@@ -312,22 +285,18 @@ function freeze() {
     ui.texts[i].querySelector('.oben').after(copy)
   })
 }
-/** Wer etwas tut, wartet nicht auf den Auftakt. */
-const hurry = () => { if (!ui || !state.flight || start.hidden) return; if (!seen) { seen = true; ui.done = false } wake() }
 
-start.addEventListener('scroll', () => { if (!state.flight) return; if (start.scrollTop > 4) hurry(); wake() }, { passive: true })
-addEventListener('resize', () => { if (!state.flight || !ui || start.hidden) return; if (calm()) measure(); else wake() })
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { if (state.flight && ui && !start.hidden) { openFlight(); showRecent() } })
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, hurry, { passive: true })
-start.addEventListener('pointermove', (e) => { if (!state.flight || !size) return; pointer = clamp(e.clientX / size.w); wake() }, { passive: true })
-start.addEventListener('pointerleave', () => { pointer = null; if (state.flight) wake() })
-document.fonts?.addEventListener?.('loadingdone', () => { size = null; if (state.flight) wake() })
+start.addEventListener('scroll', wake, { passive: true })
+addEventListener('resize', () => { if (!ui || start.hidden) return; if (calm()) measure(); else wake() })
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { if (ui && !start.hidden) { openFlight(); showRecent() } })
+start.addEventListener('pointermove', (e) => { if (!size) return; pointer = clamp(e.clientX / size.w); wake() }, { passive: true })
+start.addEventListener('pointerleave', () => { pointer = null; wake() })
+document.fonts?.addEventListener?.('loadingdone', () => { size = null; wake() })
 new MutationObserver(() => {
   const now = document.body.classList.contains('datei-drueber')
   if (now === over) return
   over = now
-  if (over) hurry()
-  if (state.flight) wake()
+  wake()
 }).observe(document.body, { attributeFilter: ['class'] })
 
 // ---------- Nach dem Sichern fliegt ein Papierflieger davon ----------
@@ -338,5 +307,5 @@ addEventListener('gesichert', () => {
   const x = from.left + from.width / 2, y = from.bottom + 6, plane = image('flieger', { class: 'flieger startet' })
   plane.style.offsetPath = `path("M${x} ${y}C${x - 40} ${y + 170} ${x - 300} ${y + 260} ${x - 420} ${y + 150}S${x - 330} ${y - 10} ${x - 210} ${y + 80}S${x + 40} ${y + 60} ${innerWidth + 160} ${-140}")`
   document.body.append(plane)
-  plane.animate([{ offsetDistance: '0%', scale: 0.2, opacity: 0 }, { scale: 1, opacity: 1, offset: 0.12 }, { offsetDistance: '100%', scale: 1.5, opacity: 1 }], { duration: 1900, easing: 'cubic-bezier(.35,.3,.7,.75)' }).finished.finally(() => plane.remove())
+  plane.animate([{ offsetDistance: '0%', transform: 'scale(0.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.12 }, { offsetDistance: '100%', transform: 'scale(1.5)', opacity: 1 }], { duration: 1900, easing: 'cubic-bezier(.35,.3,.7,.75)' }).finished.finally(() => plane.remove())
 })

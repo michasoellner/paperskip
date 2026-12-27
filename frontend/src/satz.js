@@ -1,4 +1,4 @@
-/** Der Satz über der Leiste im „Papierflug“. Er sagt nur, was gerade läuft oder was das Werkzeug in der Hand als Nächstes braucht, sonst bleibt er leer.
+/** Der Satz über der Leiste im „Karussell“. Er sagt nur, was gerade läuft oder was das Werkzeug in der Hand als Nächstes braucht, sonst bleibt er leer.
  *  stock: wie viele Unterschriften oder Stempel zum geöffneten Werkzeug hinterlegt sind. */
 export function sentence({ busy, locked, order, writing, writes, hand, tool, hint, stock }) {
   if (busy) return busy

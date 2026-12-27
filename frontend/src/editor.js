@@ -32,9 +32,9 @@ let zoom = 1 // 1 = Lesegröße
 let wide = false // so breit wie das Fenster statt Lesegröße
 let other = [1, false] // zoom und wide der anderen Ansicht: Leseansicht und Bearbeiten merken sich je ihre Größe
 export const otherSize = () => { [[zoom, wide], other] = [other, [zoom, wide]] }
-/** Im „Papierflug“ und in der Leseansicht passt die ganze Seite ins Fenster und man blättert. */
+/** Im „Karussell“ und in der Leseansicht passt die ganze Seite ins Fenster und man blättert. */
 const leafing = () => state.flight || state.reading
-/** Im „Papierflug“ liegen die Seiten dann auf dem Rad. Vergrößert rollt man wie gewohnt. */
+/** Im „Karussell“ liegen die Seiten dann auf dem Rad. Vergrößert rollt man wie gewohnt. */
 const wheeling = () => state.flight && !wide && zoom <= 1
 let thunk = null // zuletzt gesetzter Stempel, bekommt die Stempel-Animation
 let writing = null // Text, der gerade getippt wird: {item, was, page, area, bar, el}, `was` ist der Stand davor
@@ -175,7 +175,7 @@ export const isWriting = () => !!writing
 // ---------- Seiten zeichnen ----------
 
 const pad = (side) => (state.flight ? parseFloat(getComputedStyle(root)[side]) : 24)
-const headroom = () => pad('paddingTop') // darunter beginnt die Seite, im „Papierflug“ schwebt darüber der Kopf
+const headroom = () => pad('paddingTop') // darunter beginnt die Seite, im „Karussell“ schwebt darüber der Kopf
 const tall = () => root.clientHeight - pad('paddingTop') - pad('paddingBottom')
 const margin = () => (wide ? 24 : root.clientWidth < 420 ? 14 : root.clientWidth < 560 ? 34 : 84)
 /** Lesegröße: so breit wie der Platz, höchstens 660 px oder so groß, dass die ganze Seite ins Fenster passt. */
@@ -249,7 +249,7 @@ $('#zoom').append(
   button('zoomOut', 'Seite kleiner', () => { zoom = Math.max(0.4, zoom / 1.2); renderEditor() }, { only: true }),
   button('zoomIn', 'Seite größer', () => { zoom = Math.min(5, zoom * 1.2); renderEditor() }, { only: true }), wideKnob)
 
-// ---------- „Papierflug“ und Leseansicht: von Seite zu Seite blättern ----------
+// ---------- „Karussell“ und Leseansicht: von Seite zu Seite blättern ----------
 
 function leaf(step) {
   const list = pages(), next = list[list.findIndex((p) => p.id === state.open) + step]

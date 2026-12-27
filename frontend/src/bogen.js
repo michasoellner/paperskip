@@ -1,4 +1,4 @@
-// Rechenkern der Gestaltung „Papierflug“: Wo liegt ein Blatt, wenn alle auf einem großen Bogen stehen, verstreut sind oder aufeinander liegen?
+// Rechenkern der Startseite und des „Karussells“: Wo liegt ein Blatt, wenn alle auf einem großen Bogen stehen, verstreut sind oder aufeinander liegen?
 // Eine Lage ist [x, y, Drehung in Grad, Größe, Deckkraft], x und y meinen die Mitte des Blatts. size: {w, h, card}, card ist die Breite einer Karte.
 
 const DEG = 180 / Math.PI

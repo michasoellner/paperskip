@@ -21,7 +21,7 @@ async function recentButtons() {
     h('span', {}, name), h('span', { class: 'klein' }, folderOf(path))))
 }
 let taker = () => false
-/** Im „Papierflug“ liegen sie als Karten im Fächer. `fn` liefert true, wenn es sie nimmt. */
+/** Auf der Startseite liegen sie als Karten im Fächer. `fn` liefert true, wenn es sie nimmt. */
 export const takeRecent = (fn) => { taker = fn }
 export async function showRecent() {
   const list = await recentButtons()

@@ -68,10 +68,10 @@ Unterschriften, Text und Stempel liegen rechts im Schreibzeug: anklicken, dann a
 
 Das Zahnrad oben rechts (⌘ , oder Strg+,) öffnet die Einstellungen. Dort wechselt man jederzeit, auch mit offenem Dokument:
 
-- **Unterschriftsmappe** (voreingestellt): die Seite groß, die Werkzeuge rechts. So ist sie in dieser Anleitung beschrieben.
-- **Papierflug:** Die Seiten liegen auf einem großen Rad. Man dreht es mit Mausrad oder Trackpad, zieht daran oder klickt auf die Nachbarseite. Die Werkzeuge schweben darunter. Die Startseite zeigt beim Herunterrollen jede Funktion in einer eigenen Szene.
+- **Klemmbrett** (voreingestellt): Eine Seite liegt fest vor dir, die übrigen links daneben, die Werkzeuge rechts. So ist PaperSkip in dieser Anleitung beschrieben.
+- **Karussell:** Die Seiten liegen auf einem großen Rad. Man dreht es mit Mausrad oder Trackpad, zieht daran oder klickt auf die Nachbarseite. Die Werkzeuge schweben darunter.
 
-Beide können dasselbe. Wer im System „Bewegung reduzieren“ eingeschaltet hat, sieht sie ohne Animationen.
+Beide können dasselbe und haben dieselbe Startseite. Sie zeigt beim Herunterrollen jede Funktion in einer eigenen Szene. Wer im System „Bewegung reduzieren“ eingeschaltet hat, sieht alles ohne Animationen.
 
 ## Sichern
 

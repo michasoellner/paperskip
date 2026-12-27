@@ -18,7 +18,6 @@ body {
   cursor: default;
 }
 body.uebersicht { grid-template-columns: minmax(0, 1fr) var(--zeug); }
-body.leerer-tisch { grid-template-columns: minmax(0, 1fr); }
 ::selection { background: var(--auswahl); color: var(--auf-auswahl); }
 h1, h2, p { margin: 0; }
 h1, h2, summary { font-family: var(--form); font-weight: var(--fett); line-height: 1.2; text-wrap: balance; }
@@ -227,7 +226,7 @@ body:not(.uebersicht) .mehr { display: contents; }
 #mitte { position: relative; min-width: 0; }
 .uebersicht #mitte { display: none; }
 #mappe { position: absolute; inset: 0; overflow: auto; padding: var(--a6) 0 5.5rem; overscroll-behavior: contain; }
-body:not(.flug, .leerer-tisch, .vollbild) #mitte::before { content: ''; position: absolute; inset: 0 0 auto; z-index: 5; height: var(--a5); background: linear-gradient(var(--grund), transparent); pointer-events: none; } /* Seiten tauchen weich unter den Kopf */
+body:not(.flug, .vollbild) #mitte::before { content: ''; position: absolute; inset: 0 0 auto; z-index: 5; height: var(--a5); background: linear-gradient(var(--grund), transparent); pointer-events: none; } /* Seiten tauchen weich unter den Kopf */
 .grossblatt { position: relative; margin: 0 auto var(--a6); background: var(--papier) center / 100% 100% no-repeat; border-radius: var(--a2); box-shadow: var(--tiefe-2); }
 .grossblatt canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; background: var(--papier); }
 .grossblatt .ebene { overflow: visible; pointer-events: none; } /* dazwischen liegt der Text zum Markieren frei */
@@ -421,20 +420,9 @@ details[open] > :not(summary) { margin-top: var(--a2); }
 
 /* ---------- Startseite ---------- */
 .zeichen { display: block; width: min(9rem, 20vh); aspect-ratio: 1; transition: transform var(--mittel) var(--raus); }
-.datei-drueber .zeichen { transform: translateY(-7px); }
-#start { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; overflow: auto; }
-.willkommen { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; margin: auto; gap: var(--a4); padding: var(--a6); text-align: center; }
 .slogan { color: var(--text-2); font: var(--fett) var(--stufe-3)/1.3 var(--form); }
-.willkommen > * { animation: auftauchen var(--lang) var(--gleiten) backwards; }
-.willkommen > :nth-child(n + 3) { animation-delay: calc(var(--kurz) / 2); }
-.willkommen > :nth-child(n + 5) { animation-delay: var(--kurz); }
-.willkommen h1 { margin-top: var(--a4); font-size: calc(var(--stufe-5) * 1.3); letter-spacing: -0.01em; }
-.willkommen p { max-width: 46ch; text-wrap: balance; }
-.willkommen .knopfreihe { --flaeche-2: var(--flaeche); justify-content: center; margin: var(--a4) 0 var(--a3); } /* hebt sich hier vom Grau ab */
-:is(.willkommen, .auftakt, .schluss) .knopfreihe > button { min-height: calc(var(--knopf) + var(--a5)); padding: 0 var(--a6); border-radius: var(--r3); }
-:is(.willkommen, .auftakt, .schluss) .knopfreihe > button:not(.haupt) { box-shadow: var(--tiefe-1); }
-/* Mit der Liste darunter wird das Icon kleiner, sonst reicht die Höhe nicht. */
-.willkommen:has(.zuletzt:not([hidden])) .zeichen { width: min(6rem, 13vh); }
+:is(.auftakt, .schluss) .knopfreihe > button { min-height: calc(var(--knopf) + var(--a5)); padding: 0 var(--a6); border-radius: var(--r3); }
+:is(.auftakt, .schluss) .knopfreihe > button:not(.haupt) { box-shadow: var(--tiefe-1); }
 .zuletzt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a2); width: min(32rem, 100%); margin-top: var(--a5); text-align: left; }
 .zuletzt h2 { padding: 0 var(--a4); }
 .zuletzt ul { margin: 0; padding: var(--a2); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-1); list-style: none; }

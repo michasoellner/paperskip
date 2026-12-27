@@ -9,7 +9,7 @@ import { sentence } from './satz.js'
 import { blankPages, removeBlank } from './seiten.js'
 import { changed, isLocked, state } from './store.js'
 
-// Die schwebende Leiste im „Papierflug“: die Werkzeuge oder der Inhalt des geöffneten, darüber der Satz, was gerade zu tun ist.
+// Die schwebende Leiste im „Karussell“: die Werkzeuge oder der Inhalt des geöffneten, darüber der Satz, was gerade zu tun ist.
 // Die Inhalte sind dieselben Abschnitte wie im Schreibzeug.
 
 const root = $('#zeug')
