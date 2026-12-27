@@ -10,11 +10,12 @@ const paragraphs = (lines) => lines.map((line) => h('p', {}, line))
 
 const questions = [
   ['Welche Dateien kann ich öffnen?', 'PDF, Word (.docx, .docm) und Excel (.xlsx, .xlsm).', 'Die alten Formate .doc und .xls gehen nicht. Sichere sie in Word oder Excel zuerst im neuen Format.'],
-  ['Wie öffnen sich PDFs immer mit PaperSkip?', 'In den Einstellungen unter „Allgemein“ mit „Als Standardprogramm festlegen“.',
+  ['Wie öffnen sich PDFs immer mit PaperSkip?', 'In den Einstellungen unter „Standardprogramm“.',
     isMacApp ? 'Für eine einzelne Datei: Rechtsklick, „Öffnen mit“, PaperSkip.' : 'Windows zeigt danach seine eigene Liste, dort wählst du PaperSkip für .pdf aus. Lass die Programmdatei danach an ihrem Platz.'],
   ['Wie suche und kopiere ich Text?', `${keyOf('F')} öffnet die Suche. Zum Kopieren zieh mit der Maus über den Text und drück ${keyOf('C')}.`, 'In eingescannten Seiten geht beides nicht, sie sind nur Bilder.'],
   ['Verlassen meine Dateien den Computer?', 'Nein, PaperSkip lädt nichts hoch. „E-Mail“ legt nur einen Entwurf mit dem PDF an, abschicken musst du ihn selbst.'],
-  ['PaperSkip findet eine Stelle nicht. Was nun?', 'Es erkennt nicht jede Linie. Setz Text, Unterschrift und Stempel dann einfach selbst auf die Seite: Werkzeug wählen und auf die Stelle klicken.'],
+  ['Wie mache ich Text fett, kursiv, unterstrichen oder größer?', 'Mit der kleinen Leiste am Text: F, K und U zeichnen ihn aus, das kleine und das große A ändern die Größe. Das gilt für den ganzen Text im Feld.', `Mit der Tastatur: ${keyOf('B')}, ${keyOf('I')} und ${keyOf('U')}.`],
+  ['Wo lege ich neue Stempel an?', 'In den Einstellungen unter „Stempel“. Dort löschst du sie auch. Beim Werkzeug „Stempel“ liegen dann alle bereit.'],
   isMacApp && ['Wie unterschreibe ich auf dem iPhone oder iPad?', 'Wähl bei der Unterschrift „Neu auf dem iPhone“, dann dein Gerät und „Zeichnung hinzufügen“. Halte das iPhone quer, mit der Kamera links.',
     'Das Gerät muss entsperrt in der Nähe liegen und denselben Apple Account haben wie dein Mac. WLAN, Bluetooth und Handoff müssen an sein.'],
   isMacApp && ['Kann ich direkt aus dem Finder unterschreiben?', 'Ja. Klick mit der rechten Maustaste auf die Datei und wähl „Mit PaperSkip unterschreiben“. Bei vielen Einträgen steht das unter „Dienste“.'],
@@ -26,7 +27,7 @@ const questions = [
   ['Kann ich gedruckten Text im PDF ändern?', 'Nein. Du kannst Text dazuschreiben und Formularfelder ausfüllen.'],
   ['Warum kann ich ein PDF nur lesen?', 'Es ist gegen Änderungen geschützt. „Bearbeiten …“ fragt nach dem Besitzer-Passwort, das kennt, wer den Schutz gesetzt hat.'],
   ['Ich habe das Passwort eines PDFs vergessen.', 'Dann kommt auch PaperSkip nicht hinein. Ein Passwort lässt sich nur entfernen, wenn du es kennst.'],
-  ['Wie mache ich die Schrift größer?', `Mit ${keyOf('+')} und ${keyOf('-')}. ${keyOf('0')} stellt die normale Größe wieder her.`],
+  ['Wie mache ich Schrift und Knöpfe im Programm größer?', `Mit ${keyOf('+')} und ${keyOf('-')}. ${keyOf('0')} stellt die normale Größe wieder her.`],
 ].filter(Boolean)
 
 export const faq = () => [

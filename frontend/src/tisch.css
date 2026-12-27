@@ -93,7 +93,7 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 .bildchen svg { display: block; width: 100%; }
 .s-leiste { fill: var(--flaeche); }
 .s-blatt { fill: var(--papier); stroke: var(--kante); stroke-width: 0.75; }
-.s-gelb { fill: var(--fehlt); stroke: var(--auf-fehlt); stroke-width: 0.75; }
+.s-dunkel { fill: var(--leiste); }
 .s-strich { fill: none; stroke: var(--text-2); stroke-width: 2.5; stroke-linecap: round; }
 .s-linie { fill: none; stroke: var(--auf-papier-2); stroke-width: 1; }
 .szene .s-strich { stroke: var(--auf-papier-2); opacity: 0.45; }
@@ -108,7 +108,7 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 .s-stempel { fill: none; stroke: var(--pflicht); stroke-width: 2; }
 .s-symbol { color: var(--text); }
 .s-wort { fill: var(--auf-papier-2); font: var(--fett) 12px var(--form); }
-.s-wort.auf-gelb { fill: var(--auf-fehlt); font-size: 10px; }
+.s-wort.auf-dunkel { fill: var(--auf-leiste); }
 .s-wort.tinte { fill: var(--auf-papier); font-size: 9px; }
 .s-wort.stempel { fill: var(--pflicht); }
 .s-tinte { fill: none; stroke: var(--auf-papier); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 1; animation: zeichnen calc(3 * var(--lang)) var(--lang) backwards; }

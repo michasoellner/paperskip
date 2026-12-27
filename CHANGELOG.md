@@ -9,9 +9,9 @@ Die erste Version von PaperSkip. Beta heißt: Es kann noch haken. Arbeite bei wi
 - Lesen wie in einem PDF-Viewer: durchscrollen, suchen, Text kopieren, Links anklicken, Breite anpassen, zu einer Seite springen
 - Gegen Änderungen geschützte PDFs ohne Passwort lesen
 - Dateien verbinden und trennen, Seiten ordnen und entfernen, leere Seiten finden
-- Offene Stellen für Datum und Unterschrift erkennen und der Reihe nach ausfüllen
-- Text frei auf die Seite schreiben
-- Unterschriften und Stempel hinterlegen: gezeichnet, als Bild oder am Mac vom iPhone und iPad
+- Text auf die Seite schreiben: fett, kursiv, unterstrichen, größer und kleiner
+- Unterschriften hinterlegen: gezeichnet, als Bild oder am Mac vom iPhone und iPad
+- Eigene Stempel aus Text oder Bild, in den Einstellungen angelegt
 - Formularfelder anlegen, auf Wunsch von selbst erkannt
 - Passwort setzen und entfernen
 - Word- und Excel-Dateien unterschreiben, die dabei Word- und Excel-Dateien bleiben
