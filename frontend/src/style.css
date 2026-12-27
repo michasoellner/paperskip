@@ -238,7 +238,8 @@ body:not(.flug, .vollbild) #mitte::before { content: ''; position: absolute; ins
 
 /* Seiten liegen in jeder Sprache von links nach rechts, so wie sie im PDF stehen. Nur die Beschriftung folgt der Sprache. */
 [dir='rtl'] * { letter-spacing: 0 !important; } /* Abstände reißen verbundene arabische Buchstaben auseinander */
-[dir='rtl'] :is(#mappe, #register) { direction: ltr; }
+[dir='rtl'] :is(#mappe, #register, #start) { direction: ltr; } /* #start: sonst rollt es seitlich zu dem, was links aus dem Fenster ragt */
+[dir='rtl'] #start > * { direction: rtl; }
 [dir='rtl'] :is(#register, #mappe) :is(button, header, .griffe, .seitenleiste, .leer-hinweis) { direction: rtl; }
 
 /* ---------- Leseleiste und Suche ---------- */

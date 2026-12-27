@@ -62,6 +62,9 @@ func (a *App) handOver() {
 // IsDefault meldet, ob PDFs per Doppelklick schon in PaperSkip aufgehen. Unter Windows immer false, dort zeigen es die Einstellungen von Windows.
 func (a *App) IsDefault() bool { return isDefault() }
 
+// ButtonsRight meldet, ob macOS die Fensterknöpfe rechts zeigt, wie auf einem arabisch eingestellten Mac.
+func (a *App) ButtonsRight() bool { return buttonsRight() }
+
 // MakeDefault macht PaperSkip zum Standardprogramm für PDFs. Unter Windows entscheidet das der Benutzer in den Einstellungen, die dafür aufgehen.
 func (a *App) MakeDefault() error { return makeDefault() }
 

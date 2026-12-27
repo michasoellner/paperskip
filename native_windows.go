@@ -29,6 +29,8 @@ func offerDevices(bool) int         { return 0 }
 
 func isDefault() bool { return false }
 
+func buttonsRight() bool { return false }
+
 // registration meldet PaperSkip für den angemeldeten Benutzer als Programm für PDFs an: {Schlüssel, Name, Wert}. Es gibt keine Installation, die das täte.
 func registration(exe string) [][3]string {
 	return [][3]string{

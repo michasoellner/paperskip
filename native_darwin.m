@@ -54,6 +54,13 @@ bool isDefault(void) {
 	return app && [[NSBundle bundleWithURL:app].bundleIdentifier isEqual:NSBundle.mainBundle.bundleIdentifier];
 }
 
+/// Fragt im Hauptthread nach, darf also nicht selbst dort laufen.
+bool buttonsRight(void) {
+	__block bool right = false;
+	dispatch_sync(dispatch_get_main_queue(), ^{ right = NSApp.windows.firstObject.windowTitlebarLayoutDirection == NSUserInterfaceLayoutDirectionRightToLeft; });
+	return right;
+}
+
 /// Wartet auf die Antwort von macOS, darf also nicht im Hauptthread laufen.
 bool makeDefault(void) {
 	__block bool done = false;

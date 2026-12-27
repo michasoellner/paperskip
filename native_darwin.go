@@ -51,6 +51,8 @@ func offerDevices(sketch bool) int {
 
 func isDefault() bool { return bool(C.isDefault()) }
 
+func buttonsRight() bool { return bool(C.buttonsRight()) }
+
 func makeDefault() error {
 	// Vom Abbild oder frisch aus „Downloads“ gestartet liegt die App an einem Ort, den es später nicht mehr gibt.
 	if exe, _ := os.Executable(); strings.HasPrefix(exe, "/Volumes/") || strings.Contains(exe, "/AppTranslocation/") {

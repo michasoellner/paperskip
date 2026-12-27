@@ -3,6 +3,8 @@
 import {main} from '../models';
 import {http} from '../models';
 
+export function ButtonsRight():Promise<boolean>;
+
 export function ForgetRecent():Promise<void>;
 
 export function FromDevice(arg1:boolean):Promise<boolean>;

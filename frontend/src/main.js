@@ -1,5 +1,5 @@
 import { cancelFit, stepBack, stepOn } from './anpassen.js'
-import { isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu, speak } from './backend.js'
+import { buttonsRight, isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu, speak } from './backend.js'
 import { $, h, live, toast } from './dom.js'
 import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFile, unlock } from './dateien.js'
 import { finishField, land, pageReady, places, pickAllFields, pickedItem, renderEditor, unpick } from './editor.js'
@@ -151,7 +151,10 @@ onChange(() => {
 })
 onReady((id) => { cardReady(id); pageReady(id) })
 onRefused(() => toast(t`Dieses PDF ist gegen Änderungen geschützt.`, { label: t`Bearbeiten …`, run: unlock }))
-if (isMacApp) document.body.classList.add('mac', ...(/^ar\b/.test(navigator.language) ? ['ampel-rechts'] : [])) // auf Arabisch gestartet, sitzen die Fensterknöpfe rechts
+if (isMacApp) {
+  document.body.classList.add('mac')
+  buttonsRight().then((right) => document.body.classList.toggle('ampel-rechts', right)) // auf einem arabisch eingestellten Mac
+}
 fitWindow()
 onSignature(receiveSignature)
 onPages(receivePages)

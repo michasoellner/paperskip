@@ -78,6 +78,7 @@ export const openRecent = async (path) => file(await go().OpenRecent(path))
 export const forgetRecent = () => go().ForgetRecent()
 /** Ist PaperSkip das Standardprogramm für PDFs? Unter Windows immer false. */
 export const isDefault = () => go().IsDefault()
+export const buttonsRight = () => go().ButtonsRight()
 export const makeDefault = () => go().MakeDefault()
 /** Öffnet einen Link im Browser oder Mailprogramm. Wails lehnt manche erlaubten Zeichen ab, in Prozentschreibweise gehen sie durch. */
 export function openLink(url) {
