@@ -1,6 +1,6 @@
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
-import { findFields, isBlank } from './detect.js'
+import { findFields, isBlank, scanIn } from './detect.js'
 import { fromAnnotation, readTexts } from './fields.js'
 import { askPassword } from './dom.js'
 
@@ -84,6 +84,12 @@ export const printed = (facts) => (facts.seen ??= oneByOne(() => look(facts, [])
   const { page, width, height } = facts
   facts.paper = { spots: spots.map((s) => ({ ...s, x: s.x * width, y: s.y * height, w: s.w * width, h: s.h * height })), texts: readTexts(await page.getTextContent(), page.getViewport({ scale: 1 })) }
 }))
+
+/** Rahmen des Scans oder Fotos, aus dem die Seite besteht, sonst null. */
+export async function pictured({ page }) {
+  const viewport = page.getViewport({ scale: 1 })
+  return scanIn(await page.getOperatorList(), pdfjs.OPS, viewport, readTexts(await page.getTextContent(), viewport))
+}
 
 /** Legt den Text der Seite unsichtbar in `container`, damit man ihn markieren kann. Liefert die Elemente zu den Textstücken. */
 export async function layText(page, content, container, scale) {

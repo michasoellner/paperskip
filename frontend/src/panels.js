@@ -1,3 +1,4 @@
+import { cancelFit, fitButton, fitTools, scanHere } from './anpassen.js'
 import { isMacApp, startDevice } from './backend.js'
 import { unlock } from './dateien.js'
 import { $, button, foot, h, keyOf, openSheet, palette, passwordField, pickImage, problem, swap, toast } from './dom.js'
@@ -25,27 +26,28 @@ export function renderTools() {
   if (state.flight) return renderToolbar()
   const field = fieldView()
   // Eingaben nicht wegräumen, während sich nur die Seiten ändern.
-  const key = isLocked() ? ['nur lesen'] : field ? [...field, state.hand] : [state.hand, state.writes, state.password, state.busy, hint, libraryState(), stylesOf()]
+  const key = isLocked() ? ['nur lesen'] : field ? [...field, state.hand] : [state.hand, state.writes, state.password, state.busy, hint, libraryState(), stylesOf(), scanHere()]
   if (drawn?.length === key.length && key.every((v, i) => v === drawn[i])) return
   drawn = key
   if (field && taking) return
-  root.setAttribute('aria-label', field ? 'Formularfelder' : 'Schreibzeug')
+  root.setAttribute('aria-label', state.fit ? 'Scan auf A4' : field ? 'Formularfelder' : 'Schreibzeug')
   if (field && !editing) scrolled = root.scrollTop
   const fresh = !editing && !field && !root.querySelector('.feldtafel') && unfolded.has('formular')
-  swap(root, ...(field ? [properties(...field)] : isLocked() ? [readOnly()] : [signatures(), text(), stamps(), formular(), passwort()]))
+  swap(root, ...(field ? [properties(...field)] : isLocked() ? [readOnly()] : [signatures(), text(), stamps(), scan(), formular(), passwort()].filter(Boolean)))
   if (!!field !== editing) root.scrollTop = field ? 0 : scrolled
   if (fresh) root.querySelector('.feldtafel')?.scrollIntoView({ block: 'nearest' }) // gerade gibt es die ersten Felder
   editing = !!field
 }
 
-/** Was die Eigenschaften gerade zeigen: die Reihenfolge, mehrere markierte Felder oder ein einzelnes. Null: nichts davon. */
+/** Was die Eigenschaften gerade zeigen: einen Scan, der auf A4 kommt, die Reihenfolge, mehrere markierte Felder oder ein einzelnes. Null: nichts davon. */
 export function fieldView() {
   const item = pickedItem(), several = pickedGroup()
+  if (state.fit) return ['fit', state.fit, state.busy, pages().length > 1]
   if (state.order) return ['order', pageById(state.open).items, nextNumber(pageById(state.open)), state.open]
   return several ? ['group', several.ids, state.parts] : item?.type === 'field' ? ['field', item] : null
 }
-export const properties = (view, item) => h('section', { onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); finishField() } } },
-  view === 'order' ? orderPanel(pageById(state.open)) : view === 'group' ? groupPanel(pickedGroup()) : inspector(item))
+export const properties = (view, item) => h('section', { onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); state.fit ? cancelFit() : finishField() } } },
+  view === 'fit' ? fitTools() : view === 'order' ? orderPanel(pageById(state.open)) : view === 'group' ? groupPanel(pickedGroup()) : inspector(item))
 
 // ---------- Mehrere Formularfelder und ihre Reihenfolge ----------
 
@@ -169,6 +171,8 @@ export function startText(e) {
 const text = () => h('section', { 'data-kind': 'text' }, h('h2', {}, 'Text'),
   button('letter', 'Text schreiben', startText, { class: 'ruhig', 'aria-pressed': String(state.writes) }),
   state.writes && say('Klick dorthin, wo der Text beginnen soll.'))
+
+const scan = () => scanHere() && h('section', { 'data-kind': 'scan' }, h('h2', {}, 'Scan'), fitButton('Auf A4 bringen', { class: 'ruhig' }))
 
 export function stamps() {
   return h('section', { 'data-kind': 'stamp' }, h('h2', {}, 'Stempel'),
@@ -343,7 +347,7 @@ export function passwort() {
 
 /** Im „Karussell“: legt das Werkzeug weg, die Leiste zeigt wieder alle. */
 export function closeTool() {
-  hint = state.tool = state.hand = null
+  hint = state.tool = state.hand = state.fit = null
   state.writes = state.order = false
   changed()
 }

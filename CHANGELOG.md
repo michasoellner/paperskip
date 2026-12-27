@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.4 (27. Dezember 2026)
+
+- Scans und Fotos füllen jetzt ein ganzes A4-Blatt: „Auf A4“ zeigt den Scan mit Griffen. Zieh seine Ecken und Kanten bis an den Blattrand, dort rasten sie ein. Zieh weiter, um dunkle Ränder abzuschneiden.
+- „Ganzes A4“ macht das mit einem Klick, „Alle Scans“ für das ganze Dokument. Hat ein Scan eine andere Form, etwa ein Kassenzettel, bleibt er unverzerrt und behält einen Rand.
+- Die Seite selbst wird dabei A4. Scans vom iPhone können in einem anderen Format ankommen.
+
 ## 1.3 (27. Dezember 2026)
 
 - Neue Startseite: Die zuletzt geöffneten Dateien liegen als Karten bereit. Beim Herunterrollen zeigt jede Funktion in einer eigenen Szene, was sie kann.

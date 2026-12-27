@@ -13,6 +13,7 @@ export function sentence({ busy, locked, order, writing, writes, hand, tool, hin
     stamp: stock ? 'Welcher Stempel soll es sein?' : 'Noch ist kein Stempel angelegt.',
     cut: 'Klick auf eine Schere. Dort wird getrennt.',
     form: 'Felder anlegen, die andere am Computer ausfüllen.',
+    fit: 'Zieh den Scan bis an den Blattrand.',
     lock: 'Merk es dir gut: Ohne Passwort bleibt die Datei zu, auch für PaperSkip.',
   }[tool]
 }

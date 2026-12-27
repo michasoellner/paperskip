@@ -1,3 +1,4 @@
+import { finishFit } from './anpassen.js'
 import { isMacApp, mailPdfs, openFiles, overwrite, pickFolder, printNative, saveFile, writeInto } from './backend.js'
 import { $, choose, problem, progress, toast } from './dom.js'
 import { leaveIntro } from './einfuehrung.js'
@@ -131,6 +132,7 @@ export async function unlock() {
 /** Führt eine längere Arbeit aus und zeigt sie am Hauptknopf an. */
 async function working(label, failure, job) {
   finishText()
+  await finishFit()
   if (!state.parts.length || state.busy) return
   state.busy = label
   changed()
@@ -171,6 +173,7 @@ function saved(message) {
 /** Sichert und liefert true, wenn danach nichts mehr offen ist. `ask`: auch dann fragen, wenn das Ziel schon feststeht. */
 export async function save(ask) {
   finishText()
+  await finishFit()
   if (!state.parts.length || state.busy) return
   if (isLocked()) return toast('Hier gibt es nichts zu sichern, das PDF ist nur zum Lesen offen.')
   if (state.parts.length > 1) return working('Sichert …', 'Sichern hat nicht geklappt', async () => {
@@ -245,6 +248,7 @@ export const mail = () => working('Hängt an …', 'Die E-Mail ließ sich nicht 
 /** Schließt alle Seiten. Liefert false, wenn sie doch offen bleiben sollen. */
 async function clearTable(warning) {
   finishText()
+  await finishFit()
   if (isDirty()) {
     const answer = await choose('Änderungen sichern?', warning, { save: 'Sichern', drop: 'Nicht sichern' })
     if (!answer || (answer === 'save' && !(await save()))) return false

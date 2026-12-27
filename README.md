@@ -4,7 +4,7 @@
 
 *Keep it simple. Skip the paper*
 
-**Version 1.3.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
+**Version 1.4.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
 
 ## Stand
 
@@ -112,6 +112,12 @@ Das übernimmt macOS selbst, auf dem Gerät ist keine App nötig. Es zeigt nur G
 ## Fotos und Scans vom iPhone oder iPad (nur Mac)
 
 „Vom iPhone“ steht auf der Startseite und überall dort, wo man Dateien anfügt → Gerät und „Foto aufnehmen“ oder „Dokumente scannen“ wählen → auf dem Gerät aufnehmen. Die Aufnahmen kommen als neue Seiten ans Ende. Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild. Ein Scan bringt alle Seiten auf einmal mit. Für die Geräte gilt dasselbe wie beim Unterschreiben.
+
+## Scan auf ganzes A4 bringen
+
+Liegt auf der Seite ein Scan oder Foto, gibt es den Knopf „Auf A4“. „Ganzes A4“ füllt das Blatt mit einem Klick, „Alle Scans“ macht das im ganzen Dokument. Oder du ziehst Ecken und Kanten selbst: Am Blattrand rasten sie ein, weiter gezogen schneiden sie ab, etwa dunkle Ränder. Weicht die Form deutlich von A4 ab, bleibt der Scan bei „Ganzes A4“ unverzerrt und behält einen Rand.
+
+Abgeschnittenes ist nicht mehr zu sehen, steckt aber weiter in der Datei.
 
 ## Drucken und E-Mail
 

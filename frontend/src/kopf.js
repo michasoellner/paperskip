@@ -1,9 +1,10 @@
+import { stepBack, stepOn } from './anpassen.js'
 import { $, button, h, icon, keyOf, swap } from './dom.js'
 import { goHome, isSaved, mail, print, save } from './dateien.js'
 import { openSettings } from './einstellungen.js'
 import { finishText, openEditor } from './editor.js'
 import { fitInput } from './register.js'
-import { canRedo, canUndo, changed, commit, fileOf, isLocked, pageById, pages, redo, state, titleOf, undo } from './store.js'
+import { canRedo, canUndo, changed, commit, fileOf, isLocked, pageById, pages, state, titleOf } from './store.js'
 
 let lastOpen = null
 function toggleOverview() {
@@ -32,8 +33,8 @@ export function renderHead() {
     state.password && h('span', { title: 'Wird mit Passwort gesichert', role: 'img', 'aria-label': 'Wird mit Passwort gesichert' }, icon('lock')),
   ])
   swap($('#tun'),
-    button('undo', 'Rückgängig', undo, { only: true, title: `Rückgängig (${keyOf('Z')})`, disabled: !canUndo() }),
-    button('redo', 'Wiederholen', redo, { only: true, title: `Wiederholen (${keyOf('Z', true)})`, disabled: !canRedo() }),
+    button('undo', 'Rückgängig', stepBack, { only: true, title: `Rückgängig (${keyOf('Z')})`, disabled: !canUndo() }),
+    button('redo', 'Wiederholen', stepOn, { only: true, title: `Wiederholen (${keyOf('Z', true)})`, disabled: !canRedo() }),
     button('print', 'Drucken', print, { class: 'knapp', title: `Drucken (${keyOf('P')})`, 'aria-label': 'Drucken', disabled }),
     button('mail', 'E-Mail', mail, { class: 'knapp', title: 'Neue E-Mail mit PDF im Anhang', 'aria-label': 'Per E-Mail teilen', disabled }), settings)
   // Der Hauptknopf bleibt beim Sichern anfahrbar, sonst verlöre er den Tastaturfokus.

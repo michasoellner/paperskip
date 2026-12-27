@@ -1,3 +1,4 @@
+import { cancelFit, stepBack, stepOn } from './anpassen.js'
 import { isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu } from './backend.js'
 import { $, h, toast } from './dom.js'
 import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFile, unlock } from './dateien.js'
@@ -13,7 +14,7 @@ import { renderHead } from './kopf.js'
 import { closeTool, receiveSignature, renderTools } from './panels.js'
 import { cardPlaces, cardReady, landCards, renderRegister } from './register.js'
 import { showRecent } from './zuletzt.js'
-import { changed, facts, isLocked, onChange, onReady, onRefused, pages, redo, state, undo } from './store.js'
+import { changed, facts, isLocked, onChange, onReady, onRefused, pages, state } from './store.js'
 
 // ---------- Dateien ablegen ----------
 
@@ -84,11 +85,12 @@ addEventListener('keydown', (e) => {
   if (mod && key === 'g') return does(() => searchAgain(e.shiftKey ? -1 : 1))
   if (typing) return
   if (mod && key === 'a' && state.open) return does(pickedItem()?.type === 'field' ? pickAllFields : selectPage)
-  if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) return does(redo)
-  if (mod && key === 'z') return does(undo)
+  if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) return does(stepOn)
+  if (mod && key === 'z') return does(stepBack)
   if (mod && key === 'a' && !state.open && !isLocked()) return does(() => { state.selected = new Set(pages().map((p) => p.id)); changed() })
   if (key !== 'escape') return
   if (state.hand || state.writes) { state.hand = null; state.writes = false; return changed() }
+  if (state.fit) return cancelFit()
   if (state.order) return finishField()
   if (unpick()) return
   if (state.tool) return closeTool()

@@ -15,6 +15,6 @@ test('was gerade läuft, geht allem anderen vor', () => {
   assert.match(sentence({ order: true, tool: 'form' }), /der Reihe nach/)
 })
 test('jedes Werkzeug und alles in der Hand hat einen Satz', () => {
-  for (const stock of [0, 1]) for (const tool of ['sign', 'stamp', 'cut', 'form', 'lock']) assert.ok(sentence({ tool, stock }))
+  for (const stock of [0, 1]) for (const tool of ['sign', 'stamp', 'cut', 'form', 'lock', 'fit']) assert.ok(sentence({ tool, stock }))
   for (const hand of ['field', 'sign', 'stamp']) assert.ok(sentence({ hand }))
 })

@@ -1,3 +1,4 @@
+import { fitButton, fitTools, scanHere } from './anpassen.js'
 import { $, button, h, keyOf, swap } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { isWriting, taking } from './editor.js'
@@ -23,6 +24,7 @@ const aside = h('div', { class: 'eigenschaften', hidden: true }) // Eigenschafte
 let drawn = null, said = null, shown = null // zuletzt Gezeichnetes: Leiste, Satz, Formularfelder
 
 const openTool = () => {
+  if (state.fit) return 'fit'
   if (state.hand?.field || state.order) return 'form'
   return state.hand?.kind ?? (state.tool === 'cut' && state.open ? null : state.tool)
 }
@@ -32,7 +34,7 @@ export function renderToolbar() {
   renderWords()
   renderAside()
   const tool = openTool(), chosen = [...state.selected].join()
-  const key = [isLocked(), tool, state.hand, state.writes, state.password, state.busy, hint, libraryState(), chosen, !state.open, state.parts]
+  const key = [isLocked(), tool, state.hand, state.writes, state.password, state.busy, hint, libraryState(), chosen, !state.open, state.parts, scanHere()]
   if (drawn?.length === key.length && key.every((v, i) => v === drawn[i])) return
   drawn = key
   document.body.classList.toggle('schneidet', tool === 'cut')
@@ -46,6 +48,7 @@ const contents = {
   cut: () => h('section', {}, h('h2', {}, 'Trennen'), h('div', { class: 'paar' }, cutButtons())),
   form: formular,
   lock: passwort,
+  fit: fitTools,
 }
 
 /** Legt das Werkzeug weg. Mit der Tastatur geht es dort weiter, wo man es geöffnet hat. */
@@ -65,7 +68,7 @@ const opens = (tool) => (e) => {
 const groups = () => {
   const blank = blankPages().length, knob = (tool, name, label) => button(name, label, opens(tool), { 'data-k': `werkzeug-${tool}`, title: label })
   return [
-    group('Seiten', button('plus', 'Hinzufügen', pickFiles, { title: `Datei hinzufügen (${keyOf('O')})` }), deviceButton('Vom iPhone'), knob('cut', 'scissors', 'Trennen'),
+    group('Seiten', button('plus', 'Hinzufügen', pickFiles, { title: `Datei hinzufügen (${keyOf('O')})` }), deviceButton('Vom iPhone'), fitButton('Auf A4', { 'data-k': 'werkzeug-fit' }), knob('cut', 'scissors', 'Trennen'),
       button('fileOff', 'Leere Seiten', removeBlank, { title: blank ? `Leere Seiten entfernen (${blank})` : 'Leere Seiten entfernen' })),
     group('Auf die Seite setzen', button('letter', 'Text', startText, { 'aria-pressed': String(state.writes), title: 'Text schreiben' }),
       knob('sign', 'signature', 'Unterschrift'), knob('stamp', 'stamp', 'Stempel'), knob('form', 'forms', 'Formular')),
@@ -74,7 +77,7 @@ const groups = () => {
 }
 
 function renderAside() {
-  const view = isLocked() ? null : fieldView() ?? (openTool() === 'form' && state.open ? ['all', state.parts] : null)
+  const view = isLocked() || state.fit ? null : fieldView() ?? (openTool() === 'form' && state.open ? ['all', state.parts] : null)
   if (view && shown && view.length === shown.length && view.every((v, i) => v === shown[i])) return
   if (view?.[0] === 'field' && taking) return
   shown = view

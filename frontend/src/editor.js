@@ -1,3 +1,4 @@
+import { fitFrame, leaveFit, lookForScan, paperOf } from './anpassen.js'
 import { $, button, calm, h, icon, keyOf, swap, toast } from './dom.js'
 import { drag, isNear, landOnWheel, layWheel, leaveWheel, onWheel, placesOnWheel, settle, wheelEvents, wheelTo } from './rad.js'
 import { chosen, fieldsOf, fontRows, nextNumber, numberNext, numberRow, orderLine, patchAll, dressNew, removeFields, withFields } from './felder.js'
@@ -150,7 +151,7 @@ root.addEventListener('scroll', () => {
   resting = setTimeout(() => {
     paintNear()
     if (aimed) { aimed = null; return }
-    if (writing || !state.open) return
+    if (writing || state.fit || !state.open) return
     const middle = root.getBoundingClientRect().top + root.clientHeight / 2
     const here = pages().findLast((p) => sheets.get(p.id)?.el.getBoundingClientRect().top < middle)
     if (here && here.id !== state.open) turnTo(here.id)
@@ -179,19 +180,22 @@ const headroom = () => pad('paddingTop') // darunter beginnt die Seite, im „Ka
 const tall = () => root.clientHeight - pad('paddingTop') - pad('paddingBottom')
 const margin = () => (wide ? 24 : root.clientWidth < 420 ? 14 : root.clientWidth < 560 ? 34 : 84)
 /** Lesegröße: so breit wie der Platz, höchstens 660 px oder so groß, dass die ganze Seite ins Fenster passt. */
-function scaleFor(f) {
-  if (wide) return ((root.clientWidth - 2 * margin()) / f.width) * zoom
-  if (leafing()) { // die ganze Seite, seitlich ist Platz zum Blättern
+function scaleFor(f, whole) {
+  if (wide && !whole) return ((root.clientWidth - 2 * margin()) / f.width) * zoom
+  if (leafing() || whole) { // die ganze Seite, seitlich ist Platz zum Blättern
     const side = root.clientWidth < 420 ? 14 : 5 * parseFloat(getComputedStyle(root).fontSize)
-    return Math.max(300 / f.height, Math.min((root.clientWidth - 2 * side) / f.width, tall() / f.height)) * zoom
+    return Math.max(300 / f.height, Math.min((root.clientWidth - 2 * side) / f.width, tall() / f.height)) * (whole ? 1 : zoom)
   }
   const roomy = Math.max(660 / 595, Math.min(1.6, (root.clientHeight - 48) / f.height))
   return Math.max(0.2, Math.min((root.clientWidth - 2 * margin()) / f.width, roomy)) * zoom
 }
 
 export function renderEditor() {
+  leaveFit()
+  lookForScan()
   const list = pages(), wasHidden = root.hidden
-  root.hidden = $('#zoom').hidden = !state.open
+  root.hidden = !state.open
+  $('#zoom').hidden = !state.open || !!state.fit // beim Anpassen eines Scans ist immer das ganze Blatt zu sehen
   syncSearch()
   if (!state.open || state.hand || state.writes || state.reading || isLocked()) state.order = false
   document.body.classList.toggle('ordnet', !!state.order)
@@ -214,7 +218,7 @@ export function renderEditor() {
   list.forEach((page, i) => renderSheet(page, i, list.length))
   renderPager()
   if (wheel) {
-    const size = (p) => { const f = facts.get(p.id), { scale } = sheets.get(p.id); return { id: p.id, el: sheets.get(p.id).el, w: f.width * scale, h: f.height * scale } }
+    const size = (p) => { const f = paperOf(p.id), { scale } = sheets.get(p.id); return { id: p.id, el: sheets.get(p.id).el, w: f.width * scale, h: f.height * scale } }
     layWheel(root, list.map(size), { w: root.clientWidth, top: headroom(), h: tall() }, list.findIndex((p) => p.id === state.open), goTo)
     if (wasHidden) settle()
   }
@@ -293,7 +297,7 @@ function sheetOf(id) {
 }
 
 function renderSheet(page, index, count) {
-  const s = sheetOf(page.id), f = facts.get(page.id), scale = scaleFor(f)
+  const s = sheetOf(page.id), f = paperOf(page.id), fitting = state.fit === page.id, scale = scaleFor(f, fitting)
   if (grabbing) return
   const locked = isLocked(), folded = !locked && !leafing() && !!f.blank && !f.kept && !page.items.length && count > 1 && writing?.page !== page.id
   if (s.scale !== scale || s.folded !== folded) {
@@ -305,8 +309,10 @@ function renderSheet(page, index, count) {
     s.el.style.height = folded ? '' : `${f.height * scale}px`
   }
   if (f.thumb && s.thumb !== f.thumb) { s.thumb = f.thumb; s.el.style.backgroundImage = `url(${f.thumb})` }
+  if (fitting) { const frame = fitFrame(scale); if (frame.parentNode !== s.el) s.el.append(frame) } // neu angehängt verlöre ein Griff den Tastaturfokus
+  else s.el.querySelector(':scope > .anpassen')?.remove()
   const one = page.items.find((i) => i.id === picked)
-  const key = [page.items, scale, folded, one, writing?.page === page.id && writing.item.id, index, count, folded && blankPages().length, leafing(), locked, state.reading, group, group.size > 0 && picked, state.order && nextNumber(page)]
+  const key = [page.items, scale, folded, one, writing?.page === page.id && writing.item.id, index, count, folded && blankPages().length, leafing(), locked, state.reading, group, group.size > 0 && picked, state.order && nextNumber(page), fitting]
   if (s.key && key.every((v, i) => v === s.key[i])) return
   s.key = key
   s.el.setAttribute('role', 'group')
@@ -319,7 +325,7 @@ function renderSheet(page, index, count) {
       blank > 1 && blank < count && button(null, `Alle ${blank} leeren entfernen`, removeBlank),
       button(null, 'Beschreiben', () => { f.kept = true; changed() }))
   }
-  s.read.hidden = s.layer.hidden = folded
+  s.read.hidden = s.layer.hidden = folded || fitting
   s.layer.inert = locked || state.reading
   // Die Leiste folgt im Dokument direkt auf ihr Element, damit Tab von dort hineinführt. Felder haben alles in den Eigenschaften.
   swap(s.layer, page.items.filter((i) => i.id !== writing?.item.id).map((item) => [interactive(item, scale, f), item === one && item.type !== 'field' && handles(item, s, f)]),
@@ -581,7 +587,7 @@ function resize(item, corner, dx, dy, box) {
 
 function startOnSheet(e, id) {
   const s = sheets.get(id)
-  if (e.button || s.folded || writing?.el.contains(e.target)) return
+  if (e.button || s.folded || state.fit || writing?.el.contains(e.target)) return
   const box = s.el.getBoundingClientRect(), f = facts.get(id)
   const at = (ev) => [Math.max(0, Math.min(1, (ev.clientX - box.left) / box.width)), Math.max(0, Math.min(1, (ev.clientY - box.top) / box.height))]
   const [x0, y0] = at(e)
@@ -673,7 +679,9 @@ function lasso(e, id, at) {
   addEventListener('pointermove', move)
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, end)
 }
-root.addEventListener('pointerdown', (e) => { if (e.target !== root) return; unpick(); if (onWheel()) drag(e) })
+root.addEventListener('pointerdown', (e) => { if (e.target !== root) return; unpick(); if (onWheel() && !state.fit) drag(e) })
+// Beim Anpassen eines Scans dreht ein Wischer auf dem Trackpad nicht versehentlich das Rad.
+root.addEventListener('wheel', (e) => { if (state.fit && onWheel()) { e.preventDefault(); e.stopImmediatePropagation() } }, { capture: true, passive: false })
 wheelEvents(root)
 
 /** Wo die Seiten gerade liegen, und von wo sie nach einem Wechsel der Ansicht kommen. */

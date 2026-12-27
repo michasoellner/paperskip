@@ -52,12 +52,13 @@ import small from '../node_modules/@tabler/icons/icons/outline/minimize.svg?raw'
 import align from '../node_modules/@tabler/icons/icons/outline/layout-align-left.svg?raw'
 import order from '../node_modules/@tabler/icons/icons/outline/list-numbers.svg?raw'
 import rows from '../node_modules/@tabler/icons/icons/outline/layout-rows.svg?raw'
+import fit from '../node_modules/@tabler/icons/icons/outline/arrows-maximize.svg?raw'
 import columns from '../node_modules/@tabler/icons/icons/outline/layout-columns.svg?raw'
 
 const icons = {
   plus, scissors, fileOff, forms, signature, stamp, lock, x, check, undo, redo, left, right, zoomIn, zoomOut, trash,
   wand, text, checkbox, select, photo, pencil, typography, letter, copy, grid, link, eye,
-  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info, save, camera, list, full, small, align, order, rows, columns,
+  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info, save, camera, list, full, small, align, order, rows, columns, fit,
 }
 
 export const $ = (selector) => document.querySelector(selector)

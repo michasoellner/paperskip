@@ -7,6 +7,7 @@ export const state = {
   open: null, // aufgeschlagene Seite, null zeigt die Übersicht
   hand: null, // Stempel oder Feldwerkzeug, das auf eine Seite gesetzt werden will
   writes: false, // der nächste Klick auf eine Seite beginnt einen Text
+  fit: null, // Seite, deren Scan gerade auf A4 gezogen wird
   order: false, // die Reihenfolge der Formularfelder ist zu sehen und lässt sich anklicken
   busy: false,
   reading: false, // Leseansicht: nur die Seite, ohne Leisten

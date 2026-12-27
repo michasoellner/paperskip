@@ -345,6 +345,23 @@ textarea.schreibfeld { position: absolute; z-index: 6; min-height: 0; padding: 0
 .griff.allein::after { inset: -2px -14px -14px -2px; } /* greift nur nach außen, sonst ließe sich das Kleine nicht mehr verschieben */
 .griff.ne { right: -8px; top: -8px; cursor: nesw-resize; }
 .griff.sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
+/* Scan auf A4: das neue Blatt mit dem Scan darauf, Griffe an Ecken und Kanten */
+.anpassen, .neues-blatt { position: absolute; inset: 0; border-radius: inherit; }
+.anpassen { z-index: 3; touch-action: none; }
+.neues-blatt { overflow: hidden; background: var(--papier); }
+.scan { position: absolute; background: center / 100% 100% no-repeat; cursor: move; }
+.scan > * { pointer-events: none; }
+.scanrahmen { position: absolute; outline: 2px solid var(--feld); pointer-events: none; }
+.scanrahmen > * { pointer-events: auto; }
+.kante { position: absolute; width: 2.25rem; height: 0.625rem; border: 2px solid var(--feld); border-radius: var(--r3); background: var(--papier); cursor: ns-resize; }
+.kante:is(.e, .w) { width: 0.625rem; height: 2.25rem; cursor: ew-resize; }
+.kante::after { content: ''; position: absolute; inset: -10px; }
+.kante:is(.n, .s) { left: calc(50% - 1.125rem); }
+.kante:is(.e, .w) { top: calc(50% - 1.125rem); }
+.kante.n { top: -0.3125rem; }
+.kante.s { bottom: -0.3125rem; }
+.kante.w { left: -0.3125rem; }
+.kante.e { right: -0.3125rem; }
 .griffe { position: absolute; z-index: 5; display: flex; gap: var(--a1); padding: var(--a2); border-radius: var(--r3); background: var(--leiste); color: var(--auf-leiste); box-shadow: var(--tiefe-1); }
 .griffe button:is(:hover, :active) { background: var(--leiste-2); }
 .griffe button:focus-visible { outline-color: var(--auf-leiste); outline-offset: -3px; }
