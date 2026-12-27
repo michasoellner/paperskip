@@ -2,7 +2,7 @@ import { renderAsync } from 'docx-preview'
 import JSZip from 'jszip'
 import * as fontkit from 'fontkit'
 import { PDFDocument, rgb } from '@cantoo/pdf-lib'
-import { END, FAR, PAGE, PAGES, START, markFields, markFloating, markPageNumbers, markParagraphs } from './wordxml.js'
+import { END, FAR, MARK, PAGE, PAGES, START, markFields, markFloating, markPageNumbers, markParagraphs, paragraphOf } from './wordxml.js'
 
 // docx-preview setzt das Dokument als HTML, dieses Modul zeichnet das Ergebnis Wort für Wort in ein PDF.
 // Die mitgelieferten Schriften haben dieselben Zeichenbreiten wie Calibri, Arial, Times New Roman und Courier New.
@@ -69,9 +69,9 @@ export async function docxToPdf(bytes) {
       if (!section.style.minHeight) section.style.minHeight = '841.9pt'
       if (!section.style.paddingTop) section.style.padding = '70.9pt'
     }
-    for (const mark of host.querySelectorAll('[id^="paperskip-absatz-"]')) {
+    for (const mark of host.querySelectorAll(`[id^="${MARK}"]`)) {
       const paragraph = mark.closest('p')
-      if (paragraph) paragraph.dataset.absatz = mark.id.slice(13)
+      if (paragraph) paragraph.dataset.absatz = paragraphOf(mark.id)
       mark.remove()
     }
     resolveNumbering(host)

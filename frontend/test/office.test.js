@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import JSZip from 'jszip'
 import { markFor, signOffice } from '../src/office.js'
+import { paragraphMark, paragraphOf } from '../src/wordxml.js'
 
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const pack = (files) => { const zip = new JSZip(); for (const [name, text] of Object.entries(files)) zip.file(name, text); return zip.generateAsync({ type: 'uint8array' }) }
@@ -43,6 +44,14 @@ test('Word: leere Absätze und mehrfaches Unterschreiben', async () => {
   assert.equal(new Set(ids).size, 3)
   const rels = [...(await text('word/_rels/document.xml.rels')).matchAll(/ Id="(\w+)"/g)].map((m) => m[1])
   assert.equal(new Set(rels).size, rels.length)
+})
+
+test('Word: die Marke eines Absatzes führt wieder zu seiner Nummer', () => {
+  for (const i of [0, 7, 1234]) assert.equal(paragraphOf(paragraphMark(i)), i)
+})
+
+test('Word: findet eine Unterschrift ihren Absatz nicht, wird nichts gesichert', async () => {
+  for (const p of [NaN, 99]) await assert.rejects(signOffice('word', await word(), [inWord(1), inWord(p)]), /Unterschrift/)
 })
 
 const sheet = (tail) => `<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"/></sheetData><conditionalFormatting><cfRule><extLst><ext/></extLst></cfRule></conditionalFormatting><pageMargins left="1"/>${tail}</worksheet>`

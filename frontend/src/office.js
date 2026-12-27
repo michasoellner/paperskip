@@ -115,7 +115,9 @@ function intoParagraphs(xml, w, runs) {
       out += xml.slice(done, at) + run
     }
     done = at
+    runs.delete(n)
   }
+  if (runs.size) throw new Error('Die Unterschrift findet in der Word-Datei keinen Platz. Als PDF geht es.') // nie still weglassen
   return out + xml.slice(done)
 }
 

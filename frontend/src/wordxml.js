@@ -108,6 +108,10 @@ export function markPageNumbers(doc) {
   }
 }
 
+export const MARK = 'paperskip-absatz-'
+export const paragraphMark = (i) => MARK + i
+export const paragraphOf = (mark) => +mark.slice(MARK.length)
+
 /** Gibt jedem Absatz ein Lesezeichen mit seiner Nummer in der Datei. In Textfeldern darf nichts verankert werden. */
 export function markParagraphs(doc) {
   const w = doc.documentElement.namespaceURI
@@ -115,7 +119,7 @@ export function markParagraphs(doc) {
     for (let e = p.parentNode; e; e = e.parentNode) if (e.localName === 'txbxContent') return
     const mark = doc.createElementNS(w, 'w:bookmarkStart')
     mark.setAttributeNS(w, 'w:id', 900000 + i)
-    mark.setAttributeNS(w, 'w:name', `paperskip-absatz-${i}`)
+    mark.setAttributeNS(w, 'w:name', paragraphMark(i))
     p.insertBefore(mark, kids(p, 'pPr')[0]?.nextSibling ?? p.firstChild)
   })
 }
