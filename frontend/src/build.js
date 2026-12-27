@@ -1,8 +1,9 @@
 import {
   PDFDocument, PDFObjectCopier, PDFArray, PDFBool, PDFDict, PDFHexString, PDFName, PDFNumber, PDFPageLeaf,
-  PDFRef, PDFStream, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown, PDFOptionList, degrees, rgb,
+  PDFRef, PDFStream, PDFString, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown, PDFOptionList, degrees, rgb,
 } from '@cantoo/pdf-lib'
 import { quarter, toPdf, toPdfRect, visibleBox } from './geometry.js'
+import { autoSize, fonts } from './ordnung.js'
 import { BASE, LINE, RULE } from './text.js'
 
 const N = (name) => PDFName.of(name)
@@ -61,10 +62,12 @@ async function applyItems(doc, page, { items = [], widgets = [] }, embedded) {
   const rotate = quarter(page.getRotation().angle)
   const box = visibleBox(page.getMediaBox(), page.getCropBox())
 
+  const face = async (name) => { if (!embedded.has(name)) embedded.set(name, await doc.embedFont(name)); return embedded.get(name) }
+
   for (const before of widgets) {
     const now = items.find((i) => i.ref === before.ref)
     if (!now) removeWidget(doc, page, parseRef(before.ref))
-    else changeWidget(doc, before, now, box, rotate)
+    else await changeWidget(doc, before, now, box, rotate, face)
   }
   for (const item of items) {
     if (item.type !== 'image') continue
@@ -75,9 +78,7 @@ async function applyItems(doc, page, { items = [], widgets = [] }, embedded) {
   if (texts.length) {
     const [width, height] = rotate % 180 ? [box.height, box.width] : [box.width, box.height]
     for (const { text, size, bold, italic, underline, x, y } of texts) {
-      const face = `Helvetica${bold || italic ? '-' : ''}${bold ? 'Bold' : ''}${italic ? 'Oblique' : ''}`
-      if (!embedded.has(face)) embedded.set(face, await doc.embedFont(face))
-      const font = embedded.get(face)
+      const font = await face(`Helvetica${bold || italic ? '-' : ''}${bold ? 'Bold' : ''}${italic ? 'Oblique' : ''}`)
       for (const [i, line] of text.split('\n').entries()) {
         const at = (right, down) => toPdf(box, rotate, { x: x + right / width, y: y + ((BASE + i * LINE + down) * size) / height, w: 0, h: 0 })
         const { x: left, y: base } = at(0, 0)
@@ -88,11 +89,36 @@ async function applyItems(doc, page, { items = [], widgets = [] }, embedded) {
       }
     }
   }
-  const added = items.filter((i) => i.type === 'field' && !i.ref).sort((a, b) => a.y - b.y || a.x - b.x)
-  for (const item of added) {
-    addField(doc, page, item, toPdf(box, rotate, item), rotate, toPdfRect(box, rotate, item))
-    sortLastAnnot(page, box, rotate)
+  const fresh = new Set(), refs = []
+  for (const item of items.filter((i) => i.type === 'field')) {
+    if (!item.ref) {
+      addField(doc, page, item, toPdf(box, rotate, item), rotate, toPdfRect(box, rotate, item), await face(fonts[item.font ?? 'klar'].pdf))
+      fresh.add(page.node.Annots().asArray().at(-1))
+    }
+    refs.push(item.ref ? parseRef(item.ref) : page.node.Annots().asArray().at(-1))
   }
+  const kept = widgets.filter((w) => items.some((i) => i.ref === w.ref)).map((w) => parseRef(w.ref))
+  if (fresh.size || refs.some((ref, i) => ref !== kept[i])) arrange(page, refs, fresh)
+}
+
+/** Ordnet die Felder der Seite so, wie die Tabulatortaste springen soll. Links und Schaltflächen behalten ihren Platz dazwischen. */
+function arrange(page, refs, fresh) {
+  const old = refs.filter((ref) => !fresh.has(ref)), list = page.node.Annots().asArray().filter((ref) => !fresh.has(ref))
+  let next = 0
+  for (const [i, ref] of list.entries()) if (old.includes(ref)) list[i] = old[next++]
+  refs.forEach((ref, i) => {
+    if (!fresh.has(ref)) return
+    const at = i ? list.indexOf(refs[i - 1]) + 1 : list.indexOf(old[0])
+    list.splice(at < 0 ? list.length : at, 0, ref)
+  })
+  page.node.set(N('Annots'), page.doc.context.obj(list))
+  page.node.set(N('Tabs'), N('W')) // „wie in der Liste“. Ältere Programme kennen das nicht und nehmen die Liste ohnehin.
+}
+
+/** Vorgabe je Seite, wie die Tabulatortaste springt: R, C, S, A, W oder nichts. */
+export async function tabsOf({ bytes, password }) {
+  const doc = await PDFDocument.load(bytes, { password, updateMetadata: false })
+  return doc.getPages().map((page) => { const tabs = page.node.lookup(N('Tabs')); return tabs instanceof PDFName ? tabs.decodeText() : undefined })
 }
 
 export const cleanName = (name) => (name || '').replaceAll('.', ' ').replace(/\s+/g, ' ').trim() || 'Feld'
@@ -104,7 +130,7 @@ function uniqueName(doc, wanted) {
   return name
 }
 
-function addField(doc, page, item, place, rotate, rect) {
+function addField(doc, page, item, place, rotate, rect, font) {
   const form = doc.getForm()
   const name = uniqueName(doc, item.name)
   const look = {
@@ -122,31 +148,36 @@ function addField(doc, page, item, place, rotate, rect) {
     field = form.createDropdown(name)
     field.addOptions(item.options?.length ? item.options : ['Bitte wählen'])
     field.addToPage(page, look)
-    field.setFontSize(fontSize(place.height))
+    field.setFontSize(item.size || autoSize(place.height))
     if (item.value) field.select(item.value)
   } else {
     field = form.createTextField(name)
     if (item.multiline) field.enableMultiline()
     field.addToPage(page, look)
-    field.setFontSize(item.multiline ? 11 : fontSize(place.height))
+    field.setFontSize(item.size || (item.multiline ? 11 : autoSize(place.height)))
     if (item.value) field.setText(item.value)
   }
   if (item.required) field.enableRequired()
   field.acroField.dict.set(N('TU'), PDFHexString.fromText(name)) // wird von Vorleseprogrammen genannt
-  refresh(doc, field)
+  refresh(doc, field, font)
 }
 
-const fontSize = (height) => Math.round(Math.min(12, Math.max(6, height * 0.65)))
-
 /** Zeichnet das Feld neu. Fehlen der Schrift Zeichen (z. B. „ł“), übernimmt das der PDF-Betrachter. */
-function refresh(doc, field) {
-  const form = doc.getForm()
+function refresh(doc, field, font) {
+  const form = doc.getForm(), known = formFonts(doc)
+  if (!known.get(N(font.name))) known.set(N(font.name), font.ref) // danach sucht der PDF-Betrachter, sobald jemand etwas eintippt
   try {
-    field.defaultUpdateAppearances(form.getDefaultFont())
+    field.defaultUpdateAppearances(font)
   } catch {
     for (const widget of field.acroField.getWidgets()) widget.dict.delete(N('AP'))
     form.acroForm.dict.set(N('NeedAppearances'), PDFBool.True)
   }
+}
+
+/** Schriften, die das Formular kennt. */
+function formFonts(doc) {
+  const within = (dict, key) => { if (!dict.lookupMaybe(N(key), PDFDict)) dict.set(N(key), doc.context.obj({})); return dict.lookup(N(key), PDFDict) }
+  return within(within(doc.getForm().acroForm.dict, 'DR'), 'Font')
 }
 
 function addSignatureField(doc, page, name, item, rect) {
@@ -163,31 +194,6 @@ function addSignatureField(doc, page, name, item, rect) {
   page.node.addAnnot(ref)
 }
 
-/** Neue Felder in Leserichtung einsortieren, damit die Tabulatortaste sinnvoll springt. */
-function sortLastAnnot(page, box, rotate) {
-  const annots = page.node.Annots()
-  const pos = (i) => {
-    const dict = page.doc.context.lookupMaybe(annots.get(i), PDFDict)
-    const r = dict?.lookupMaybe(N('Rect'), PDFArray)?.asArray().map((n) => page.doc.context.lookup(n)?.asNumber?.() ?? 0)
-    if (!r || dict.lookup(N('Subtype')) !== N('Widget')) return null
-    const mid = [(r[0] + r[2]) / 2 - box.x, (r[1] + r[3]) / 2 - box.y]
-    if (rotate === 90) return [mid[0], mid[1]]
-    if (rotate === 180) return [mid[1], -mid[0]]
-    if (rotate === 270) return [-mid[0], -mid[1]]
-    return [-mid[1], mid[0]]
-  }
-  const last = annots.size() - 1
-  const me = pos(last)
-  let at = last
-  for (let i = 0; i < last; i++) {
-    const other = pos(i)
-    if (other && (other[0] > me[0] + 4 || (Math.abs(other[0] - me[0]) <= 4 && other[1] > me[1]))) { at = i; break }
-  }
-  const ref = annots.get(last)
-  annots.remove(last)
-  annots.insert(at, ref)
-}
-
 // ---------- Vorhandene Felder ----------
 
 export function parseRef(id) {
@@ -202,10 +208,10 @@ function removeWidget(doc, page, ref) {
   pruneFields(doc)
 }
 
-function changeWidget(doc, before, now, box, rotate) {
+async function changeWidget(doc, before, now, box, rotate, face) {
   const moved = ['x', 'y', 'w', 'h'].some((k) => Math.abs(before[k] - now[k]) > 1e-6)
   const changed = (k) => JSON.stringify(before[k] ?? '') !== JSON.stringify(now[k] ?? '')
-  const props = ['name', 'value', 'required', 'multiline', 'options'].filter(changed)
+  const props = ['name', 'value', 'required', 'multiline', 'options', 'size', 'font'].filter(changed)
   if (!moved && !props.length) return
 
   const { context } = doc
@@ -230,7 +236,13 @@ function changeWidget(doc, before, now, box, rotate) {
     else if (props.includes('value') && field.acroField.getValue() === mine) field.clear()
   }
   if (field instanceof PDFTextField || field instanceof PDFDropdown || field instanceof PDFOptionList) {
-    refresh(doc, field)
+    const font = await face(fonts[now.font ?? 'klar'].pdf)
+    if (props.includes('size') || props.includes('font')) {
+      const given = context.lookup(dict.get(N('DA')) ?? field.acroField.getInheritableAttribute(N('DA')) ?? acroForm(doc).get(N('DA')))
+      const rest = (given?.decodeText?.() ?? '').replace(/\/\S+\s+-?[\d.]+\s+Tf/g, '').trim() || '0 g' // Farbe und alles andere bleibt
+      dict.set(N('DA'), PDFString.of(`/${font.name} ${now.size} Tf ${rest}`))
+    }
+    refresh(doc, field, font)
   }
 }
 
@@ -315,10 +327,7 @@ function adoptFields(base, doc, copier) {
 
   const fonts = from.lookupMaybe(N('DR'), PDFDict)?.lookupMaybe(N('Font'), PDFDict)
   if (!fonts) return
-  if (!target.lookupMaybe(N('DR'), PDFDict)) target.set(N('DR'), base.context.obj({}))
-  const resources = target.lookup(N('DR'), PDFDict)
-  if (!resources.lookupMaybe(N('Font'), PDFDict)) resources.set(N('Font'), base.context.obj({}))
-  const known = resources.lookup(N('Font'), PDFDict)
+  const known = formFonts(base)
   for (const [key, font] of fonts.entries()) if (!known.get(key)) known.set(key, copier.copy(font))
 }
 

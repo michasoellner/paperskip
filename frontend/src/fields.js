@@ -1,4 +1,5 @@
 import { fromPdfRect } from './geometry.js'
+import { byColumn, byRow } from './ordnung.js'
 
 /**
  * Übersetzt ein von pdf.js gelesenes Formularfeld in ein bearbeitbares Element.
@@ -12,17 +13,38 @@ export function fromAnnotation(a, view, rotate) {
     type: 'field', ref: a.id, name: a.fieldName || 'Feld', required: !!a.required,
     ...fromPdfRect(box, rotate, a.rect),
   }
-  if (a.fieldType === 'Tx') return { ...item, field: 'text', multiline: !!a.multiLine, value: a.fieldValue || '' }
+  if (a.fieldType === 'Tx') return { ...item, ...styleOf(a), field: 'text', multiline: !!a.multiLine, value: a.fieldValue || '' }
   if (a.checkBox) return { ...item, field: 'check', value: !!a.fieldValue && a.fieldValue !== 'Off' }
   if (a.radioButton) return { ...item, field: 'radio', option: a.buttonValue, value: a.fieldValue === a.buttonValue }
   if (a.fieldType === 'Ch') {
     return {
-      ...item, field: 'choice', options: (a.options || []).map((o) => o.displayValue),
+      ...item, ...styleOf(a), field: 'choice', options: (a.options || []).map((o) => o.displayValue),
       value: [a.fieldValue].flat()[0] || '',
     }
   }
   if (a.fieldType === 'Sig') return a.fieldValue ? null : { ...item, field: 'sign' }
   return null
+}
+
+/** Schrift aus dem Feld. `size` 0: passt sich der Höhe an. `font` fehlt bei Schriften, die PaperSkip nicht anbietet, auch bei fetten. */
+function styleOf({ defaultAppearanceData: look }) {
+  const name = look?.fontName ?? ''
+  const font = /^(Helv|Helvetica|Arial(MT)?)$/i.test(name) ? 'klar' : /^(TiRo|Times(-Roman|NewRoman(PSMT)?)?)$/i.test(name) ? 'klassisch' : /^(Cour|Courier(New(PSMT)?)?)$/i.test(name) ? 'maschine' : undefined
+  return { size: Math.round((look?.fontSize ?? 0) * 10) / 10, font }
+}
+
+/** Bringt die Felder einer Seite in die Reihenfolge, in der die Tabulatortaste springt. `tabs`: Vorgabe der Seite, R zeilenweise, C spaltenweise,
+ *  S nach dem Aufbau des Dokuments (`tree`), sonst gilt die Liste in der Datei. */
+export function inTabOrder(widgets, tabs, { width, height }, tree) {
+  if (tabs === 'R' || tabs === 'C') {
+    const places = widgets.map((w, at) => ({ at, x: w.x * width, y: w.y * height, w: w.w * width, h: w.h * height }))
+    return (tabs === 'R' ? byRow : byColumn)(places).map(({ at }) => widgets[at])
+  }
+  if (tabs !== 'S' || !tree) return widgets
+  const ids = [], walk = (node) => { if (node.type === 'annotation') ids.push(node.id.replace(/^.*_/, '')); node.children?.forEach(walk) }
+  walk(tree)
+  const place = ({ ref }) => (ids.includes(ref) ? ids.indexOf(ref) : Infinity)
+  return [...widgets].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b))) // was im Aufbau fehlt, kommt danach
 }
 
 /** Text samt Lage in Punkten der angezeigten Seite; y ist die Grundlinie. */

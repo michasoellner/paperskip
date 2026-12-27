@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
-import { PDFDocument, PDFName, StandardFonts, degrees } from '@cantoo/pdf-lib'
-import { buildPdf, photoToPdf } from '../src/build.js'
+import { PDFDocument, PDFName, PDFString, StandardFonts, degrees } from '@cantoo/pdf-lib'
+import { buildPdf, photoToPdf, tabsOf } from '../src/build.js'
+import { inTabOrder } from '../src/fields.js'
 import { BASE, isPlain, RULE } from '../src/text.js'
 import { bounds, fields, open, render, text } from './helpers.js'
 
@@ -14,7 +15,7 @@ async function sample(names, edit) {
   const doc = await PDFDocument.create()
   for (const name of names) doc.addPage([300, 400]).drawText(name, { x: 40, y: 350, size: 18 })
   await edit?.(doc)
-  return { bytes: await doc.save() }
+  return { bytes: await doc.save({ updateFieldAppearances: false }) }
 }
 
 const form = (names) => sample(names, (doc) => {
@@ -111,14 +112,14 @@ test('vorhandene Felder lassen sich ändern, umbenennen und löschen', async () 
   items[1].value = true
   Object.assign(items[2], { options: ['DE', 'AT', 'CH'], value: 'CH' })
   items[4].value = true
-  items.push({ type: 'field', field: 'text', name: 'Vorname', x: 0.1, y: 0.02, w: 0.3, h: 0.05, frame: true })
+  items.unshift({ type: 'field', field: 'text', name: 'Vorname', x: 0.1, y: 0.02, w: 0.3, h: 0.05, frame: true })
 
   const doc = await open(await buildPdf({ sources: { a: source }, pages: [{ src: 'a', index: 0, items, widgets }] }))
   const after = await fields(doc)
   assert.deepEqual(after.map((f) => f.name), ['Vorname 2', 'Vorname', 'Ja', 'Land', 'Wahl', 'Wahl'])
   assert.equal(after[1].value, 'Jörg')
   assert.equal(after[1].required, true)
-  near(after[1], items[0])
+  near(after[1], items[1])
   assert.equal(after[2].value, true)
   assert.deepEqual([after[3].value, after[3].options], ['CH', ['DE', 'AT', 'CH']])
   assert.deepEqual(after.slice(4).map((r) => r.value), [false, true])
@@ -238,4 +239,93 @@ test('Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild, und bleibt unver
     assert.ok(Math.abs((box.w * image.width) / (box.h * image.height) - w / h) < 0.02, 'verzerrt')
     assert.ok(Math.abs(box.x + box.w / 2 - 0.5) < 0.005 && Math.abs(box.y + box.h / 2 - 0.5) < 0.005 && box.x * image.width > 20 && box.y * image.height > 20, 'nicht mittig oder ohne Rand')
   }
+})
+
+// ---------- Schrift und Reihenfolge der Felder ----------
+
+const looks = async (bytes) => (await (await (await open(bytes)).getPage(1)).getAnnotations()).map((a) => [a.fieldName, a.defaultAppearanceData?.fontName, a.defaultAppearanceData?.fontSize])
+const buildOne = (source, items, widgets) => buildPdf({ sources: { a: source }, pages: [{ src: 'a', index: 0, items, widgets }] })
+const N = (name) => PDFName.of(name)
+const annots = async (bytes) => { const doc = await PDFDocument.load(bytes), page = doc.getPage(0).node; return { doc, page, names: page.Annots().asArray().map((r) => { const d = doc.context.lookup(r); return d.lookup(N('T'))?.decodeText() ?? doc.context.lookup(d.get(N('Parent')))?.lookup(N('T')).decodeText() ?? d.lookup(N('Subtype')).decodeText() }) } }
+
+test('neue Felder stehen in der gewählten Schrift und Größe in der Datei, unabhängig von ihrer Höhe', async () => {
+  const field = (name, h, font, more) => ({ type: 'field', field: 'text', name, value: 'Größe', size: 10, font, x: 0.1, y: 0.1, w: 0.5, h, ...more })
+  const out = await buildOne(await sample(['A']), [field('a', 0.04, 'klar'), field('b', 0.09, 'klassisch'), field('c', 0.2, 'maschine', { multiline: true }), field('d', 0.05, 'klassisch', { field: 'choice', options: ['Größe'] })])
+  assert.deepEqual(await looks(out), [['a', 'Helvetica', 10], ['b', 'Times-Roman', 10], ['c', 'Courier', 10], ['d', 'Times-Roman', 10]])
+  const fonts = (await PDFDocument.load(out)).getForm().acroForm.dict.lookup(N('DR')).lookup(N('Font'))
+  for (const name of ['Helvetica', 'Times-Roman', 'Courier']) assert.ok(fonts.lookup(N(name)), `${name} fehlt im Formular`)
+  assert.deepEqual((await fields(await open(out))).map((f) => [f.size, f.font]), [[10, 'klar'], [10, 'klassisch'], [10, 'maschine'], [10, 'klassisch']])
+})
+
+test('vorhandene Felder bekommen eine gemeinsame Schrift, auch ohne eigene Vorgabe, und behalten ihre Farbe', async () => {
+  const source = await sample(['A'], async (doc) => {
+    const page = doc.getPage(0), form = doc.getForm(), bold = await doc.embedFont(StandardFonts.HelveticaBold)
+    for (const [i, size] of [0, 8, 19].entries()) {
+      const f = form.createTextField(`f${i}`)
+      f.setText('Wert')
+      f.addToPage(page, { x: 20, y: 40 + i * 50, width: 120, height: 20, font: bold })
+      f.acroField.dict.set(N('DA'), PDFString.of(`1 0 0 rg /Helvetica-Bold ${size} Tf`))
+      for (const w of f.acroField.getWidgets()) w.dict.delete(N('DA'))
+    }
+    const bare = form.createTextField('ohne')
+    bare.addToPage(page, { x: 20, y: 250, width: 120, height: 20 })
+    for (const dict of [bare.acroField.dict, ...bare.acroField.getWidgets().map((w) => w.dict)]) dict.delete(N('DA'))
+  })
+  const widgets = await fields(await open(source.bytes))
+  assert.deepEqual(widgets.map((w) => w.size), [0, 8, 19, 0])
+  assert.equal(widgets[0].font, undefined)
+  const out = await buildOne(source, widgets.map((w) => ({ ...w, size: 11, font: 'klassisch' })), widgets)
+  assert.deepEqual((await looks(out)).map((l) => l.slice(1)), Array(4).fill(['Times-Roman', 11]))
+  const [first] = await (await (await open(out)).getPage(1)).getAnnotations()
+  assert.deepEqual([...first.defaultAppearanceData.fontColor], [255, 0, 0])
+  assert.equal(first.fieldValue, 'Wert')
+})
+
+/** Fremdes Formular: Felder liegen anders in der Datei als auf der Seite, dazwischen ein Link und eine Schaltfläche. */
+const jumbled = (tabs) => sample(['A'], (doc) => {
+  const page = doc.getPage(0), form = doc.getForm()
+  const add = (name, x, y) => form.createTextField(name).addToPage(page, { x, y, width: 80, height: 18 })
+  add('drei', 20, 200)
+  add('eins', 20, 300)
+  page.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [0, 0, 10, 10] })))
+  add('vier', 150, 200)
+  form.createButton('knopf').addToPage('OK', page, { x: 20, y: 20, width: 50, height: 20 })
+  add('zwei', 150, 300)
+  if (tabs) page.node.set(N('Tabs'), N(tabs))
+})
+
+test('eine neue Reihenfolge gilt in der Datei, Links und Schaltflächen behalten ihren Platz', async () => {
+  const source = await jumbled('R'), widgets = await fields(await open(source.bytes))
+  assert.deepEqual(widgets.map((w) => w.name), ['drei', 'eins', 'vier', 'zwei'])
+  const sorted = ['eins', 'zwei', 'drei', 'vier'].map((n) => ({ ...widgets.find((w) => w.name === n) }))
+  const { names, page } = await annots(await buildOne(source, sorted, widgets))
+  assert.deepEqual(names, ['eins', 'zwei', 'Link', 'drei', 'knopf', 'vier'])
+  assert.equal(page.get(N('Tabs')), N('W')) // „so, wie es in der Liste steht“, schreibt auch Acrobat nach dem Sortieren von Hand
+})
+
+test('ohne Änderung bleibt die Reihenfolge samt Vorgabe, wie sie war', async () => {
+  const source = await jumbled('R'), widgets = await fields(await open(source.bytes))
+  const { names, page } = await annots(await buildOne(source, [...widgets.map((w) => ({ ...w })), { type: 'image', data: red(), x: 0, y: 0, w: 0.1, h: 0.1 }], widgets))
+  assert.deepEqual(names, ['drei', 'eins', 'Link', 'vier', 'knopf', 'zwei'])
+  assert.equal(page.get(N('Tabs')), N('R'))
+})
+
+test('neue Felder kommen an ihre Stelle zwischen die vorhandenen', async () => {
+  const source = await jumbled(), widgets = await fields(await open(source.bytes)), fresh = (name) => ({ type: 'field', field: 'check', name, x: 0.5, y: 0.5, w: 0.05, h: 0.04 })
+  const { names } = await annots(await buildOne(source, [fresh('vorn'), widgets[0], fresh('mitte'), ...widgets.slice(1), fresh('hinten')], widgets))
+  assert.deepEqual(names, ['vorn', 'drei', 'mitte', 'eins', 'Link', 'vier', 'knopf', 'zwei', 'hinten'])
+})
+
+test('die Reihenfolge beim Öffnen ist die, nach der die Tabulatortaste wirklich springt', async () => {
+  const order = async (tabs, tree) => {
+    const source = await jumbled(tabs), doc = await open(source.bytes), widgets = await fields(doc)
+    assert.deepEqual(await tabsOf(source), [tabs])
+    return inTabOrder(widgets, tabs, { width: 300, height: 400 }, tree?.(widgets)).map((w) => w.name)
+  }
+  assert.deepEqual(await order(), ['drei', 'eins', 'vier', 'zwei'])
+  assert.deepEqual(await order('W'), ['drei', 'eins', 'vier', 'zwei'])
+  assert.deepEqual(await order('R'), ['eins', 'zwei', 'drei', 'vier'])
+  assert.deepEqual(await order('C'), ['eins', 'drei', 'zwei', 'vier'])
+  const leaf = (w) => ({ role: 'Form', children: [{ type: 'annotation', id: `pdfjs_internal_id_${w.ref}` }] })
+  assert.deepEqual(await order('S', (w) => ({ role: 'Root', children: [{ role: 'P', children: [leaf(w[3])] }, leaf(w[1])] })), ['zwei', 'eins', 'drei', 'vier'])
 })

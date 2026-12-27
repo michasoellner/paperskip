@@ -1,4 +1,5 @@
 import { h, icon } from './dom.js'
+import { autoSize, fonts, hasText } from './ordnung.js'
 import { uid } from './table.js'
 import { lookOf } from './text.js'
 
