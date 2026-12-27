@@ -16,7 +16,7 @@
   <a href="CHANGELOG.md">Was ist neu</a>
 </p>
 
-<p align="center">Kostenlos, ohne Installation, ohne Konto. Arbeitet ohne Internet.</p>
+<p align="center">Kostenlos, in zehn Sprachen, ohne Installation, ohne Konto. Arbeitet ohne Internet.</p>
 
 ![PaperSkip auf dem Mac: eine Vereinbarung mit Ort, Datum und Unterschrift, rechts liegen Unterschrift, Text und Stempel bereit](docs/bilder/held.webp)
 
@@ -35,6 +35,27 @@ Am Ende ist aus einer Datei wieder eine Datei geworden, mit einem Umweg über Pa
 - **Für alle.** PaperSkip kostet nichts, und der Quelltext ist frei.
 - **Ohne Hürden.** Es gibt nichts zu installieren. Unter Windows reicht eine einzelne Datei, ganz ohne Admin-Rechte.
 - **Angenehm anzusehen.** Die Oberfläche ist modern und zeigt nur, was du gerade brauchst.
+
+## Zehn Sprachen, für alle gleichermaßen
+
+PaperSkip soll die digitale Transformation einfacher machen, und zwar für alle gleichermaßen. Ob jemand ein Formular ausfüllen oder eine Vereinbarung unterschreiben kann, darf nicht an der Sprache des Programms hängen. Deshalb spricht PaperSkip die zehn Sprachen, die in Deutschland zu Hause am häufigsten gesprochen werden:
+
+<p align="center">
+  <b lang="de">Deutsch</b> ·
+  <b lang="tr">Türkçe</b>&nbsp;(Türkisch) ·
+  <b lang="ru">Русский</b>&nbsp;(Russisch) ·
+  <b lang="ar">العربية</b>&nbsp;(Arabisch) ·
+  <b lang="pl">Polski</b>&nbsp;(Polnisch) ·
+  <b lang="en">English</b>&nbsp;(Englisch) ·
+  <b lang="ro">Română</b>&nbsp;(Rumänisch) ·
+  <b lang="uk">Українська</b>&nbsp;(Ukrainisch) ·
+  <b lang="sq">Shqip</b>&nbsp;(Albanisch) ·
+  <b lang="ku">Kurdî</b>&nbsp;(Kurdisch, Kurmandschi)
+</p>
+
+Beim Start wählst du deine Sprache, wechseln kannst du sie jederzeit in den Einstellungen. Alle Funktionen gibt es in jeder Sprache. Auf Arabisch läuft die Oberfläche von rechts nach links.
+
+<sub>Quelle: Mikrozensus des Statistischen Bundesamts, Angaben zur vorwiegend zu Hause gesprochenen Sprache. Die neun Sprachen nach Deutsch nennt der [Mediendienst Integration](https://mediendienst-integration.de/bildung/sprache/wie-viele-menschen-in-deutschland-sprechen-mehrere-sprachen/) (Stand April 2026), Anteile der häufigsten das [Statistische Bundesamt](https://www.destatis.de/DE/Presse/Pressemitteilungen/Zahl-der-Woche/2026/PD26_08_p002.html) (Februar 2026).</sub>
 
 ## Was PaperSkip kann
 
@@ -122,7 +143,7 @@ Ob du eigene Programme am Arbeitsplatz starten darfst, legt dein Betrieb fest. D
 
 - Unterschriften sind Bilder, keine Zertifikats-Signaturen.
 - Arbeite bei wichtigen Dokumenten mit einer Kopie, vor allem unter Windows.
-- Die Oberfläche gibt es in zehn Sprachen: Deutsch, Englisch, Kurdisch (Kurmandschi), Polnisch, Rumänisch, Albanisch, Türkisch, Russisch, Ukrainisch und Arabisch. Die Anleitung ist bisher nur auf Deutsch da.
+- Die Anleitung gibt es bisher nur auf Deutsch.
 
 Alles Weitere steht in der [Anleitung](ANLEITUNG.md).
 
