@@ -1,15 +1,12 @@
 /* Gestaltung „Aufgeräumter Tisch“. Kommt nach style.css und regelt nur, was hier anders liegt als in der Unterschriftsmappe. */
 
 body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
-.tisch #stand { display: none; } /* das sagt der Satz in der Leiste */
 .tisch:not(.uebersicht) #register { display: none; }
 
 /* ---------- Der Tisch: alle Seiten ---------- */
 .tisch.uebersicht #register { align-content: safe center; justify-content: safe center; padding-top: var(--a5); }
 .tisch.uebersicht #register:has(.einzeln) { justify-content: flex-start; }
 .tisch.uebersicht .teil:not(.einzeln) { position: relative; left: calc(var(--knopf) / -2); } /* gleicht den Platz für die Schere vor der ersten Seite aus */
-.tisch .marke { right: auto; min-height: 4px; background: var(--fehlt); clip-path: none; translate: none; }
-.tisch .marke::before { display: none; }
 /* Schnittlinie: beim Trennen an jeder Schere, sonst nur an der, die man meint */
 .tisch.uebersicht .schere::before { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: var(--strich-2) dashed currentColor; opacity: 0; mask: linear-gradient(#000 calc(50% - 1rem), transparent 0 calc(50% + 1rem), #000 0); }
 .tisch.uebersicht .schere:is(:hover, :focus-visible)::before, .schneidet .schere::before { opacity: 1; }
@@ -18,10 +15,6 @@ body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) a
 /* ---------- Die Seiten groß, untereinander ---------- */
 .tisch #mappe { display: grid; place-content: safe center; justify-items: center; gap: var(--a6); padding: var(--a6) 0; }
 .tisch .grossblatt { margin: 0; }
-.leuchte { position: absolute; min-height: 0; padding: 0; border-radius: var(--r1); background: color-mix(in oklab, var(--fehlt) 60%, transparent); box-shadow: 0 var(--strich-2) var(--auf-papier); mix-blend-mode: multiply; scale: none; }
-.leuchte::after { content: ''; position: absolute; inset: 50% 0 auto; height: max(100%, var(--knopf-klein)); translate: 0 -50%; }
-.leuchte:is(:hover, :active) { background: var(--fehlt); }
-.zeichnet .leuchte { pointer-events: none; } /* ein Feld lässt sich genau hier aufziehen */
 .blaettern { position: absolute; z-index: 6; top: calc(50% - var(--gross) / 2); left: var(--a4); width: var(--gross) !important; min-height: var(--gross); background: var(--flaeche); box-shadow: var(--tiefe-1); }
 .blaettern:hover { background: color-mix(in oklab, var(--text) 10%, var(--flaeche)); }
 .blaettern.weiter { left: auto; right: var(--a4); }
@@ -30,12 +23,11 @@ body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) a
 /* ---------- Die Leiste unten ---------- */
 /* Feste Höhe: Beim Werkzeugwechsel darf keine Seite rutschen. */
 .tisch #zeug { position: relative; z-index: 7; display: grid; grid-template-columns: var(--sprecher) minmax(0, 1fr); align-items: center; height: var(--fuss); padding: 0 var(--a5); overflow: visible; }
+/* Liegen die Werkzeuge offen da, stehen sie unter der Seite in der Mitte. */
+.tisch:not(.eng) #zeug:has(.werkzeug > :is(.gruppe, .auswahl)) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .sprecher { display: flex; align-items: center; gap: var(--a4); min-width: 0; padding-right: var(--a4); }
 .sprecher .zeichen { flex: none; width: 3.25rem; }
-.spruch { min-width: 0; }
-.spruch p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-weight: var(--fest); line-height: 1.3; text-wrap: balance; }
-.spruch div { display: flex; gap: var(--a2); margin: var(--a1) 0 0 calc(-1 * var(--a3)); }
-.spruch button { min-height: var(--knopf-klein); padding: 0 var(--a3); text-decoration: underline; text-underline-offset: 0.2em; }
+.spruch { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-weight: var(--fest); line-height: 1.3; text-wrap: balance; }
 .werkzeug { display: flex; align-items: center; justify-content: center; gap: var(--a3); min-width: 0; }
 .werkzeug .gruppe { display: flex; gap: var(--a1); }
 .werkzeug .gruppe + .gruppe { margin-left: var(--a5); }
@@ -73,8 +65,6 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 /* ---------- Schmales Fenster, große Schrift ---------- */
 .tisch.eng #zeug { grid-template: 2.25rem minmax(0, 1fr) / minmax(0, 1fr); padding: var(--a3) var(--a4); }
 .eng .sprecher .zeichen { width: 2rem; }
-.eng .spruch { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--a3); }
-.eng .spruch div { margin: 0; }
 .eng .werkzeug .gruppe + .gruppe { margin-left: var(--a3); }
 .eng .werkzeug h2 { display: none; } /* steht als Satz darüber */
 .tisch.schmal #zeug { grid-template-rows: auto auto; align-content: center; }
@@ -89,10 +79,6 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 .schmal .werkzeug .dehner { display: none; }
 .schmal .werkzeug form .zeile { width: 11rem; }
 .schmal .eigenschaften { position: fixed; top: var(--a4); bottom: var(--a4); max-height: none; }
-
-@media (forced-colors: active) {
-  .leuchte, .marke { forced-color-adjust: none; }
-}
 
 /* ---------- Einstellungen ---------- */
 .gestaltungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--a4); margin: 0; padding: 0; border: 0; }

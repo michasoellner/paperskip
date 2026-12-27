@@ -111,9 +111,6 @@ input.titel, .teil > header input { border-color: transparent; background: trans
 #stand { white-space: nowrap; margin-left: var(--a3); }
 #stand span { display: inline-flex; align-items: center; gap: var(--a2); padding: 0 var(--a3); }
 #stand .fertig .icon { color: var(--erfolg); }
-/* Der Zähler trägt dieselbe Fahne wie die Seite. */
-.naechste { padding-left: 0; }
-.naechste::before { content: ''; width: 1.625rem; height: 1.125rem; background: var(--fehlt); clip-path: polygon(0 50%, 30% 0, 100% 0, 100% 100%, 30% 100%); }
 #sichern .haupt { min-height: calc(var(--knopf) + var(--a2)); }
 #sichern .haupt:first-child { min-width: 6.5rem; padding: 0 var(--a5); }
 #kopf #sichern { gap: var(--strich); }
@@ -146,8 +143,6 @@ input.titel, .teil > header input { border-color: transparent; background: trans
 .ebene { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; text-align: left; }
 .leer { position: absolute; inset: 0; display: grid; place-items: center; }
 .nr { font: var(--fett) var(--stufe-3)/1 var(--form); }
-.marke { position: absolute; right: calc(-1 * var(--a3)); width: 1.75rem; height: 0.75rem; background: var(--fehlt-rand); clip-path: polygon(0 50%, 25% 0, 100% 0, 100% 100%, 25% 100%); translate: 0 -100%; pointer-events: none; }
-.marke::before { content: ''; position: absolute; inset: 1px 1px 1px 2px; background: var(--fehlt); clip-path: polygon(0 50%, 25% 0, 100% 0, 100% 100%, 25% 100%); }
 .dazu { width: var(--mini); min-height: calc(var(--knopf) + var(--a4)); margin-top: var(--a5); padding: var(--a2); gap: var(--a2); border: var(--strich-2) dashed var(--kante); text-align: left; white-space: normal; }
 
 body:not(.uebersicht) .karte { width: var(--mini); }
@@ -227,8 +222,6 @@ body:not(.uebersicht) .mehr { display: contents; }
 .grossblatt canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; background: var(--papier); }
 .grossblatt .ebene { overflow: visible; pointer-events: none; } /* dazwischen liegt der Text zum Markieren frei */
 .grossblatt .ebene > * { pointer-events: auto; }
-.fahnen { position: absolute; inset: 0; pointer-events: none; }
-.fahnen > * { pointer-events: auto; }
 .gefaltet { background: none !important; border: var(--strich-2) dashed var(--text); box-shadow: none; }
 .leer-hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--a2) var(--a3); min-height: 4rem; padding: var(--a3); }
 
@@ -274,49 +267,6 @@ body:not(.uebersicht) .mehr { display: contents; }
 .zeichnet .grossblatt, .zeichnet .grossblatt .element { cursor: crosshair; }
 :is(.traegt, .zeichnet) .grossblatt { touch-action: none; }
 #zeiger-stempel { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; opacity: 0.85; }
-
-/* ---------- Haftfahnen ---------- */
-.fahne {
-  position: absolute;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  height: var(--fahne);
-  padding-left: 1.25rem;
-  isolation: isolate;
-  background: var(--fehlt-rand);
-  color: var(--auf-fehlt);
-  clip-path: polygon(0 50%, 1.1875rem 0, 100% 0, 100% 100%, 1.1875rem 100%);
-  translate: 0 -50%;
-  transition: transform var(--mittel) var(--raus);
-}
-.fahne::before { content: ''; position: absolute; z-index: -1; inset: 1.5px 1.5px 1.5px 2.5px; background: linear-gradient(90deg, var(--fehlt) calc(100% - 1.75rem), var(--fehlt-hell) 0); clip-path: polygon(0 50%, 1.125rem 0, 100% 0, 100% 100%, 1.125rem 100%); }
-.fahne button { height: 100%; min-height: 0; padding: 0 var(--a4) 0 var(--a3); border-radius: 0; font: var(--fett) var(--stufe-3)/1 var(--form); scale: none; }
-.fahne button:is(:hover, :active) { background: none; }
-.fahne .nur-icon { width: 1.75rem; padding: 0; }
-.fahne .nur-icon svg { width: 0.875rem; height: 0.875rem; stroke-width: 2.4; }
-.fahne.dicht button { font-size: var(--stufe-2); }
-.fahne.dicht button:not(.nur-icon) { padding-inline: var(--a2); }
-.fahne:hover { transform: translateX(-5px); }
-.von-links { flex-direction: row-reverse; padding: 0 1.25rem 0 0; clip-path: polygon(100% 50%, calc(100% - 1.1875rem) 0, 0 0, 0 100%, calc(100% - 1.1875rem) 100%); }
-.von-links::before { inset: 1.5px 2.5px 1.5px 1.5px; background: linear-gradient(270deg, var(--fehlt) calc(100% - 1.75rem), var(--fehlt-hell) 0); clip-path: polygon(100% 50%, calc(100% - 1.125rem) 0, 0 0, 0 100%, calc(100% - 1.125rem) 100%); }
-.von-links button:not(.nur-icon) { padding: 0 var(--a3) 0 var(--a4); }
-.von-links:hover { transform: translateX(5px); }
-/* Der Fokusrahmen würde an der Form abgeschnitten, deshalb kehrt sich die Fahne um. */
-.fahne button:focus-visible { outline: 0; }
-.fahne:has(:focus-visible)::before { background: var(--auf-fehlt); }
-.fahne:has(:focus-visible) button { color: var(--fehlt); }
-.fahne .nur-icon:focus-visible { background: var(--fehlt); color: var(--auf-fehlt); }
-/* Nebenstellen zeigen nur die Spitze, bis man sie meint. */
-.fahne.klein:not(:hover, :focus-within) { --fahne: var(--knopf-klein); padding-left: 0; }
-.fahne.klein:not(:hover, :focus-within) .nur-icon { display: none; }
-.fahne.klein:not(:hover, :focus-within) .fahne-text { width: 2.25rem; padding: 0; }
-.fahne.klein:not(:hover, :focus-within) .fahne-text span { display: none; }
-.fahne.klein:is(:hover, :focus-within) { z-index: 5; transform: none; }
-.neu .fahne { animation: stecken var(--lang) var(--raus) backwards; }
-.neu .von-links { animation-name: stecken-links; }
-@keyframes stecken { from { opacity: 0; transform: translateX(26px); } }
-@keyframes stecken-links { from { opacity: 0; transform: translateX(-26px); } }
 
 /* ---------- Unterschriften, Stempel, Text und Felder auf der Seite ---------- */
 .element { position: absolute; }
@@ -453,8 +403,6 @@ dialog:has(.unterlage) { width: min(42rem, 100vw - 2 * var(--a5)); }
 }
 @media (forced-colors: active) { /* Kontrastmodus von Windows */
   button, .meldung, .griffe, #zoom, dialog { border: var(--strich) solid ButtonBorder; }
-  .fahne, .fahne::before, .marke, .naechste::before { forced-color-adjust: none; }
-  .fahne button { border: 0; }
   .grossblatt, .papier, .vorlage > button:first-child { forced-color-adjust: none; }
 }
 @media (prefers-reduced-motion: reduce) {

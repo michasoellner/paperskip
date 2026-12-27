@@ -9,7 +9,7 @@
 :root {
   color-scheme: light;
 
-  /* Farben nach Bedeutung: Weiß, Grau #E4E8EE, Tinte #1C2333, Gelb #FFD02E, Blau #2456C8 */
+  /* Farben nach Bedeutung: Weiß, Grau #E4E8EE, Tinte #1C2333, Blau #2456C8 */
   --grund: oklch(93.0% 0.009 258); /* helles Grau: Mappe hinter den Seiten */
   --flaeche: oklch(100.0% 0 0); /* Weiß: Kopf, Register, Schreibzeug, Dialoge */
   --flaeche-2: oklch(96.4% 0.006 265); /* ruhige Knöpfe darauf */
@@ -23,12 +23,6 @@
   --erfolg: oklch(51.5% 0.110 157);
   --gefahr: oklch(50.1% 0.178 29);
   --schleier: oklch(25.7% 0.032 266 / 0.5);
-
-  /* Warnung. Gelb heißt überall nur eins: Hier fehlt noch etwas. */
-  --fehlt: oklch(87.4% 0.169 91);
-  --fehlt-hell: oklch(93.1% 0.107 95);
-  --fehlt-rand: oklch(25.7% 0.032 266);
-  --auf-fehlt: oklch(25.7% 0.032 266);
 
   /* Papier bleibt Papier, auch im Dunkeln */
   --papier: oklch(100.0% 0 0);
@@ -46,7 +40,7 @@
   --leiste-2: oklch(100.0% 0 0 / 0.18);
   --gefahr-leiste: oklch(79.4% 0.119 26);
 
-  /* Schrift: fünf Stufen, Barlow nur für Fahnen, Überschriften und Seitenzahlen */
+  /* Schrift: fünf Stufen, Barlow nur für Überschriften und Seitenzahlen */
   --form: 'Barlow Semi Condensed', 'DIN Alternate', 'Bahnschrift SemiCondensed', system-ui, sans-serif;
   --schrift: system-ui, sans-serif;
   --stufe-1: 0.8125rem;
@@ -97,7 +91,6 @@
   --register: 11.5rem;
   --mini: 6.5rem;
   --zeug: 15.75rem;
-  --fahne: 2.125rem;
   --symbol: 1.25rem;
 }
 @media (prefers-color-scheme: dark) {

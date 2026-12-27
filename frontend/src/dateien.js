@@ -4,7 +4,7 @@ import { leaveIntro } from './einfuehrung.js'
 import { finishText, openEditor } from './editor.js'
 import { initLibrary } from './library.js'
 import { signNow } from './panels.js'
-import { findSpots, openPdf, preview, readPage } from './render.js'
+import { openPdf, preview, readPage } from './render.js'
 import { base, changed, commit, facts, fileOf, isDirty, isLocked, marksOf, markSaved, newNameOf, officeKind, pageKnown, pages, setFile, sources, state, titleOf, undo } from './store.js'
 import { isPlain, pictureOf } from './text.js'
 import { uid } from './table.js'
@@ -81,8 +81,7 @@ async function addFile(file, alone) {
   const keeps = opened.password && !opened.restricted
   commit({ parts, password: state.password ?? (keeps ? opened.password : null) })
   for (const page of added) preview(facts.get(page.id)).then(() => pageKnown(page.id), console.error)
-  if (locked) { for (const page of added) facts.get(page.id).spots = []; return } // das Schreibzeug sagt, was los ist
-  searchSpots(added)
+  if (locked) return // das Schreibzeug sagt, was los ist
 
   if (signed) return `„${file.name}“ ist digital signiert. In der gesicherten Datei gilt diese Signatur nicht mehr.`
   if (kind) return `Unterschrift, Stempel und Text sichert PaperSkip in die ${kind === 'word' ? 'Word' : 'Excel'}-Datei, alles andere als PDF.`
@@ -90,15 +89,12 @@ async function addFile(file, alone) {
   if (keeps) return 'Das Passwort bleibt erhalten. Entfernen geht unter „Passwort“.'
 }
 
-const searchSpots = (list) => { for (const page of list) findSpots(facts.get(page.id), page.items).catch(console.error).then(() => pageKnown(page.id)) }
-
 /** Gibt ein schreibgeschütztes PDF zum Bearbeiten frei. Liefert false, wenn das Besitzer-Passwort fehlt. */
 export async function unlock() {
   const source = sources[pages()[0].src], opened = await openPdf(source.name, source.bytes)
   if (!opened) return false
   opened.doc.loadingTask.destroy() // gebraucht wird nur das Passwort, die Seiten sind schon da
   Object.assign(source, { password: opened.password, locked: false, noPrint: false, noCopy: false })
-  searchSpots(pages())
   changed()
   problem('Du kannst das PDF jetzt bearbeiten. In der gesicherten Datei fehlt der Änderungsschutz.')
   return true
@@ -225,7 +221,7 @@ async function clearTable(warning) {
     const answer = await choose('Änderungen sichern?', warning, { save: 'Sichern', drop: 'Nicht sichern' })
     if (!answer || (answer === 'save' && !(await save()))) return false
   }
-  state.hand = state.spot = null
+  state.hand = null
   state.writes = false
   if (state.parts.length) commit({ parts: [], password: null })
   return true

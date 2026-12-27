@@ -3,11 +3,13 @@ import { $, button, h, keyOf, toast } from './dom.js'
 import { goTo, openEditor } from './editor.js'
 import { fromPdfRect } from './geometry.js'
 import { layText } from './render.js'
-import { spotStyle } from './stellen.js'
 import { findAll, flatten } from './suche.js'
 import { facts, pageById, pages, sources, state } from './store.js'
 
 // Lesen: Text markieren und kopieren, Links anklicken, suchen. Der Text liegt unsichtbar über dem Bild der Seite.
+
+/** Lage auf der Seite, für Links und Treffer. */
+const placed = (s) => `left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;height:${s.h * 100}%`
 
 /** {content, flat}: Text einer Seite, wie pdf.js ihn liefert, und zum Suchen aufbereitet. */
 const wordsOf = (f) => (f.words ??= f.page.getTextContent().then((content) => ({ content, flat: flatten(content.items) })))
@@ -40,7 +42,7 @@ async function links(page, src) {
     const web = /^(https?|mailto):/i.test(a.url) && a.url
     if (!web && !a.dest) return null
     // Kein echter Link: Den könnte man ins Fenster ziehen, und statt PaperSkip stünde dort eine Webseite.
-    return h('button', { type: 'button', role: 'link', class: 'link', title: web || null, 'aria-label': web || 'Zur verlinkten Stelle', style: spotStyle(fromPdfRect(box, page.rotate, a.rect)), onclick: () => (web ? openLink(web) : follow(src, a.dest)) })
+    return h('button', { type: 'button', role: 'link', class: 'link', title: web || null, 'aria-label': web || 'Zur verlinkten Stelle', style: placed(fromPdfRect(box, page.rotate, a.rect)), onclick: () => (web ? openLink(web) : follow(src, a.dest)) })
   }).filter(Boolean)
 }
 /** Springt zu einem Ziel im Dokument, so wie PDF es beschreibt: [Seite, Art, ...Maße]. */
@@ -189,7 +191,7 @@ function mark(id) {
   if (!layer) return
   const sheet = layer.root.getBoundingClientRect(), range = new Range()
   layer.marks.replaceChildren(...hits.flatMap((hit, n) => (hit.id !== id ? [] : boxes(hit.span, layer, range).map((r) => h('i', {
-    class: n === at ? 'jetzt' : '', style: spotStyle({ x: (r.left - sheet.left) / sheet.width, y: (r.top - sheet.top) / sheet.height, w: r.width / sheet.width, h: r.height / sheet.height }),
+    class: n === at ? 'jetzt' : '', style: placed({ x: (r.left - sheet.left) / sheet.width, y: (r.top - sheet.top) / sheet.height, w: r.width / sheet.width, h: r.height / sheet.height }),
   })))))
 }
 function boxes([[first, from], [last, to]], { parts }, range) {

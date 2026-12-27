@@ -4,12 +4,9 @@ import { itemElement, placeImage } from './items.js'
 import { dress, openSearch, syncSearch, undress } from './lesen.js'
 import { turnLeft } from './library.js'
 import { setDirty } from './backend.js'
-import { signHere } from './panels.js'
 import { detect, drawLarge } from './render.js'
 import { blankPages, remove, removeBlank } from './seiten.js'
-import { isFilled, isMain, nextOpen, openSpots, signBox, spotStyle } from './stellen.js'
 import { boxOf, newText } from './text.js'
-import { renderWords } from './tisch.js'
 import { changed, commit, facts, isLocked, pageById, pages, state, undo } from './store.js'
 import { uid, updatePage } from './table.js'
 
@@ -23,17 +20,16 @@ export const fieldKinds = {
 const names = { text: 'Textfeld', check: 'Häkchen', choice: 'Auswahl', sign: 'Unterschrift' }
 const nameOf = (item) => (item.type === 'field' ? names[item.field] ?? 'Feld' : item.type === 'text' ? 'Text' : { sign: 'Unterschrift', stamp: 'Stempel' }[item.kind] ?? 'Bild')
 
-const sheets = new Map() // Seite -> {el, read, layer, flags, strip, scale, near, asked}
+const sheets = new Map() // Seite -> {el, read, layer, strip, scale, near, asked}
 const root = $('#mappe')
 let picked = null // ausgewähltes Element
 let zoom = 1 // 1 = Lesegröße
 let wide = false // so breit wie das Fenster statt Lesegröße
 let thunk = null // zuletzt gesetzter Stempel, bekommt die Stempel-Animation
-let writing = null // Text, der gerade getippt wird: {item, page, area, onward}
+let writing = null // Text, der gerade getippt wird: {item, page, area}
 let typeSize = 11 // Schriftgröße für neuen Text, merkt sich die letzte Änderung
 let focusItem = false // nach dem Zeichnen das ausgewählte Element fokussieren
 let grabbing = false
-let visited = null // zuletzt angesprungene offene Stelle
 
 const pageWith = (id) => pages().find((p) => p.items.some((i) => i.id === id))
 const current = (id) => pageWith(id)?.items.find((i) => i.id === id)
@@ -102,7 +98,6 @@ function turnTo(id) {
   state.open = id
   markHere()
   renderPager()
-  renderWords()
 }
 for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) root.addEventListener(type, () => { aimed = null }, { passive: true })
 
@@ -132,92 +127,7 @@ export function markHere() {
   marked = state.open
 }
 
-// ---------- Offene Stellen ----------
-
-const allSpots = () => pages().flatMap((page) => (facts.get(page.id).spots ?? []).map((spot) => ({ page, spot, open: openSpots(page, [spot]).length > 0 })))
-/** {left, filled}: wie viele Stellen noch offen sind und ob schon jemand etwas eingetragen hat */
-export const spotState = () => ({ left: allSpots().filter((x) => x.open).length, filled: pages().some((p) => isFilled(p, facts.get(p.id).spots)) })
-
-/** Wovon der Satz auf dem Tisch handelt: die angesprungene Stelle, sonst die erste auf dieser Seite, sonst die nächste. */
-export function spotNow() {
-  const list = allSpots(), here = list.filter((x) => x.open && x.page.id === state.open)
-  return here.find((x) => x.spot.id === visited) ?? here[0] ?? nextOpen(list, visited)
-}
-/** 'spot' beim Ausfüllen einer Stelle, 'free' bei freiem Text, sonst null */
-export const writingNow = () => writing && (writing.spot ? 'spot' : 'free')
-
-/** Springt zur nächsten offenen Stelle. Nach der letzten wartet „Sichern“. */
-export function goOn() {
-  const next = nextOpen(allSpots(), visited)
-  if (!next) return void $('#kopf .haupt')?.focus({ preventScroll: true })
-  visited = next.spot.id
-  if (state.open !== next.page.id) { state.open = next.page.id; changed() }
-  const flag = sheets.get(next.page.id).flags.querySelector(`[data-k="f${visited}"]`), box = root.getBoundingClientRect(), r = flag?.getBoundingClientRect()
-  if (!r || r.top < box.top + 30 || r.bottom > box.bottom - 60) showPage(next.page.id, next.spot.y)
-  flag?.focus({ preventScroll: true })
-}
-
-export function fill(spot, page) {
-  visited = spot.id
-  if (state.hand?.data) return placeOnSpot(state.hand, spot, page)
-  if (spot.field === 'sign' && !(state.desk && state.writes)) return signHere(spot, page)
-  const f = facts.get(page), height = spot.h * f.height
-  // Auf der Linie, in Kästen in der Mitte, in großen Feldern oben
-  const line = height < 16 ? spot.h : height > 32 ? (typeSize * 1.3) / f.height : spot.h / 2 + (typeSize * 0.4) / f.height
-  writeAt(spot.x + 3 / f.width, spot.y + line, spot)
-}
-
-/** Setzt eine Unterschrift genau auf die Stelle und geht weiter. */
-export function placeOnSpot(hand, spot, page) {
-  const f = facts.get(page), item = { ...placeImage(hand, f, 0.5, 0.5), ...signBox(spot, hand, f) }
-  state.hand = state.spot = null
-  picked = null
-  thunk = item.id
-  change(page, (items) => [...items, item])
-  goOn()
-}
-
-export function dropFlag(spot, page) {
-  const f = facts.get(page), before = f.spots
-  f.spots = before.filter((s) => s !== spot)
-  changed()
-  toast(state.desk ? 'Stelle ausgelassen.' : 'Fahne entfernt.', { label: 'Rückgängig', run: () => { f.spots = before; changed() } })
-}
-
-function flag(spot, page) {
-  const main = isMain(spot), left = main && !spot.beside && spot.x < 0.25
-  const name = spot.field === 'sign' ? 'Hier unterschreiben' : spot.name
-  const press = {
-    type: 'button', 'data-k': `f${spot.id}`, 'aria-label': spot.field === 'sign' ? name : `${name} ausfüllen`, onclick: () => fill(spot, page),
-    onkeydown: (e) => { if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); dropFlag(spot, page) } },
-  }
-  // Auf dem Tisch ist die Stelle selbst mit Textmarker angestrichen.
-  if (state.desk) return h('button', { ...press, class: 'leuchte', title: name, style: spotStyle(spot), onpointerdown: (e) => e.stopPropagation() })
-  const el = h('div', { class: `fahne${main ? '' : ' klein'}${left ? ' von-links' : ''}`, onpointerdown: (e) => e.stopPropagation() },
-    h('button', { ...press, class: 'fahne-text' }, h('span', {}, name)),
-    button('x', `Fahne „${name}“ entfernen`, () => dropFlag(spot, page), { only: true }))
-  const drop = spot.field === 'sign' ? 14 : 8, height = facts.get(page).height
-  el.style.top = `${(spot.y + spot.h - Math.min(spot.h / 2, drop / height)) * 100}%`
-  if (left) el.style.right = `${(1 - spot.x) * 100 + 0.6}%`
-  else el.style.left = `${(spot.x + spot.w * (main ? 0.72 : 1)) * 100}%`
-  return el
-}
-
-/** Schiebt Fahnen, die seitlich aus der Mappe ragen würden, nach innen und über die Linie, bei Bedarf übereinander. */
-function tuckIn(s) {
-  const box = root.getBoundingClientRect(), sheet = s.el.getBoundingClientRect().left - box.left, placed = []
-  for (const el of s.flags.querySelectorAll('.fahne:not(.klein)')) {
-    el.classList.toggle('dicht', el.offsetWidth > root.clientWidth - 12)
-    const left = el.classList.contains('von-links'), x = sheet + el.offsetLeft
-    const room = left ? x - 6 : root.clientWidth - 6 - x - el.offsetWidth
-    const from = x + (room < 0 ? (left ? -room : room) : 0), to = from + el.offsetWidth
-    let lift = room < 0 ? 1.15 : 0.5
-    const top = () => el.offsetTop - lift * el.offsetHeight
-    if (room < 0 && placed.some((p) => p.from < to && from < p.to && Math.abs(p.top - top()) < el.offsetHeight)) lift += 1.1
-    if (room < 0) el.style.translate = `${from - x}px ${-lift * 100}%`
-    placed.push({ from, to, top: top() })
-  }
-}
+export const isWriting = () => !!writing
 
 // ---------- Seiten zeichnen ----------
 
@@ -260,7 +170,7 @@ export function renderEditor() {
   if (focusItem && picked) sheets.get(pageWith(picked).id).layer.querySelector('.gewaehlt')?.focus({ preventScroll: true })
   focusItem = false
 }
-/** Vorschau oder offene Stellen einer Seite sind da. */
+/** Die Vorschau einer Seite ist da. */
 export const pageReady = (id) => { if (state.open && pageById(id)) renderEditor() }
 new ResizeObserver(() => { if (state.open) renderEditor() }).observe(root)
 
@@ -307,8 +217,8 @@ root.addEventListener('keydown', (e) => {
 
 function sheetOf(id) {
   if (sheets.has(id)) return sheets.get(id)
-  const s = { read: h('div', { class: 'lesen' }), layer: h('div', { class: 'ebene' }), flags: h('div', { class: 'fahnen' }), strip: h('div', { class: 'leer-hinweis', hidden: true }) }
-  s.el = h('div', { class: 'grossblatt', onpointerdown: (e) => startOnSheet(e, id) }, s.read, s.layer, s.flags, s.strip)
+  const s = { read: h('div', { class: 'lesen' }), layer: h('div', { class: 'ebene' }), strip: h('div', { class: 'leer-hinweis', hidden: true }) }
+  s.el = h('div', { class: 'grossblatt', onpointerdown: (e) => startOnSheet(e, id) }, s.read, s.layer, s.strip)
   s.el.dataset.id = id
   // Wer hier klickt oder hierher tabbt, arbeitet auf dieser Seite. Hilfstechnik löst oft nur den Klick aus, ohne Zeiger und Fokus.
   for (const type of ['pointerdown', 'focusin', 'click']) s.el.addEventListener(type, () => { if (state.open && state.open !== id) turnTo(id) }, true)
@@ -330,7 +240,7 @@ function renderSheet(page, index, count) {
   }
   if (f.thumb && s.thumb !== f.thumb) { s.thumb = f.thumb; s.el.style.backgroundImage = `url(${f.thumb})` }
   const pick = page.items.find((i) => i.id === picked)
-  const key = [page.items, scale, folded, pick, writing?.page === page.id && writing.item.id, f.spots, index, count, folded && blankPages().length, state.desk, locked]
+  const key = [page.items, scale, folded, pick, writing?.page === page.id && writing.item.id, index, count, folded && blankPages().length, state.desk, locked]
   if (s.key && key.every((v, i) => v === s.key[i])) return
   s.key = key
   s.el.setAttribute('role', 'group')
@@ -343,13 +253,10 @@ function renderSheet(page, index, count) {
       blank > 1 && blank < count && button(null, `Alle ${blank} leeren entfernen`, removeBlank),
       button(null, 'Beschreiben', () => { f.kept = true; changed() }))
   }
-  s.read.hidden = s.layer.hidden = s.flags.hidden = folded
+  s.read.hidden = s.layer.hidden = folded
   s.layer.inert = locked
   // Die Leiste folgt im Dokument direkt auf ihr Element, damit Tab von dort hineinführt. Felder haben alles in den Eigenschaften.
   swap(s.layer, page.items.filter((i) => i.id !== writing?.item.id).map((item) => [interactive(item, scale, f), item === pick && item.type !== 'field' && handles(item, s, f)]))
-  if (f.spots) { s.flags.classList.toggle('neu', !s.flagged); s.flagged = true } // nur beim ersten Mal stecken sie sich hinein
-  swap(s.flags, openSpots(page, f.spots).map((spot) => flag(spot, page.id)))
-  tuckIn(s)
 }
 
 /** Scharfe Bilder gibt es nur für Seiten in Sichtweite, sonst wird der Speicher bei langen Dokumenten knapp. */
@@ -556,30 +463,28 @@ root.addEventListener('pointerdown', (e) => { if (e.target === root) unpick() })
 
 // ---------- Text schreiben ----------
 
-/** Neuer Text an dieser Stelle der offenen Seite, ohne Angabe in der Mitte. `spot`: Danach geht es zur nächsten offenen Stelle. */
-export function writeAt(x = 0.5, y = 0.5, spot = null) {
+/** Neuer Text an dieser Stelle der offenen Seite, ohne Angabe in der Mitte. */
+export function writeAt(x = 0.5, y = 0.5) {
   finishText()
   state.writes = false
-  write(newText(x, y, typeSize, facts.get(state.open)), spot)
+  write(newText(x, y, typeSize, facts.get(state.open)))
 }
 
 /** Öffnet das Schreibfeld. Es liegt neben der Ebene, damit ein Neuzeichnen der Seite die Eingabe nicht wegräumt. */
-function write(item, spot) {
-  const page = pageWith(item.id)?.id ?? state.open, name = spot?.name ?? 'Text'
+function write(item) {
+  const page = pageWith(item.id)?.id ?? state.open
   const area = h('textarea', {
-    class: 'schreibfeld', value: item.text, placeholder: name, 'aria-label': spot ? name : 'Text auf der Seite', spellcheck: false, wrap: 'off', rows: 1,
+    class: 'schreibfeld', value: item.text, placeholder: 'Text', 'aria-label': 'Text auf der Seite', spellcheck: false, wrap: 'off', rows: 1,
     oninput: () => { setDirty(true); fitArea() },
     onkeydown: (e) => {
-      const onward = spot && ((e.key === 'Enter' && !e.shiftKey) || (e.key === 'Tab' && !e.shiftKey))
-      if (e.isComposing || !(onward || e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey))) return
+      if (e.isComposing || !(e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey))) return
       e.preventDefault()
       e.stopPropagation()
       finishText()
-      if (onward) goOn()
     },
     onblur: () => { if (!pressing && document.hasFocus()) finishText() },
   })
-  writing = { item, page, area, spot }
+  writing = { item, page, area }
   picked = null
   sheetOf(page).el.append(area)
   changed()
@@ -598,12 +503,12 @@ function fitArea() {
 /** Übernimmt den getippten Text. Leer heißt: nichts anlegen oder den alten löschen. */
 export function finishText() {
   if (!writing) return
-  const { item, page, area, spot } = writing, text = clean(area.value), before = pageById(page)
+  const { item, page, area } = writing, text = clean(area.value), before = pageById(page)
   writing = null
   area.remove()
   if (!before || text === item.text) return changed()
   const next = { ...item, text, ...boxOf({ ...item, text }, facts.get(page)) }
-  if (text && !spot) { picked = item.id; focusItem = !!state.open }
+  if (text) { picked = item.id; focusItem = !!state.open }
   const known = before.items.some((i) => i.id === item.id)
   change(page, (items) => (!text ? items.filter((i) => i.id !== item.id) : known ? items.map((i) => (i.id === item.id ? next : i)) : [...items, next]))
 }

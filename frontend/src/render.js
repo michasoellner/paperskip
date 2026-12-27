@@ -3,7 +3,6 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { findFields, isBlank } from './detect.js'
 import { fromAnnotation, readTexts } from './fields.js'
 import { askPassword } from './dom.js'
-import { uid } from './table.js'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 const assets = new URL('pdfjs/', document.baseURI).href
@@ -79,17 +78,6 @@ async function look(facts, taken) {
   return findFields(image, scale, readTexts(await page.getTextContent(), page.getViewport({ scale: 1 })), taken)
 }
 export const detect = (facts, taken) => oneByOne(() => look(facts, taken))
-
-const row = (f) => Math.round((f.y + f.h) * 150)
-/** Offene Stellen für die Fahnen: beschriftete Linien und Unterschriftsfelder, die das PDF schon mitbringt.
- *  Tabellenzellen und Kästchen bleiben draußen, die sind oft mit Absicht leer. */
-// shortcut: rechnet im Hauptthread, rund 60 ms je Seite, bei Rucklern auf langsamen Rechnern in einen Worker auslagern
-export const findSpots = (facts, items) => oneByOne(async () => {
-  facts.spots = [] // auch wenn die Suche scheitert, sucht niemand zweimal
-  const found = await look(facts, items)
-  facts.spots = [...found.filter((f) => f.line || f.field === 'sign'), ...items.filter((i) => i.ref && i.field === 'sign')]
-    .sort((a, b) => row(a) - row(b) || a.x - b.x).map((f) => ({ ...f, id: uid() }))
-})
 
 /** Legt den Text der Seite unsichtbar in `container`, damit man ihn markieren kann. Liefert die Elemente zu den Textstücken. */
 export async function layText(page, content, container, scale) {

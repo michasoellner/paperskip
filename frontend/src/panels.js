@@ -1,11 +1,10 @@
 import { isMacApp, signOnDevice } from './backend.js'
 import { unlock } from './dateien.js'
 import { $, button, foot, h, keyOf, openSheet, passwordField, problem, swap, toast } from './dom.js'
-import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pickedItem, placeCentered, placeOnSpot, writeAt } from './editor.js'
+import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pickedItem, placeCentered, writeAt } from './editor.js'
 import { addEntry, colors, imageOf, importImage, inks, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
-import { openSpots } from './stellen.js'
 import { renderDesk } from './tisch.js'
-import { changed, commit, isLocked, pageById, pages, state } from './store.js'
+import { changed, commit, isLocked, pages, state } from './store.js'
 
 // Das Schreibzeug rechts: immer offen, damit die Seite beim Werkzeugwechsel nie ihre Größe ändert.
 // Auf dem Tisch liegen dieselben Abschnitte einzeln in der Leiste unten, siehe tisch.js.
@@ -23,7 +22,7 @@ export function renderTools() {
   if (state.desk) return renderDesk()
   const item = pickedItem(), field = item?.type === 'field' && item
   // Eingaben nicht wegräumen, während sich nur die Seiten ändern.
-  const key = isLocked() ? ['nur lesen'] : field ? [field, state.hand] : [state.hand, state.writes, state.spot, state.password, state.busy, hint, libraryState()]
+  const key = isLocked() ? ['nur lesen'] : field ? [field, state.hand] : [state.hand, state.writes, state.password, state.busy, hint, libraryState()]
   if (drawn?.length === key.length && key.every((v, i) => v === drawn[i])) return
   drawn = key
   if (field && taking) return
@@ -97,9 +96,8 @@ function imageButton(kind, look) {
 export function signatures() {
   const list = listOf('sign'), held = state.hand?.kind === 'sign', look = list.length ? 'breit' : 'ruhig' // die erste Unterschrift ist der nächste Schritt
   return h('section', { 'data-kind': 'sign' }, h('h2', {}, 'Unterschrift'),
-    waiting() && say(list.length ? 'Welche soll hier stehen?' : 'Leg jetzt eine an, sie landet gleich an dieser Stelle.'),
     list.length > 0 && shelf('sign', (entry, i) => (list.length > 1 ? `Unterschrift ${i + 1}` : 'Unterschrift')),
-    !list.length && !waiting() && note('Einmal anlegen, dann genügt ein Klick.'),
+    !list.length && note('Einmal anlegen, dann genügt ein Klick.'),
     held && say(put),
     h('div', { class: 'paar' },
       fromDevice(look),
@@ -112,7 +110,7 @@ export function startText(e) {
   state.tool = null
   if (e.detail === 0 && state.open) return writeAt() // per Tastatur gleich losschreiben, verschieben geht danach mit den Pfeilen
   state.writes = !state.writes
-  state.hand = state.spot = null
+  state.hand = null
   changed()
 }
 const text = () => h('section', {}, h('h2', {}, 'Text'),
@@ -159,8 +157,8 @@ export async function receiveSignature(png) {
     const { naturalWidth, naturalHeight } = await loadImage(data)
     if (naturalHeight > naturalWidth * 1.3) data = await turnLeft(data)
     if (!pages().length) return await store({ kind: 'sign', data })
-    const placed = await use({ kind: 'sign', data })
-    toast(placed ? 'Die Unterschrift sitzt.' : 'Die Unterschrift ist da. Klick jetzt auf die Stelle im Dokument.',
+    await use({ kind: 'sign', data })
+    toast('Die Unterschrift ist da. Klick jetzt auf die Stelle im Dokument.',
       { label: 'Auch hinterlegen', run: async () => { if (await store({ kind: 'sign', data })) toast('Hinterlegt.') } })
   } catch (error) {
     console.error(error)
@@ -168,23 +166,16 @@ export async function receiveSignature(png) {
   }
 }
 
-/** Die Stelle, die gerade auf eine Unterschrift wartet, solange es sie noch gibt. */
-export function waiting() {
-  const { spot, page } = state.spot ?? {}, at = spot && pageById(page)
-  return at && openSpots(at, [spot]).length ? state.spot : null
-}
 const handOf = async (entry) => {
   const data = imageOf(entry), img = await loadImage(data)
   return { id: entry.id, kind: entry.kind, data, ratio: img.naturalWidth / img.naturalHeight, points: entry.kind === 'sign' ? 150 : 130 }
 }
-/** Setzt eine Unterschrift auf die wartende Stelle (liefert true), sonst liegt sie in der Hand. */
+/** Nimmt einen Eintrag in die Hand. Per Tastatur kommt er gleich mitten auf die Seite. */
 async function use(entry, byKeyboard) {
-  const hand = await handOf(entry), target = entry.kind === 'sign' && waiting()
+  const hand = await handOf(entry)
   hint = state.tool = null
   state.writes = false
-  if (target) { placeOnSpot(hand, target.spot, target.page); return true }
-  state.spot = null
-  if (byKeyboard && state.open) { state.hand = null; placeCentered(hand); return true }
+  if (byKeyboard && state.open) { state.hand = null; return placeCentered(hand) }
   state.hand = hand
   changed()
 }
@@ -192,17 +183,6 @@ function take(entry, byKeyboard) {
   if (state.hand?.id !== entry.id) return use(entry, byKeyboard)
   state.hand = null
   changed()
-}
-
-/** Klick auf „Hier unterschreiben“: Bei genau einer Unterschrift sitzt sie sofort, sonst ist rechts die Wahl. */
-export async function signHere(spot, page) {
-  const list = listOf('sign')
-  state.spot = { spot, page }
-  if (list.length === 1) return use(list[0])
-  state.hand = null
-  state.writes = false
-  changed()
-  root.querySelector('section button')?.focus()
 }
 
 async function store(entry) {
@@ -215,8 +195,7 @@ async function store(entry) {
     console.error(error)
     problem('Hinterlegen hat nicht geklappt. Bis zum Beenden ist es trotzdem da.')
   }
-  if (entry.kind === 'sign' && waiting()) await use(listOf('sign')[0])
-  else changed()
+  changed()
   return stored
 }
 async function importFile(kind, file) {
@@ -304,7 +283,6 @@ export function formular() {
         const off = state.hand?.field === field
         if (!state.open) openEditor([...state.selected][0] ?? pages()[0].id)
         state.hand = off ? null : { field }
-        state.spot = null
         state.writes = false
         changed()
       }, { class: 'breit', 'aria-pressed': String(state.hand?.field === field) }))))
@@ -330,7 +308,7 @@ export function passwort() {
 
 /** Auf dem Tisch: legt das Werkzeug weg, die Leiste zeigt wieder alle. */
 export function closeTool() {
-  hint = state.tool = state.hand = state.spot = null
+  hint = state.tool = state.hand = null
   state.writes = false
   changed()
 }

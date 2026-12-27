@@ -7,14 +7,13 @@ export const state = {
   open: null, // aufgeschlagene Seite, null zeigt die Übersicht
   hand: null, // Stempel oder Feldwerkzeug, das auf eine Seite gesetzt werden will
   writes: false, // der nächste Klick auf eine Seite beginnt einen Text
-  spot: null, // {spot, page}: Stelle, die auf eine Unterschrift wartet
   busy: false,
   desk: false, // Gestaltung „Aufgeräumter Tisch“ statt „Unterschriftsmappe“
   tool: null, // auf dem Tisch: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
 }
 /** Dateien: {doc, bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
 export const sources = {}
-/** Unveränderliches je Seite: {page, width, height, widgets, blank, thumb, number}, dazu `spots` (offene Stellen, fehlt bis zur Suche), `words` (Text, erst wenn ihn jemand liest oder sucht) und `kept` (leere Seite soll offen bleiben) */
+/** Unveränderliches je Seite: {page, width, height, widgets, blank, thumb, number}, dazu `words` (Text, erst wenn ihn jemand liest oder sucht) und `kept` (leere Seite soll offen bleiben) */
 export const facts = new Map()
 
 let past = [], future = [], saved = {}, listener = () => {}, ready = () => {}, refuse = () => {}
@@ -22,7 +21,7 @@ const snapshot = () => ({ parts: state.parts, password: state.password })
 export const isDirty = () => state.parts.length > 0 && (state.parts !== saved.parts || state.password !== saved.password)
 
 export const onChange = (fn) => { listener = fn }
-/** Vorschau oder offene Stellen einer einzelnen Seite sind da. Das zeichnet nur diese Seite neu, nicht alles. */
+/** Die Vorschau einer einzelnen Seite ist da. Das zeichnet nur diese Seite neu, nicht alles. */
 export const onReady = (fn) => { ready = fn }
 /** Eine Änderung an einem schreibgeschützten PDF wurde abgewiesen. */
 export const onRefused = (fn) => { refuse = fn }

@@ -1,10 +1,9 @@
 import { $, button, h, icon, keyOf, swap } from './dom.js'
 import { goHome, isSaved, mail, print, save } from './dateien.js'
 import { openSettings } from './einstellungen.js'
-import { finishText, goOn, openEditor, spotState } from './editor.js'
+import { finishText, openEditor } from './editor.js'
 import { fitInput } from './register.js'
-import { renderWords } from './tisch.js'
-import { canRedo, canUndo, changed, commit, facts, fileOf, isLocked, pageById, pages, redo, state, titleOf, undo } from './store.js'
+import { canRedo, canUndo, changed, commit, fileOf, isLocked, pageById, pages, redo, state, titleOf, undo } from './store.js'
 
 let lastOpen = null
 function toggleOverview() {
@@ -44,15 +43,11 @@ export function renderHead() {
   ])
 }
 
-/** Der Zähler im Kopf: wie viele Stellen noch offen sind. Er wird nur bei Änderungen neu geschrieben, weil Screenreader ihn vorlesen. */
+/** Ob alles gesichert ist. Neu geschrieben wird das nur bei Änderungen, weil Screenreader es vorlesen. */
 let told = null
-export function renderStand() {
-  renderWords() // auf dem Tisch steht es in der Leiste
-  const list = pages(), searching = list.some((p) => !facts.get(p.id).spots), { left, filled } = spotState()
-  const say = !list.length ? '' : searching ? (list.length > 12 ? 'Sucht offene Stellen …' : '')
-    : left ? `Noch ${left} ${left === 1 ? 'Stelle' : 'Stellen'}` : isSaved() ? 'Gesichert' : filled ? 'Alles ausgefüllt' : ''
-  if (say === told) return
-  told = say
-  swap($('#stand'), ...(!say ? [] : left && !searching ? [button(null, say, goOn, { class: 'naechste', 'data-k': 'naechste', title: 'Zur nächsten offenen Stelle' })]
-    : [h('span', { class: searching ? '' : 'fertig' }, !searching && icon('check'), say)]))
+function renderStand() {
+  const saved = pages().length > 0 && isSaved()
+  if (saved === told) return
+  told = saved
+  swap($('#stand'), saved && h('span', {}, icon('check'), 'Gesichert'))
 }

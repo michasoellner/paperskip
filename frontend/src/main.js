@@ -5,7 +5,7 @@ import { pageReady, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
 import { openSettings } from './einstellungen.js'
 import { closeSearch, openSearch, searchAgain, selectPage } from './lesen.js'
-import { renderHead, renderStand } from './kopf.js'
+import { renderHead } from './kopf.js'
 import { closeTool, receiveSignature, renderTools } from './panels.js'
 import { cardReady, renderRegister } from './register.js'
 import { changed, facts, isLocked, onChange, onReady, onRefused, pages, redo, state, undo } from './store.js'
@@ -86,7 +86,7 @@ addEventListener('keydown', (e) => {
   if (mod && key === 'z') return does(undo)
   if (mod && key === 'a' && !state.open && !isLocked()) return does(() => { state.selected = new Set(pages().map((p) => p.id)); changed() })
   if (key !== 'escape') return
-  if (state.hand || state.writes || state.spot) { state.hand = state.spot = null; state.writes = false; return changed() }
+  if (state.hand || state.writes) { state.hand = null; state.writes = false; return changed() }
   if (unpick()) return
   if (state.tool) return closeTool()
   if (closeSearch()) return
@@ -131,7 +131,7 @@ onChange(() => {
   renderEditor()
   renderTools()
 })
-onReady((id) => { cardReady(id); pageReady(id); renderStand() })
+onReady((id) => { cardReady(id); pageReady(id) })
 onRefused(() => toast('Dieses PDF ist gegen Änderungen geschützt.', { label: 'Bearbeiten …', run: unlock }))
 if (isMacApp) document.body.classList.add('mac')
 fitWindow()

@@ -4,7 +4,6 @@ import { markHere, openEditor, showPage, writeAt } from './editor.js'
 import { fitPages, pageWidth } from './geometry.js'
 import { itemElement, placeImage } from './items.js'
 import { blankPages, remove, removeBlank, shift } from './seiten.js'
-import { openSpots, spotStyle } from './stellen.js'
 import { changed, commit, facts, isLocked, pages, sources, state, titleOf } from './store.js'
 import { cutBefore, cutEverywhere, joinWithPrevious, movePages, updatePage } from './table.js'
 
@@ -37,7 +36,7 @@ function card(page) {
     h('button', { type: 'button', class: 'schere', 'data-k': `s${id}`, title: 'Hier trennen', onclick: () => commit({ parts: cutBefore(state.parts, id) }) }, icon('scissors'), h('span', {}, 'Trennen')),
     h('div', { class: 'rahmen' },
       h('button', { type: 'button', class: 'papier', 'data-k': `p${id}`, onclick: (e) => clickPage(e, id) },
-        h('img', { alt: '', draggable: false, hidden: true }), h('div', { class: 'ebene' }), h('span', { class: 'leer', hidden: true }, 'Leer'), h('span', { class: 'marken' })),
+        h('img', { alt: '', draggable: false, hidden: true }), h('div', { class: 'ebene' }), h('span', { class: 'leer', hidden: true }, 'Leer')),
       h('div', { class: 'fuss' },
         button('check', 'Seite auswählen', () => toggle(id), { only: true, class: 'haken', 'data-k': `h${id}` }),
         h('b', { class: 'nr', 'aria-hidden': 'true' }),
@@ -54,16 +53,14 @@ function card(page) {
   return el
 }
 
-/** Was sich an einer Karte durch Vorschau, Suche und Eintragungen ändert. */
+/** Was sich an einer Karte durch Vorschau und Eintragungen ändert. */
 function dress(page, index) {
   const el = card(page), f = facts.get(page.id), paper = el.querySelector('.papier'), img = paper.querySelector('img')
   if (f.thumb && img.src !== f.thumb) { img.src = f.thumb; img.hidden = false }
-  const blank = !!f.blank && !page.items.length, open = openSpots(page, f.spots)
+  const blank = !!f.blank && !page.items.length
   paper.querySelector('.leer').hidden = !blank
-  let last = -1 // zwei Stellen auf einer Höhe sollen als zwei Fahnen zu sehen sein
-  el.querySelector('.marken').replaceChildren(...open.map((s) => { last = Math.max(last + 0.12, s.y + s.h); return h('i', { class: 'marke', style: state.desk ? spotStyle(s) : `top:${last * 100}%` }) }))
   const many = Object.keys(sources).length > 1
-  paper.setAttribute('aria-label', [`Seite ${index + 1}`, many && `aus ${plain(sources[page.src].name)}`, state.selected.has(page.id) && 'ausgewählt', blank && 'leer', open.length && `noch ${open.length} offene ${open.length === 1 ? 'Stelle' : 'Stellen'}`].filter(Boolean).join(', '))
+  paper.setAttribute('aria-label', [`Seite ${index + 1}`, many && `aus ${plain(sources[page.src].name)}`, state.selected.has(page.id) && 'ausgewählt', blank && 'leer'].filter(Boolean).join(', '))
   return el
 }
 /** Nur diese eine Karte auffrischen: Ein ganzer Neuaufbau je Seite bremst und risse Eingaben weg. */
@@ -191,21 +188,21 @@ function clickPage(e, id) {
   if (Date.now() - lastDrag < 200) return
   if (isOverview()) {
     if (state.hand?.data) return dropHand(e, id)
-    if (state.writes) { const spot = spotOn(e, id); openEditor(id); return writeAt(...spot) }
+    if (state.writes) { const at = pointOn(e, id); openEditor(id); return writeAt(...at) }
     if (e.metaKey || e.ctrlKey || e.shiftKey || state.selected.size) return toggle(id)
   }
   openEditor(id)
 }
 
 /** Angeklickte Stelle auf einer Karte, per Tastatur die Mitte. */
-function spotOn(e, id) {
+function pointOn(e, id) {
   if (e.detail === 0) return [0.5, 0.5]
   const r = cards.get(id).querySelector('.papier').getBoundingClientRect()
   return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]
 }
 /** Stempel aus der Hand auf eine Seite der Übersicht setzen und zum Feinjustieren aufschlagen. */
 function dropHand(e, id) {
-  const item = placeImage(state.hand, facts.get(id), ...spotOn(e, id))
+  const item = placeImage(state.hand, facts.get(id), ...pointOn(e, id))
   state.hand = null
   commit({ parts: updatePage(state.parts, id, (p) => ({ items: [...p.items, item] })) })
   openEditor(id, item.id)
