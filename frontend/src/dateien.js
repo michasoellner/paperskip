@@ -5,10 +5,10 @@ import { leaveIntro } from './einfuehrung.js'
 import { finishText, openEditor } from './editor.js'
 import { dressNew, withFields } from './felder.js'
 import { inTabOrder } from './fields.js'
-import { initLibrary } from './library.js'
+import { initLibrary, photoToJpeg } from './library.js'
 import { signNow } from './panels.js'
 import { openPdf, preview, readPage } from './render.js'
-import { base, changed, commit, facts, fileOf, isDirty, isLocked, marksOf, markSaved, newNameOf, officeKind, pageKnown, pages, setFile, sources, state, titleOf, undo } from './store.js'
+import { base, changed, commit, facts, fileOf, isDirty, isLocked, isPhoto, marksOf, markSaved, newNameOf, officeKind, pageKnown, pages, setFile, sources, state, titleOf, undo } from './store.js'
 import { isPlain, pictureOf } from './text.js'
 import { uid } from './table.js'
 import { onRecent, remember } from './zuletzt.js'
@@ -55,13 +55,20 @@ export async function addFiles(files) {
 async function addFile(file, alone) {
   const old = /\.(doc|xls)$/i.exec(file.name)?.[1].toLowerCase()
   if (old) throw new Error(`„${file.name}“ ist im alten Office-Format. Bitte in ${old === 'doc' ? 'Word' : 'Excel'} als .${old}x sichern.`)
-  const kind = officeKind(file.name)
-  if (!kind && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new Error(`„${file.name}“ ist weder PDF noch Word- oder Excel-Datei.`)
+  const kind = officeKind(file.name), photo = isPhoto(file.name)
+  if (!kind && !photo && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new Error(`„${file.name}“ geht hier nicht. PaperSkip öffnet PDF, Word, Excel und Fotos.`)
 
   const original = new Uint8Array(await file.arrayBuffer())
   let bytes = original, fields = [], spots
   if (kind === 'word') ({ pdf: bytes, fields, spots } = await (await import('./word.js')).docxToPdf(original))
   if (kind === 'excel') ({ pdf: bytes, fields, spots } = await (await import('./excel.js')).xlsxToPdf(original))
+  if (photo) {
+    const jpeg = await photoToJpeg(original).catch((error) => {
+      console.error(error)
+      throw new Error(/\.(hei[cf]|jxl)$/i.test(file.name) ? `„${file.name}“: Dieses Fotoformat kann dieser Computer nicht lesen. Sichere das Foto als JPG und öffne es dann.` : `„${file.name}“ lässt sich nicht lesen. Ist die Datei beschädigt?`)
+    })
+    bytes = await (await import('./build.js')).photoToPdf(jpeg)
+  }
   const opened = await openPdf(file.name, bytes, alone)
   if (!opened) return null
   const { locked, noPrint, noCopy } = opened

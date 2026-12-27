@@ -4,7 +4,7 @@
 
 *Keep it simple. Skip the paper*
 
-**Version 1.4.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
+**Version 1.5.** Ein kleines PDF-Programm für macOS und Windows. PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
 
 ## Stand
 
@@ -112,6 +112,12 @@ Das übernimmt macOS selbst, auf dem Gerät ist keine App nötig. Es zeigt nur G
 ## Fotos und Scans vom iPhone oder iPad (nur Mac)
 
 „Vom iPhone“ steht auf der Startseite und überall dort, wo man Dateien anfügt → Gerät und „Foto aufnehmen“ oder „Dokumente scannen“ wählen → auf dem Gerät aufnehmen. Die Aufnahmen kommen als neue Seiten ans Ende. Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild. Ein Scan bringt alle Seiten auf einmal mit und füllt von selbst das A4-Blatt. Für die Geräte gilt dasselbe wie beim Unterschreiben.
+
+## Fotos als Seiten öffnen
+
+Fotos öffnen sich wie PDFs: ins Fenster ziehen oder über „Dateien auswählen“. Jedes wird eine A4-Seite, hoch oder quer wie das Bild. Gesichert wird ein neues PDF, das Foto selbst bleibt unverändert.
+
+JPG, PNG, WebP, AVIF, GIF und BMP gehen auf beiden Systemen. HEIC liest nur der Mac, unter Windows das Foto vorher als JPG sichern. JXL braucht macOS 14 oder neuer, unter Windows kommt es auf die WebView2-Laufzeit an. Kann der Computer ein Format nicht lesen, sagt PaperSkip das.
 
 ## Scan auf ganzes A4 bringen
 

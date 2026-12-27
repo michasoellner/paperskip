@@ -23,7 +23,7 @@ const scenes = {
 
 const steps = [
   [null, 'Willkommen bei PaperSkip', 'Hier füllst du PDFs aus, unterschreibst sie und bringst Seiten in Ordnung. Sechs kurze Schritte zeigen dir, was geht. Alles bleibt auf diesem Computer.'],
-  ['open', 'Dateien hineinziehen', `Zieh PDF-, Word- oder Excel-Dateien ins Fenster oder klick auf „Dateien auswählen“. Es dürfen auch mehrere sein, sie liegen dann nebeneinander.${isMacApp ? ' Fotos und Scans holst du direkt vom iPhone.' : ''}`],
+  ['open', 'Dateien hineinziehen', `Zieh PDFs, Word- und Excel-Dateien oder Fotos ins Fenster oder klick auf „Dateien auswählen“. Es dürfen auch mehrere sein, sie liegen dann nebeneinander.${isMacApp ? ' Fotos und Scans kommen auch direkt vom iPhone.' : ''}`],
   ['order', 'Seiten ordnen und trennen', 'In der Übersicht ziehst du Seiten an ihren Platz oder entfernst sie. Ein Klick auf die Schere trennt das Dokument, „Verbinden“ fügt Dateien zusammen. Leere Seiten findet PaperSkip selbst.'],
   ['fill', 'Text auf die Seite schreiben', 'Wähl „Text“, klick auf die Stelle und schreib los, zum Beispiel Ort und Datum. In der kleinen Leiste darüber machst du ihn fett, kursiv oder unterstrichen. Das große und das kleine A ändern die Größe.'],
   ['sign', 'Unterschreiben und stempeln', `Leg deine Unterschrift einmal an: gezeichnet${isMacApp ? ', als Bild oder auf dem iPhone' : ' oder als Bild'}. Danach nimmst du sie und klickst auf die Linie. Mit Stempeln geht es genauso, eigene legst du in den Einstellungen an.`],

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { commit, fileOf, isDirty, marksOf, markSaved, newNameOf, officeKind, onRefused, setFile, sources, state, titleOf, undo } from '../src/store.js'
+import { commit, fileOf, isDirty, marksOf, markSaved, newNameOf, isPhoto, officeKind, onRefused, setFile, sources, state, titleOf, undo } from '../src/store.js'
 
 test('Ungesichert ist auch, wer nur das Passwort ändert', () => {
   commit({ parts: [{ id: 'a', title: '', pages: [{ id: 'p', items: [] }] }] })
@@ -32,6 +32,18 @@ test('Sichern kennt sein Ziel: erst das Original, dann die zuletzt gewählte Dat
   const letter = { id: 'b', title: '', pages: [{ id: 'r', src: 'w', index: 0, items: [] }] }
   assert.equal(fileOf(letter), null) // ohne Unterschrift wird aus Word ein PDF
   assert.equal(newNameOf(letter, 'pdf'), 'Brief')
+})
+
+test('Ein Foto wird nie überschrieben, sein PDF heißt wie das Foto', () => {
+  for (const name of ['IMG_1.HEIC', 'a.jxl', 'b.jpeg', 'c.JPG', 'd.webp', 'e.avif', 'f.png']) assert.ok(isPhoto(name), name)
+  for (const name of ['jpg', 'Foto.pdf', 'jpg.docx', 'a.svg']) assert.equal(isPhoto(name), false, name)
+  sources.foto = { name: 'IMG_1.HEIC', path: '/a/IMG_1.HEIC', stamp: '1' }
+  const part = { id: 'foto', title: '', pages: [{ id: 'foto1', src: 'foto', items: [] }] }
+  commit({ parts: [part] })
+  assert.equal(fileOf(part), null)
+  assert.equal(newNameOf(part), 'IMG_1')
+  setFile(part, '/a/IMG_1.pdf', '2')
+  assert.deepEqual(fileOf(part), { path: '/a/IMG_1.pdf', stamp: '2', chosen: true })
 })
 
 test('Word und Excel behalten ihr Format, solange nur Unterschriften, Stempel und Text dazukommen', () => {

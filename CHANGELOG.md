@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.5 (27. Dezember 2026)
+
+- Fotos öffnen sich jetzt wie PDFs, auf dem Mac und unter Windows: ins Fenster ziehen, und jedes wird eine A4-Seite. Das geht mit JPG, PNG, WebP, AVIF, HEIC, JXL, GIF und BMP.
+- HEIC liest nur der Mac. Unter Windows das Foto vorher als JPG sichern.
+- Gesichert wird immer ein neues PDF, das Foto selbst bleibt unverändert.
+- Auch „Bild laden“ für Unterschriften und Stempel nimmt diese Formate.
+
 ## 1.4 (27. Dezember 2026)
 
 - Neue Scans vom iPhone oder iPad füllen von selbst ein ganzes A4-Blatt.

@@ -14,7 +14,7 @@ export const state = {
   flight: false, // Gestaltung „Karussell“, sonst „Klemmbrett“
   tool: null, // im „Karussell“: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
 }
-/** Dateien: {doc, bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
+/** Dateien: {doc, bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, auch bei Fotos, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
 export const sources = {}
 /** Unveränderliches je Seite: {page, width, height, widgets, blank, thumb, number}, dazu `words` (Text, erst wenn ihn jemand liest oder sucht) und `kept` (leere Seite soll offen bleiben) */
 export const facts = new Map()
@@ -68,7 +68,9 @@ function apply(change) {
 }
 
 export const officeKind = (name) => ({ doc: 'word', xls: 'excel' })[/\.(doc|xls)[xm]$/i.exec(name)?.[1].toLowerCase()]
-export const base = (name) => name.replace(/\.(pdf|(doc|xls)[xm])$/i, '')
+const photo = 'jpe?g|jfif|png|webp|avif|hei[cf]|jxl|gif|bmp'
+export const isPhoto = (name) => new RegExp(`\\.(${photo})$`, 'i').test(name)
+export const base = (name) => name.replace(new RegExp(`\\.(pdf|(doc|xls)[xm]|${photo})$`, 'i'), '')
 export function titleOf(part) {
   if (part.title) return part.title
   const source = sources[part.pages[0].src]
@@ -78,8 +80,8 @@ export function titleOf(part) {
 }
 /** Vorschlag für eine neue Datei neben dem Original. */
 export function newNameOf(part, ext = 'pdf') {
-  const { office } = sources[part.pages[0].src]
-  if (part.title || (office && ext === 'pdf')) return titleOf(part)
+  const { office, name } = sources[part.pages[0].src]
+  if (part.title || isPhoto(name) || (office && ext === 'pdf')) return titleOf(part)
   return `${titleOf(part)} ${office ? 'unterschrieben' : 'bearbeitet'}`
 }
 
@@ -99,9 +101,9 @@ export function marksOf(part) {
 let target = null // zuletzt gesicherte Datei: {part, title, path}
 /** Die Datei, die „Sichern“ überschreiben kann. `chosen`: Dafür hat sich der Benutzer schon entschieden. */
 export function fileOf(part) {
-  const { path, stamp, office } = sources[part.pages[0].src], marks = marksOf(part)
+  const { path, stamp, office, name } = sources[part.pages[0].src], marks = marksOf(part)
   if (target?.part === part.id && target.title === part.title && (marks || !officeKind(target.path))) return { path: target.path, stamp: target.stamp, chosen: true }
-  return path && (!office || marks?.length) ? { path, stamp, chosen: false } : null
+  return path && !isPhoto(name) && (!office || marks?.length) ? { path, stamp, chosen: false } : null
 }
 export function setFile(part, path, stamp) {
   target = { part: part.id, title: part.title, path, stamp }

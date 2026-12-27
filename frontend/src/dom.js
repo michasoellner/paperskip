@@ -106,7 +106,7 @@ export const palette = (label, list, chosen, pick) => h('div', { class: 'farben'
 
 /** Knopf, der eine Bilddatei aussuchen lässt. */
 export function pickImage(name, onpick, props) {
-  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg', hidden: true, onchange: () => { if (file.files[0]) onpick(file.files[0]); file.value = '' } })
+  const file = h('input', { type: 'file', accept: 'image/*,.heic,.heif,.jxl', hidden: true, onchange: () => { if (file.files[0]) onpick(file.files[0]); file.value = '' } })
   return [button('photo', 'Bild laden', () => file.click(), { 'aria-label': name, ...props }), file]
 }
 

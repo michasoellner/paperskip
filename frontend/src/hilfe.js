@@ -9,7 +9,9 @@ const versions = parseChangelog(changelog)
 const paragraphs = (lines) => lines.map((line) => h('p', {}, line))
 
 const questions = [
-  ['Welche Dateien kann ich öffnen?', 'PDF, Word (.docx, .docm) und Excel (.xlsx, .xlsm).', 'Die alten Formate .doc und .xls gehen nicht. Sichere sie in Word oder Excel zuerst im neuen Format.'],
+  ['Welche Dateien kann ich öffnen?', 'PDF, Word (.docx, .docm), Excel (.xlsx, .xlsm) und Fotos (JPG, PNG, WebP, AVIF, HEIC, JXL, GIF, BMP).',
+    `Aus jedem Foto wird eine A4-Seite. Gesichert wird ein neues PDF, das Foto bleibt unverändert.${isMacApp ? '' : ' HEIC-Fotos vom iPhone kann Windows hier nicht lesen, sichere sie vorher als JPG.'}`,
+    'Die alten Formate .doc und .xls gehen nicht. Sichere sie in Word oder Excel zuerst im neuen Format.'],
   ['Wie öffnen sich PDFs immer mit PaperSkip?', 'In den Einstellungen unter „Öffnen“.',
     isMacApp ? 'Für eine einzelne Datei: Rechtsklick, „Öffnen mit“, PaperSkip.' : 'Windows zeigt danach seine eigene Liste, dort wählst du PaperSkip für .pdf aus. Lass die Programmdatei danach an ihrem Platz.'],
   ['Wie suche und kopiere ich Text?', `${keyOf('F')} öffnet die Suche. Zum Kopieren zieh mit der Maus über den Text und drück ${keyOf('C')}.`, 'In eingescannten Seiten geht beides nicht, sie sind nur Bilder.'],

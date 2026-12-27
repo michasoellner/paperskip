@@ -46,7 +46,7 @@ function build() {
   const stage = buildStage()
   const line = h('span', {}, 'Leg deine PDFs hier ab')
   const hero = h('header', { class: 'auftakt' }, slogan(), h('h1', {}, line),
-    h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word und Excel gehen auch.'),
+    h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word, Excel und Fotos gehen auch.'),
     h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }), deviceButton('Foto oder Scan vom iPhone')),
     h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.'))
   const more = button('down', 'Was PaperSkip kann', () => { start.focus({ preventScroll: true }); start.scrollTo({ top: size.h * 3.5, behavior: calm() ? 'auto' : 'smooth' }) }, { class: 'weiter-unten' })

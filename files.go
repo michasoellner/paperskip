@@ -26,7 +26,7 @@ type File struct {
 func (a *App) OpenFiles() ([]File, error) {
 	paths, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
 		Title:   "Dateien öffnen",
-		Filters: []runtime.FileFilter{{DisplayName: "PDF, Word und Excel", Pattern: "*.pdf;*.docx;*.docm;*.doc;*.xlsx;*.xlsm;*.xls"}},
+		Filters: []runtime.FileFilter{{DisplayName: "PDF, Word, Excel und Fotos", Pattern: "*.pdf;*.docx;*.docm;*.doc;*.xlsx;*.xlsm;*.xls;*.jpg;*.jpeg;*.jfif;*.png;*.webp;*.avif;*.heic;*.heif;*.jxl;*.gif;*.bmp"}},
 	})
 	return a.grant(paths), err
 }

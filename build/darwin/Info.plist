@@ -14,7 +14,7 @@
         <key>CFBundleGetInfoString</key>
         <string>{{.Info.Comments}}</string>
         <key>CFBundleShortVersionString</key>
-        <string>1.4</string>
+        <string>1.5</string>
         <key>CFBundleIconFile</key>
         <string>iconfile</string>
         <key>LSMinimumSystemVersion</key>
@@ -69,6 +69,15 @@
                     <string>org.openxmlformats.wordprocessingml.document.macroenabled</string>
                     <string>org.openxmlformats.spreadsheetml.sheet</string>
                     <string>org.openxmlformats.spreadsheetml.sheet.macroenabled</string>
+                    <string>public.jpeg</string>
+                    <string>public.png</string>
+                    <string>org.webmproject.webp</string>
+                    <string>public.avif</string>
+                    <string>public.heic</string>
+                    <string>public.heif</string>
+                    <string>public.jpeg-xl</string>
+                    <string>com.compuserve.gif</string>
+                    <string>com.microsoft.bmp</string>
                 </array>
             </dict>
         </array>

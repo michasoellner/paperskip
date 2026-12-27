@@ -71,23 +71,34 @@ export const loadImage = (src) => new Promise((resolve, reject) => {
   img.src = src
 })
 
-/** Bilddatei als PNG übernehmen. Deckend weißer Hintergrund (Scan, Foto) wird durchsichtig. */
-export async function importImage(file) {
+/** Zeichnet eine Bilddatei aufrecht auf eine Fläche, deren lange Seite höchstens `longest` Pixel hat. */
+async function drawFile(file, longest, ground) {
   const url = URL.createObjectURL(file)
   try {
-    const img = await loadImage(url)
-    const canvas = document.createElement('canvas')
-    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight))
+    const img = await loadImage(url), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')
+    const scale = Math.min(1, longest / Math.max(img.naturalWidth, img.naturalHeight))
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
-    const ctx = canvas.getContext('2d')
+    if (ground) { ctx.fillStyle = ground; ctx.fillRect(0, 0, canvas.width, canvas.height) }
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    if (clearWhite(image)) ctx.putImageData(image, 0, 0)
-    return trim(canvas).toDataURL('image/png')
+    return [canvas, ctx]
   } finally {
     URL.revokeObjectURL(url)
   }
+}
+/** Foto für eine Seite. PDFs kennen weder HEIC noch gedrehte Fotos, deshalb wird alles ein aufrechtes JPEG, so fein wie A4 bei 300 dpi. */
+export async function photoToJpeg(bytes) {
+  const [canvas] = await drawFile(new Blob([bytes]), 3508, 'white')
+  const jpeg = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.92))
+  return jpeg.arrayBuffer()
+}
+
+/** Bilddatei als PNG übernehmen. Deckend weißer Hintergrund (Scan, Foto) wird durchsichtig. */
+export async function importImage(file) {
+  const [canvas, ctx] = await drawFile(file, 1600)
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  if (clearWhite(image)) ctx.putImageData(image, 0, 0)
+  return trim(canvas).toDataURL('image/png')
 }
 
 /** Vierteldrehung nach links. */
