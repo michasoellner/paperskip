@@ -122,7 +122,7 @@ Ob du eigene Programme am Arbeitsplatz starten darfst, legt dein Betrieb fest. D
 
 - Unterschriften sind Bilder, keine Zertifikats-Signaturen.
 - Arbeite bei wichtigen Dokumenten mit einer Kopie, vor allem unter Windows.
-- Die Oberfläche gibt es auf Deutsch und Englisch. Die Anleitung ist bisher nur auf Deutsch da.
+- Die Oberfläche gibt es in zehn Sprachen: Deutsch, Englisch, Kurdisch (Kurmandschi), Polnisch, Rumänisch, Albanisch, Türkisch, Russisch, Ukrainisch und Arabisch. Die Anleitung ist bisher nur auf Deutsch da.
 
 Alles Weitere steht in der [Anleitung](ANLEITUNG.md).
 
