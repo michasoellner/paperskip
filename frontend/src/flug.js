@@ -89,7 +89,7 @@ function band() {
   const cta = h('div', { class: 'stueck schluss' }, emblem(), slogan(), h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', 'data-k': 'unten-auswaehlen' }),
     button('up', 'Nach oben', () => { start.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); ui.hero.querySelector('.haupt').focus({ preventScroll: true }) }, {})))
   return [text('*Nichts drucken. *Nichts scannen.'), thing('flieger', -8, 1.5), text('Zusammenfügen,'), label('einfach hineinziehen', 'var(--sorte-pdf)', -6), thing('klammer', 12), text('trennen,'), thing('schere', -10, 1.35), text('ordnen,'),
-    label('leere Seiten fliegen raus', 'var(--sorte-word)', 5), text('ausfüllen,'), label('auch Word und Excel', 'var(--sorte-excel)', -4), text('stempeln'), thing('stempel', -12, 1.3), text('*und unterschreiben.'), isMacApp && label('gern auf dem iPhone', 'var(--zettel)', 6), thing('boot', 6, 1.6),
+    label('leere Seiten fliegen raus', 'var(--sorte-word)', 5), text('ausfüllen,'), text('stempeln'), thing('stempel', -12, 1.3), text('*und unterschreiben.'), label('auch Word und Excel', 'var(--sorte-excel)', -4), isMacApp && label('gern auf dem iPhone', 'var(--zettel)', 6), thing('boot', 6, 1.6),
     text('Alles *bleibt *auf *diesem Computer.'), cta].flat().filter(Boolean)
 }
 
