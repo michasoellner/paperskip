@@ -16,7 +16,7 @@ export function layWheel(box, pages, room, here, turn) {
   turned = turn
   list = pages
   const wide = Math.max(...pages.map((p) => p.w)), fresh = !on
-  radius = 3.1 * wide
+  radius = 4.2 * wide
   angle = step(radius, wide)
   for (const p of pages) {
     p.x = Math.round((room.w - p.w) / 2)

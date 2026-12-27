@@ -202,7 +202,8 @@ export function renderEditor() {
   if (!state.open) return renderPager()
   if (wasHidden) arrived = true
   const wheel = wheeling()
-  if (!wheel) leaveWheel()
+  const left = !wheel && onWheel()
+  if (left) leaveWheel()
 
   // Was man gerade liest, bleibt stehen, auch wenn darüber eine leere Seite zusammenklappt.
   const anchor = sheets.get(state.open)?.el, before = !wasHidden && anchor?.isConnected ? anchor.getBoundingClientRect().top : null
@@ -222,6 +223,7 @@ export function renderEditor() {
     root.scrollTop += moved
     if (aimed) showPage(...aimed)
   }
+  if (left && !wasHidden) showPage(state.open)
   if (writing) fitArea()
   paintNear()
   if (focusItem && picked) sheets.get(pageWith(picked).id).layer.querySelector(`[data-k="${picked}"]`)?.focus({ preventScroll: true })

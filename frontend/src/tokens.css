@@ -130,7 +130,7 @@
 .eng { --register: 9.5rem; --mini: 5.5rem; --zeug: 13rem; }
 
 /* Gestaltung „Aufgeräumter Tisch“: nur Rundung und Maße, Farben und Schriften sind dieselben wie in der Unterschriftsmappe.
-   „Papierflug“ nutzt dieselben Maße, seine Farben stehen in flug.css. */
+   „Papierflug“ nutzt dieselben Maße, seine Farben stehen am Ende. */
 .tisch {
   --r2: 8px;
   --r3: 14px;
@@ -140,3 +140,77 @@
 }
 .tisch.eng { --fuss: 8.25rem; --werkzeug: 4rem; }
 .tisch.schmal { --fuss: 6.5rem; --werkzeug: 2.5rem; }
+
+/* ---------- Gestaltung „Papierflug“: Muschelweiß, Tinte, Morgenhimmel ---------- */
+.flug {
+  --grund: #f1ecea;
+  --flaeche: #fffdfb;
+  --flaeche-2: #f3ece8;
+  --text: #1f2430;
+  --text-2: #625b63;
+  --leise: #857b81; /* zurückgenommene Wörter in großer Schrift */
+  --kante: #8b8187;
+  --trenner: #e2d9d5;
+  --haupt: #1f2430;
+  --auswahl: #2c6484;
+  --erfolg: #2f7355;
+  --gefahr: #ab3a26;
+  --schleier: rgb(31 36 48 / 0.45);
+  --auf-papier: #1f2430;
+  --auf-papier-2: #625b63;
+  --feld: #2c6484;
+  --feld-flaeche: rgb(44 100 132 / 0.13);
+  --feld-flaeche-2: rgb(44 100 132 / 0.22);
+  --markiert: rgb(44 100 132 / 0.34);
+  --pflicht: #ab3a26;
+  --leiste: #1f2430;
+  --tinte: #12141b;
+  --kartenschatten: rgb(31 36 48 / 0.22);
+  --schnittkante: rgb(255 255 255 / 0.35);
+  --schweben: 0 3px 8px rgb(52 44 66 / 0.2), 0 26px 50px rgb(52 44 66 / 0.34);
+  --blattweiss: #fffdfb; /* das Blatt am Himmel und seine Druckzeilen */
+  --druck: #cfc5c5;
+  --sorte-pdf: #f0cdb9;
+  --sorte-word: #bad9e6;
+  --sorte-excel: #c3d3b3;
+  --zettel: #c9c7dd;
+  --morgen: linear-gradient(#a3b2ca, #cfc3cf 55%, #f3cdb7); /* falls die Grafikkarte keine Wolken zeichnet */
+  --himmel-leise: #554e61;
+  --auf-tinte: #fff;
+  --tinte-leise: #8b8e9e;
+  --tinte-flaeche: rgb(255 255 255 / 0.14);
+  --r2: 11px;
+  --r3: 20px;
+  --tiefe-1: 0 0 0 1px rgb(31 36 48 / 0.07), 0 2px 8px rgb(31 36 48 / 0.08);
+  --tiefe-2: 0 2px 5px rgb(31 36 48 / 0.08), 0 14px 34px -10px rgb(31 36 48 / 0.28);
+  --tiefe-3: 0 3px 10px rgb(31 36 48 / 0.1), 0 28px 60px -16px rgb(31 36 48 / 0.4);
+  --gleiten: cubic-bezier(0.25, 0.75, 0.2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  .flug {
+    --grund: #161a26;
+    --flaeche: #232a3b;
+    --flaeche-2: #2e364a;
+    --text: #f1ecea;
+    --text-2: #b7b2bd;
+    --leise: #8b889a;
+    --kante: #8a879a;
+    --trenner: #3b4459;
+    --haupt: #f1ecea;
+    --auf-haupt: #1f2430;
+    --auswahl: #9ccbe2;
+    --auf-auswahl: #161a26;
+    --erfolg: #9ad3b4;
+    --gefahr: #f0a08c;
+    --kartenschatten: rgb(0 0 0 / 0.45);
+    --morgen: linear-gradient(#161a2e, #4a3d58);
+    --himmel-leise: #b9b0c5;
+    --leiste: #f1ecea;
+    --auf-leiste: #1f2430;
+    --gefahr-leiste: #ab3a26;
+    --tiefe-1: 0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 8px rgb(0 0 0 / 0.4);
+    --tiefe-2: 0 2px 5px rgb(0 0 0 / 0.35), 0 14px 34px -10px rgb(0 0 0 / 0.7);
+    --tiefe-3: 0 3px 10px rgb(0 0 0 / 0.4), 0 28px 60px -16px rgb(0 0 0 / 0.8);
+  }
+}
+@media (prefers-contrast: more) { .flug { --leise: var(--text); --himmel-leise: var(--text); --tinte-leise: var(--auf-tinte); } }
