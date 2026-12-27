@@ -20,12 +20,13 @@ function cardWidth() {
   const one = parseFloat(getComputedStyle(document.documentElement).fontSize), count = pages().length, many = state.parts.length > 1
   if (!isOverview()) return parseFloat(getComputedStyle(document.body).getPropertyValue('--mini')) * one
   // Maße wie in style.css: Rand, Platz für die Schere, Fußzeile der Karte, Leiste oben (nicht auf dem Tisch), Kopf je Datei
-  const room = { width: root.clientWidth - (many ? 1 : 2) * one, height: root.clientHeight - (state.desk ? 2.5 : 4.5) * one }
+  const room = { width: root.clientWidth - (many ? 1 : 2) * one, height: root.clientHeight - (state.flight ? padding() : (state.desk ? 2.5 : 4.5) * one) }
   return fitPages(state.parts.map((part) => part.pages.map((p) => facts.get(p.id))), room, {
     least: Math.max(4.75 * one, state.desk ? 122 : count <= 4 ? 180 : count <= 14 ? 172 : count <= 48 ? 146 : 122), most: 300, // 300: darüber wird die Vorschau unscharf
     gap: 2 * one, foot: (oneFile() ? 3.75 : 5) * one, frame: many ? { side: 2.5 * one, head: 6.25 * one, least: 12 * one } : null,
   })
 }
+const padding = () => { const { paddingTop, paddingBottom } = getComputedStyle(root); return parseFloat(paddingTop) + parseFloat(paddingBottom) }
 const plain = (name) => name.replace(/\.\w+$/, '')
 
 export const fitInput = (input) => { input.style.width = `calc(${Math.min(44, input.value.length * 0.8)}ch + 2.25rem)`; return input }
@@ -175,6 +176,27 @@ function animate(before) {
     if (rect.top > innerHeight || rect.bottom < 0 || !old || !shown.has(el.dataset.id)) continue
     if (Math.abs(old.left - rect.left) < 1 && Math.abs(old.top - rect.top) < 1) continue
     el.animate([{ transform: `translate(${old.left - rect.left}px,${old.top - rect.top}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1)' })
+  }
+}
+
+/** Wo die Seiten in der Übersicht liegen, soweit sie zu sehen sind: id → {x, y, w}, x und y sind die Mitte. */
+export function cardPlaces() {
+  const found = new Map()
+  for (const [id, el] of cards) {
+    const r = el.isConnected && el.querySelector('.papier').getBoundingClientRect()
+    if (r && r.width && r.bottom > 0 && r.top < innerHeight) found.set(id, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width })
+  }
+  return found
+}
+/** „Papierflug“: Die Seiten fliegen nacheinander an ihren Platz. `from(id, i)` liefert {x, y, w, turn}, woher sie kommen, oder nichts. */
+export function landCards(from) {
+  if (calm()) return
+  let late = 0
+  for (const [i, { id }] of pages().entries()) {
+    const paper = cards.get(id).querySelector('.papier'), r = paper.getBoundingClientRect(), place = from(id, i)
+    if (!place || r.top > innerHeight || r.bottom < 0) continue
+    paper.animate([{ transform: `translate(${place.x - r.left - r.width / 2}px, ${place.y - r.top - r.height / 2}px) rotate(${place.turn ?? 0}deg) scale(${place.w / r.width})`, zIndex: 40 - i }, { transform: 'none' }],
+      { duration: 780, delay: Math.min(late++ * 26, 420), easing: 'cubic-bezier(.22,1.12,.32,1)', fill: 'backwards' })
   }
 }
 

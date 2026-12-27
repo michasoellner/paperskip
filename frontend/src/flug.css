@@ -1,0 +1,250 @@
+/* Gestaltung „Papierflug“. Kommt nach tisch.css: Die Leiste unten und ihre Abschnitte sind dieselben, hier schweben sie über den Seiten. */
+
+/* ---------- Farben: Muschelweiß, Tinte, Morgenhimmel ---------- */
+.flug {
+  --grund: #f1ecea;
+  --flaeche: #fffdfb;
+  --flaeche-2: #f3ece8;
+  --text: #1f2430;
+  --text-2: #625b63;
+  --leise: #857b81; /* zurückgenommene Wörter in großer Schrift */
+  --kante: #8b8187;
+  --trenner: #e2d9d5;
+  --haupt: #1f2430;
+  --auswahl: #2c6484;
+  --erfolg: #2f7355;
+  --gefahr: #ab3a26;
+  --schleier: rgb(31 36 48 / 0.45);
+  --auf-papier: #1f2430;
+  --auf-papier-2: #625b63;
+  --feld: #2c6484;
+  --feld-flaeche: rgb(44 100 132 / 0.13);
+  --feld-flaeche-2: rgb(44 100 132 / 0.22);
+  --markiert: rgb(44 100 132 / 0.34);
+  --pflicht: #ab3a26;
+  --leiste: #1f2430;
+  --tinte: #12141b;
+  --r2: 11px;
+  --r3: 20px;
+  --tiefe-1: 0 0 0 1px rgb(31 36 48 / 0.07), 0 2px 8px rgb(31 36 48 / 0.08);
+  --tiefe-2: 0 2px 5px rgb(31 36 48 / 0.08), 0 14px 34px -10px rgb(31 36 48 / 0.28);
+  --tiefe-3: 0 3px 10px rgb(31 36 48 / 0.1), 0 28px 60px -16px rgb(31 36 48 / 0.4);
+  --gleiten: cubic-bezier(0.25, 0.75, 0.2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  .flug {
+    --grund: #161a26;
+    --flaeche: #232a3b;
+    --flaeche-2: #2e364a;
+    --text: #f1ecea;
+    --text-2: #b7b2bd;
+    --leise: #8b889a;
+    --kante: #8a879a;
+    --trenner: #3b4459;
+    --haupt: #f1ecea;
+    --auf-haupt: #1f2430;
+    --auswahl: #9ccbe2;
+    --auf-auswahl: #161a26;
+    --erfolg: #9ad3b4;
+    --gefahr: #f0a08c;
+    --leiste: #f1ecea;
+    --auf-leiste: #1f2430;
+    --gefahr-leiste: #ab3a26;
+    --tiefe-1: 0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 8px rgb(0 0 0 / 0.4);
+    --tiefe-2: 0 2px 5px rgb(0 0 0 / 0.35), 0 14px 34px -10px rgb(0 0 0 / 0.7);
+    --tiefe-3: 0 3px 10px rgb(0 0 0 / 0.4), 0 28px 60px -16px rgb(0 0 0 / 0.8);
+  }
+}
+@media (prefers-contrast: more) { .flug { --leise: var(--text); } }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Das ganze Fenster gehört den Seiten, alles andere schwebt darüber ---------- */
+body.flug.tisch, body.flug.leerer-tisch { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.flug.tisch :is(#mitte, #register) { grid-area: 1 / 1 / -1 / -1; }
+.flug #kopf { grid-area: 1 / 1; z-index: 8; background: none; pointer-events: none; }
+.flug #kopf > div { pointer-events: auto; }
+.flug.tisch:not(.leerer-tisch) :is(#datei, #tun) { min-height: calc(var(--knopf) + var(--a3)); padding: 0 var(--a2); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-1); }
+.flug.tisch:not(.leerer-tisch) #datei { flex: 0 1 auto; margin-right: auto; }
+.flug #stand span { min-height: calc(var(--knopf) + var(--a3)); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-1); animation: auftauchen var(--mittel) var(--raus); }
+.flug #sichern .haupt { min-height: calc(var(--knopf) + var(--a3)); }
+.flug #sichern .haupt:only-child { border-radius: var(--r3); }
+.flug #sichern .haupt:not(:only-child):first-child { border-radius: var(--r3) 0 0 var(--r3); }
+.flug #sichern .haupt + .haupt { border-radius: 0 var(--r3) var(--r3) 0; }
+
+/* Die Leiste unten: ein schwebendes Stück Papier, darüber der Satz, was zu tun ist */
+.flug.tisch #zeug { grid-area: 3 / 1; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--a3); padding: 0 var(--a5) var(--a5); background: none; pointer-events: none; }
+.flug #zeug > * { pointer-events: auto; }
+.flug .sprecher { padding: 0; pointer-events: none !important; }
+.flug .sprecher .zeichen { display: none; }
+.flug .sprecher:has(.spruch:empty) { display: none; }
+.flug .spruch { padding: var(--a2) var(--a5); border-radius: var(--r3); background: var(--leiste); color: var(--auf-leiste); box-shadow: var(--tiefe-2); animation: auftauchen var(--lang) var(--gleiten); }
+.flug .werkzeug { max-width: 100%; min-height: 4.5rem; padding: var(--a2) var(--a3); border-radius: calc(var(--r3) + var(--a2)); background: var(--flaeche); box-shadow: var(--tiefe-2); }
+.flug .werkzeug .gruppe + .gruppe { position: relative; margin-left: var(--a5); }
+.flug .werkzeug .gruppe + .gruppe::before { content: ''; position: absolute; inset: 22% auto 22% calc(-1 * var(--a3) - 1px); border-left: var(--strich) solid var(--trenner); }
+.flug .werkzeug .gruppe svg { transition: transform var(--mittel) var(--gleiten); }
+.flug .werkzeug .gruppe button:hover svg { transform: translateY(-3px) rotate(-6deg); }
+.flug.eng.tisch #zeug { padding: 0 var(--a3) var(--a3); }
+.flug .eigenschaften { bottom: calc(var(--fuss) + var(--a5)); max-height: calc(100vh - var(--kopf) - var(--fuss) - 3 * var(--a5)); }
+body.flug.tisch:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a6)); justify-items: center; }
+body.flug.tisch:not(.leerer-tisch) .meldung::after { display: none; }
+.flug .meldung { border-radius: var(--r3); }
+
+/* ---------- Die Seiten auf dem Rad ---------- */
+.flug.tisch #mappe { padding: calc(var(--kopf) + var(--a4)) 0 calc(var(--fuss) + var(--a6)); }
+.flug.tisch #suche { top: calc(var(--kopf) + var(--a3)); border-radius: var(--r3); }
+.flug.tisch #suche:not([hidden]) ~ #mappe { top: 0; }
+.flug.tisch #zoom { bottom: calc(var(--fuss) + var(--a5)); }
+.flug #zoom { border-radius: var(--r3); }
+.flug.tisch #inhalt { top: calc(var(--kopf) + var(--a3)); bottom: calc(var(--fuss) + var(--a5)); left: var(--a4); border-radius: var(--r3); overflow: hidden; }
+.flug .blaettern { border-radius: var(--rund); }
+.bogen { display: block !important; overflow: clip !important; touch-action: none; }
+.bogen .grossblatt { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 50% 50%; }
+.bogen .grossblatt:not(.vorn) { cursor: pointer; }
+.bogen .grossblatt:not(.vorn) > * { pointer-events: none !important; }
+.bogen.dreht .grossblatt { will-change: transform; }
+.bogen .fern { visibility: hidden; }
+.flug .grossblatt { border-radius: var(--a2); }
+
+/* ---------- Übersicht ---------- */
+.flug.tisch.uebersicht #register { padding: calc(var(--kopf) + var(--a5)) var(--a5) calc(var(--fuss) + var(--a6)); mask: linear-gradient(transparent var(--a5), #000 calc(var(--kopf) + var(--a3)), #000 calc(100% - var(--fuss) - var(--a3)), transparent calc(100% - var(--a4))); }
+.flug .papier { border-radius: 3px; }
+.flug.uebersicht .papier { transition: translate var(--mittel) var(--gleiten), box-shadow var(--mittel), rotate var(--mittel) var(--gleiten); }
+.flug.uebersicht .papier:hover { translate: 0 -6px; rotate: -0.8deg; }
+
+/* ---------- Dialoge ---------- */
+.flug dialog { border-radius: calc(var(--r3) + var(--a2)); }
+.flug dialog[open] { animation: aufklappen 0.45s var(--gleiten); }
+@keyframes aufklappen { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
+
+/* ---------- Startseite: die Reise ---------- */
+.flug.leerer-tisch #mitte { grid-area: 1 / 1 / -1 / -1; }
+.flug.leerer-tisch #start { --unten: calc(var(--hoch) * 0.5); position: relative; display: block; overflow: hidden auto; scrollbar-width: none; outline: none; }
+.flug.leerer-tisch #start::-webkit-scrollbar { display: none; }
+.flug.leerer-tisch #kopf { transition: color var(--mittel); }
+.flug.auf-tinte #kopf { color: #fff; }
+.flug.leerer-tisch #kopf :focus-visible { outline-color: currentColor; }
+.reise { position: relative; height: calc(var(--hoch) * 11); }
+.buehne { position: sticky; top: 0; height: var(--hoch); overflow: hidden; background: var(--grund); }
+.auftakt { position: absolute; inset: 0 0 auto; z-index: 3; display: grid; justify-items: center; align-content: start; gap: var(--a4); height: var(--hoch); padding: calc(var(--hoch) * 0.15 + var(--a3)) var(--a5) 0; text-align: center; pointer-events: none; }
+.auftakt > :is(.knopfreihe, p:not(.slogan)) { pointer-events: auto; }
+.auftakt .slogan { position: absolute; top: 0; display: grid; align-items: center; height: var(--kopf); }
+.auftakt h1 { position: relative; width: 100%; height: calc(var(--titel) * 1.12); font-size: var(--titel); letter-spacing: -0.02em; line-height: 1.1; }
+.zeile-flug, .pixelreihe { position: absolute; left: 50%; top: 0; white-space: nowrap; }
+.zeile-flug { transform: translateX(-50%); }
+.buchstabe-flug { display: inline-block; }
+.pixel { position: absolute; left: 0; top: calc(var(--titel) * 0.3); width: calc(var(--titel) * 0.62); aspect-ratio: 1; color: var(--text); opacity: 0; }
+.pixel svg { display: block; width: 100%; height: 100%; }
+.auftakt p { max-width: 46ch; font-size: var(--stufe-3); text-wrap: balance; }
+.auftakt .klein { color: var(--text-2); font-size: var(--stufe-1); }
+.auftakt .knopfreihe { justify-content: center; margin-top: var(--a2); --flaeche-2: var(--flaeche); }
+.auftakt .knopfreihe button, .schluss .knopfreihe button { min-height: calc(var(--knopf) + var(--a5)); padding: 0 var(--a6); border-radius: var(--r3); }
+.auftakt .knopfreihe button:not(.haupt) { box-shadow: var(--tiefe-1); }
+.flieger { position: absolute; left: 0; top: 0; z-index: 4; width: calc(var(--karte, 200px) * 0.62); offset-rotate: auto 33deg; pointer-events: none; }
+.flieger.startet { position: fixed; z-index: 60; width: 7.5rem; }
+
+/* Karten */
+.faecher { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.flugkarte { position: absolute; left: 0; top: 0; width: var(--karte); height: calc(var(--karte) * 1.32); perspective: 1200px; pointer-events: auto; will-change: transform; }
+.koerper { position: absolute; inset: 0; }
+.koerper > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; border-radius: calc(var(--karte) * 0.075); box-shadow: 0 calc(var(--karte) * 0.03) calc(var(--karte) * 0.11) rgb(31 36 48 / 0.22); }
+.seite-bild canvas { display: block; width: 100%; height: 100%; }
+.seite-bild b { position: absolute; inset: calc(var(--karte) * 0.06) calc(var(--karte) * 0.05) auto calc(var(--karte) * 0.075); font: var(--fett) calc(var(--karte) * 0.098)/1.05 var(--form); letter-spacing: -0.01em; }
+.seite-bild::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35); }
+button.datei-karte { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: calc(var(--karte) * 0.03); padding: calc(var(--karte) * 0.09); background: linear-gradient(var(--trenner), var(--trenner)) 0 72% / 62% 5px no-repeat content-box, linear-gradient(var(--trenner), var(--trenner)) 0 81% / 100% 5px no-repeat content-box, linear-gradient(var(--trenner), var(--trenner)) 0 90% / 92% 5px no-repeat content-box, linear-gradient(var(--trenner), var(--trenner)) 0 99% / 44% 5px no-repeat content-box, var(--papier); color: var(--auf-papier); text-align: left; white-space: normal; scale: none; }
+button.datei-karte:is(:hover, :active) { background-color: var(--papier); }
+button.datei-karte:focus-visible { outline-offset: 4px; }
+.datei-karte .sorte { align-self: flex-start; padding: 0.1em 0.5em; border-radius: 0.35em; background: #f0cdb9; color: #1f2430; font: var(--fett) max(0.75rem, var(--karte) * 0.066)/1.5 var(--form); }
+.datei-karte .sorte.doc { background: #bad9e6; }
+.datei-karte .sorte.xls { background: #c3d3b3; }
+.datei-karte .sorte + span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font: var(--fett) max(0.875rem, var(--karte) * 0.088)/1.12 var(--form); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.datei-karte .klein { overflow: hidden; color: var(--auf-papier-2); text-overflow: ellipsis; white-space: nowrap; font-weight: var(--normal); }
+@media (prefers-color-scheme: dark) { .flug .datei-karte { --trenner: #e2d9d5; } }
+.zuletzt-flug { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--hoch) * 0.88 - var(--karte) * 0.66 - 2.25rem); color: var(--text-2); font-size: var(--stufe-3); text-align: center; pointer-events: none; }
+.weiter-unten { position: absolute; z-index: 5; right: var(--a5); bottom: var(--a5); min-height: calc(var(--knopf) + var(--a3)); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-2); }
+.weiter-unten:hover { background: var(--flaeche-2); }
+.weiter-unten .icon { order: 2; animation: nicken 2.4s infinite var(--gleiten); }
+@keyframes nicken { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(4px); } }
+
+/* Vom Papier zum PDF */
+.wort { display: inline-block; opacity: 0; transform: translateY(0.35em); filter: blur(6px); transition: opacity 0.55s, transform 0.55s var(--gleiten), filter 0.55s; transition-delay: calc(var(--i) * 0.08s); }
+.da .wort { opacity: 1; transform: none; filter: none; }
+.leise { color: var(--leise); }
+.vorgang { position: absolute; inset: calc(var(--hoch) * 0.2) var(--a5) auto; z-index: 1; display: grid; justify-items: center; gap: calc(var(--satz) * 0.42); text-align: center; pointer-events: none; }
+.vorgang h2 { font-size: var(--satz); letter-spacing: -0.02em; line-height: 1.12; }
+.vorgang h2 > span { display: block; }
+.marke { width: 1.05em; height: 0.92em; margin: 0 0.04em; overflow: hidden; border-radius: 0.16em; vertical-align: -0.12em; box-shadow: 0 0.06em 0.18em rgb(31 36 48 / 0.18); }
+.marke img { display: block; width: 100%; margin-top: -0.38em; }
+.handgriff { font-size: calc(var(--satz) * 0.36); }
+.handgriff b { display: block; font: var(--fett) 1.15em/1.3 var(--form); }
+
+/* Der Himmel und die Unterschrift */
+.himmel { position: absolute; inset: 0; z-index: 6; overflow: hidden; background: linear-gradient(#a3b2ca, #cfc3cf 55%, #f3cdb7); color: #1f2430; }
+.himmel canvas { position: absolute; inset: -4%; width: 108%; height: 108%; }
+.vertrag { position: absolute; left: 50%; top: 51%; width: var(--blatt); border-radius: 4px; background: #fffdfb; box-shadow: 0 3px 8px rgb(52 44 66 / 0.2), 0 26px 50px rgb(52 44 66 / 0.34); transform-origin: 91.25% 76.67%; will-change: transform; } /* gedreht und vergrößert wird um den Schlusspunkt der Unterschrift */
+.vertrag svg { display: block; width: 100%; }
+.druck path { stroke: #b8aeb4; stroke-width: 5; stroke-linecap: round; }
+.druck .kopfdruck { stroke: #1f2430; stroke-width: 10; }
+.druck .linie { stroke: #857b81; stroke-width: 1.5; }
+.zug { fill: none; stroke: #12141b; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.punkt { fill: #12141b; opacity: 0; }
+.himmelswort { position: absolute; font: var(--fett) var(--wort)/1.02 var(--form); letter-spacing: -0.02em; text-wrap: balance; }
+.himmelswort .leise { color: #5d566a; }
+.himmelswort .wort { transition-duration: 0.6s; }
+.himmelswort.oben { left: var(--a7); top: calc(var(--kopf) + var(--a7)); max-width: 5.4em; }
+.himmelswort.unten { right: var(--a7); bottom: var(--a7); max-width: 5.6em; text-align: right; }
+.ablage :is(.vertrag, .himmelswort) { visibility: hidden; }
+.loslassen { position: absolute; inset: 0; display: none; place-content: center; font: var(--fett) var(--wort)/1 var(--form); letter-spacing: -0.02em; }
+.ablage .loslassen { display: grid; padding-bottom: 4%; }
+.flug.leerer-tisch:not(:has(.ruhig-lesen))::after { display: none; } /* statt des Rahmens geht der Himmel auf */
+.tinte { position: absolute; inset: 0; z-index: 8; background: var(--tinte); }
+@media (prefers-color-scheme: dark) {
+  .flug .himmel { background: linear-gradient(#161a2e, #4a3d58); color: #f1ecea; }
+  .flug .himmelswort .leise { color: #b3a9c0; }
+}
+
+/* Das Schriftband */
+.band { position: relative; height: calc(var(--hoch) * 11); background: var(--tinte); color: #fff; }
+.rolle { position: sticky; top: 0; height: var(--hoch); overflow: hidden; }
+.spur { position: absolute; left: 0; top: 50%; display: flex; align-items: center; gap: 0.3em; width: max-content; font: var(--fett) var(--schrift-band)/1 var(--form); letter-spacing: -0.025em; white-space: nowrap; will-change: transform; }
+.band .leise { color: #8b8e9e; }
+.wortfall i { display: inline-block; font-style: normal; opacity: 0; transform: translateY(0.6em) rotate(14deg); transform-origin: 0 100%; transition: opacity 0.45s, transform 0.55s var(--gleiten); transition-delay: calc(var(--i) * 0.03s); }
+.wortfall.da i { opacity: 1; transform: none; }
+.zettel, .ding { scale: 0; rotate: calc(var(--dreh) - 16deg); transition: scale 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.12s, rotate 0.7s var(--gleiten) 0.12s; }
+.da:is(.zettel, .ding) { scale: 1; rotate: var(--dreh); }
+.zettel { padding: 0.3em 0.62em 0.34em; border-radius: 0.2em; background: var(--farbe); color: #1f2430; font-size: 0.36em; letter-spacing: -0.01em; }
+.ding { width: var(--breit); height: var(--breit); margin: 0 -0.08em; }
+.schluss { display: grid; place-items: center; align-content: center; gap: 0.3em; width: 100vw; margin-left: 0.4em; opacity: 0; transition: opacity 0.8s; }
+.schluss.da { opacity: 1; }
+.schluss .zeichen { width: 1.5em; }
+.schluss .slogan { color: #fff; font-size: min(1em, 6.4vw); letter-spacing: -0.025em; line-height: 1.05; }
+.schluss .knopfreihe { margin-top: 0.1em; font: var(--fest) var(--stufe-3)/1.4 var(--schrift); letter-spacing: 0; }
+.schluss button.haupt, .schluss button.haupt:hover { background: #fff; color: #1f2430; }
+.schluss .knopfreihe button:not(.haupt) { background: rgb(255 255 255 / 0.14); color: #fff; }
+.schluss button:focus-visible { outline-color: #fff; outline-offset: 3px; }
+
+/* ---------- Wenig Bewegung: dieselben Inhalte, ruhig untereinander ---------- */
+.ruhig-lesen .reise, .ruhig-lesen .band, .ruhig-lesen .buehne, .ruhig-lesen .rolle { height: auto; position: static; }
+.ruhig-lesen .auftakt { position: relative; height: auto; padding-bottom: var(--a7); }
+.ruhig-lesen .auftakt h1 { height: auto; }
+.ruhig-lesen .zeile-flug { position: static; transform: none; white-space: normal; }
+.ruhig-lesen :is(.pixelreihe, .flieger, .tinte, .weiter-unten, .loslassen, .himmel canvas) { display: none; }
+.ruhig-lesen .buehne { display: grid; gap: var(--a7); overflow: visible; }
+.ruhig-lesen .vorgang, .ruhig-lesen .faecher, .ruhig-lesen .zuletzt-flug { position: static; }
+.ruhig-lesen .vorgang { order: 2; }
+.ruhig-lesen .faecher { order: 3; display: grid; grid-template-columns: repeat(auto-fill, var(--karte)); justify-content: center; gap: var(--a5); padding: 0 var(--a7); }
+.ruhig-lesen .flugkarte { position: relative; }
+.ruhig-lesen .himmel { order: 4; position: relative; display: grid; justify-items: center; gap: var(--a6); padding: var(--a8) var(--a6); }
+.ruhig-lesen .himmel > :not(canvas) { position: static; text-align: center; }
+.ruhig-lesen .zug { stroke-dashoffset: 0; }
+.ruhig-lesen .spur { position: static; flex-wrap: wrap; justify-content: center; width: auto; padding: var(--a8) var(--a6); font-size: min(var(--schrift-band), 3.5rem); white-space: normal; }
+
+/* ---------- Schmal, große Schrift ---------- */
+.flug.schmal .auftakt .slogan { display: none; }
+.flug.schmal .auftakt p { font-size: var(--stufe-2); }
+.flug.schmal.tisch #mappe { padding-top: calc(2 * var(--knopf) + var(--a6)); }
+.flug.schmal .werkzeug { min-height: 0; }
+@media (max-height: 640px) {
+  .auftakt { gap: var(--a3); padding-top: calc(var(--hoch) * 0.11 + var(--a3)); }
+  .auftakt .knopfreihe button { min-height: calc(var(--knopf) + var(--a3)); }
+}
+@media (forced-colors: active) { .flug :is(.werkzeug, #datei, #tun) { border: var(--strich) solid ButtonBorder; } }

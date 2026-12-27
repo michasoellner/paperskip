@@ -129,7 +129,8 @@
 /* Fenster schmal oder Schrift groß: main.js setzt die Klassen, weil Medienabfragen die Schriftgröße der App nicht kennen. */
 .eng { --register: 9.5rem; --mini: 5.5rem; --zeug: 13rem; }
 
-/* Gestaltung „Aufgeräumter Tisch“: nur Rundung und Maße, Farben und Schriften sind dieselben wie in der Unterschriftsmappe. */
+/* Gestaltung „Aufgeräumter Tisch“: nur Rundung und Maße, Farben und Schriften sind dieselben wie in der Unterschriftsmappe.
+   „Papierflug“ nutzt dieselben Maße, seine Farben stehen in flug.css. */
 .tisch {
   --r2: 8px;
   --r3: 14px;

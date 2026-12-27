@@ -1,4 +1,5 @@
 import { $, button, calm, h, icon, keyOf, swap, toast } from './dom.js'
+import { drag, isNear, landOnWheel, layWheel, leaveWheel, onWheel, placesOnWheel, settle, wheelEvents, wheelTo } from './rad.js'
 import { chosen, fieldsOf, fontRows, nextNumber, numberNext, numberRow, orderLine, patchAll, dressNew, removeFields, withFields } from './felder.js'
 import { turned } from './geometry.js'
 import { itemElement, placeImage } from './items.js'
@@ -33,6 +34,8 @@ let other = [1, false] // zoom und wide der anderen Ansicht: Leseansicht und Bea
 export const otherSize = () => { [[zoom, wide], other] = [other, [zoom, wide]] }
 /** Auf dem Tisch und in der Leseansicht passt die ganze Seite ins Fenster und man blättert. */
 const leafing = () => state.desk || state.reading
+/** Im „Papierflug“ liegen die Seiten dann auf dem Rad. Vergrößert rollt man wie gewohnt. */
+const wheeling = () => state.flight && leafing() && !wide && zoom <= 1
 let thunk = null // zuletzt gesetzter Stempel, bekommt die Stempel-Animation
 let writing = null // Text, der gerade getippt wird: {item, was, page, area, bar, el}, `was` ist der Stand davor
 const pen = { size: 11, bold: false, italic: false, underline: false } // so beginnt neuer Text, merkt sich die letzte Änderung
@@ -113,7 +116,8 @@ let arrived = false // Mappe gerade erst aufgegangen: gleich an der Stelle sein 
 export function showPage(id, y = 0, lead = 0.6, x = null) {
   const el = sheets.get(id)?.el
   if (!el) return
-  const top = Math.max(0, el.offsetTop - 24 + (y ? Math.max(0, y * el.offsetHeight - root.clientHeight * lead) : 0))
+  if (onWheel()) return wheelTo(pages().findIndex((p) => p.id === id))
+  const top = Math.max(0, el.offsetTop - headroom() + (y ? Math.max(0, y * el.offsetHeight - root.clientHeight * lead) : 0))
   const left = x === null || el.offsetWidth <= root.clientWidth ? root.scrollLeft : Math.max(0, el.offsetLeft + x * el.offsetWidth - root.clientWidth / 2)
   const far = Math.abs(top - root.scrollTop)
   if (far < 2 && Math.abs(left - root.scrollLeft) < 2) return
@@ -131,6 +135,7 @@ export function goTo(id, ...place) {
 /** Beim Rollen oder Anklicken ist eine andere Seite dran. */
 function turnTo(id) {
   state.open = id
+  if (onWheel()) { wheelTo(pages().findIndex((p) => p.id === id)); paintNear() }
   markHere()
   markOutline()
   renderPager()
@@ -140,6 +145,7 @@ for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) root.addEve
 
 let resting
 root.addEventListener('scroll', () => {
+  if (onWheel()) return
   clearTimeout(resting)
   resting = setTimeout(() => {
     paintNear()
@@ -168,13 +174,16 @@ export const isWriting = () => !!writing
 
 // ---------- Seiten zeichnen ----------
 
+const pad = (side) => (state.flight ? parseFloat(getComputedStyle(root)[side]) : 24)
+const headroom = () => pad('paddingTop') // darunter beginnt die Seite, im „Papierflug“ schwebt darüber der Kopf
+const tall = () => root.clientHeight - pad('paddingTop') - pad('paddingBottom')
 const margin = () => (wide ? 24 : root.clientWidth < 420 ? 14 : root.clientWidth < 560 ? 34 : 84)
 /** Lesegröße: so breit wie der Platz, höchstens 660 px oder so groß, dass die ganze Seite ins Fenster passt. */
 function scaleFor(f) {
   if (wide) return ((root.clientWidth - 2 * margin()) / f.width) * zoom
   if (leafing()) { // die ganze Seite, seitlich ist Platz zum Blättern
     const side = root.clientWidth < 420 ? 14 : 5 * parseFloat(getComputedStyle(root).fontSize)
-    return Math.max(300 / f.height, Math.min((root.clientWidth - 2 * side) / f.width, (root.clientHeight - 48) / f.height)) * zoom
+    return Math.max(300 / f.height, Math.min((root.clientWidth - 2 * side) / f.width, tall() / f.height)) * zoom
   }
   const roomy = Math.max(660 / 595, Math.min(1.6, (root.clientHeight - 48) / f.height))
   return Math.max(0.2, Math.min((root.clientWidth - 2 * margin()) / f.width, roomy)) * zoom
@@ -192,6 +201,8 @@ export function renderEditor() {
   if (state.hand?.field && state.open) printed(facts.get(state.open)).catch(console.error) // damit neue Felder gleich in gedruckte Kästen passen
   if (!state.open) return renderPager()
   if (wasHidden) arrived = true
+  const wheel = wheeling()
+  if (!wheel) leaveWheel()
 
   // Was man gerade liest, bleibt stehen, auch wenn darüber eine leere Seite zusammenklappt.
   const anchor = sheets.get(state.open)?.el, before = !wasHidden && anchor?.isConnected ? anchor.getBoundingClientRect().top : null
@@ -201,8 +212,13 @@ export function renderEditor() {
   if (els.length !== root.children.length || els.some((el, i) => el !== root.children[i])) root.replaceChildren(...els)
   list.forEach((page, i) => renderSheet(page, i, list.length))
   renderPager()
+  if (wheel) {
+    const size = (p) => { const f = facts.get(p.id), { scale } = sheets.get(p.id); return { id: p.id, el: sheets.get(p.id).el, w: f.width * scale, h: f.height * scale } }
+    layWheel(root, list.map(size), { w: root.clientWidth, top: headroom(), h: tall() }, list.findIndex((p) => p.id === state.open), goTo)
+    if (wasHidden) settle()
+  }
   const moved = before === null ? 0 : anchor.getBoundingClientRect().top - before
-  if (Math.abs(moved) > 0.5) { // Jede Zuweisung bricht ein laufendes Rollen ab, deshalb nur, wenn nötig.
+  if (!wheel && Math.abs(moved) > 0.5) { // Jede Zuweisung bricht ein laufendes Rollen ab, deshalb nur, wenn nötig.
     root.scrollTop += moved
     if (aimed) showPage(...aimed)
   }
@@ -262,7 +278,14 @@ function sheetOf(id) {
   s.el = h('div', { class: 'grossblatt', onpointerdown: (e) => startOnSheet(e, id) }, s.read, s.layer, s.strip)
   s.el.dataset.id = id
   // Wer hier klickt oder hierher tabbt, arbeitet auf dieser Seite. Hilfstechnik löst oft nur den Klick aus, ohne Zeiger und Fokus.
-  for (const type of ['pointerdown', 'focusin', 'click']) s.el.addEventListener(type, () => { if (state.open && state.open !== id) turnTo(id) }, true)
+  for (const type of ['pointerdown', 'focusin', 'click']) s.el.addEventListener(type, (e) => {
+    if (onWheel() && type === 'pointerdown') {
+      if (state.open === id) return settle()
+      e.stopImmediatePropagation()
+      return drag(e, id)
+    }
+    if (state.open && state.open !== id) turnTo(id)
+  }, true)
   sheets.set(id, s)
   return s
 }
@@ -306,9 +329,9 @@ function paintNear() {
   const box = root.getBoundingClientRect()
   for (const [id, s] of sheets) {
     const r = s.el.getBoundingClientRect()
-    s.near = s.el.isConnected && !s.folded && r.bottom > box.top - 500 && r.top < box.bottom + 500
+    s.near = s.el.isConnected && !s.folded && (onWheel() ? isNear(id) : r.bottom > box.top - 500 && r.top < box.bottom + 500)
     if (s.near) paint(id, s)
-    else if (!s.el.isConnected || r.bottom < box.top - 4000 || r.top > box.bottom + 4000) {
+    else if (!s.el.isConnected || (onWheel() ? !isNear(id, 4) : r.bottom < box.top - 4000 || r.top > box.bottom + 4000)) {
       s.canvas?.remove()
       s.canvas = s.asked = null
       if (getSelection().isCollapsed) undress(id) // sonst verlöre eine lange Markierung ihren Anfang
@@ -648,7 +671,11 @@ function lasso(e, id, at) {
   addEventListener('pointermove', move)
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, end)
 }
-root.addEventListener('pointerdown', (e) => { if (e.target === root) unpick() })
+root.addEventListener('pointerdown', (e) => { if (e.target !== root) return; unpick(); if (onWheel()) drag(e) })
+wheelEvents(root)
+
+/** Wo die Seiten gerade liegen, und von wo sie nach einem Wechsel der Ansicht kommen. */
+export const places = placesOnWheel, land = landOnWheel
 
 // ---------- Text schreiben ----------
 

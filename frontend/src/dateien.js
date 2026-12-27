@@ -164,6 +164,7 @@ function saved(message) {
   markSaved()
   lastSaved = state.parts
   toast(message)
+  dispatchEvent(new Event('gesichert'))
   return true
 }
 
