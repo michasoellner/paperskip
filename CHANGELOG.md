@@ -5,6 +5,9 @@
 Die erste Version von PaperSkip. Beta heißt: Es kann noch haken. Arbeite bei wichtigen Dokumenten mit einer Kopie.
 
 - PDF-, Word- und Excel-Dateien öffnen, auch mehrere auf einmal
+- PDFs per Doppelklick und „Öffnen mit“ öffnen, auf Wunsch als Standardprogramm
+- Lesen wie in einem PDF-Viewer: durchscrollen, suchen, Text kopieren, Links anklicken, Breite anpassen, zu einer Seite springen
+- Gegen Änderungen geschützte PDFs ohne Passwort lesen
 - Dateien verbinden und trennen, Seiten ordnen und entfernen, leere Seiten finden
 - Offene Stellen für Datum und Unterschrift erkennen und der Reihe nach ausfüllen
 - Text frei auf die Seite schreiben

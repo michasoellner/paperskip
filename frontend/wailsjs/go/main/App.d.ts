@@ -3,9 +3,13 @@
 import {main} from '../models';
 import {http} from '../models';
 
+export function IsDefault():Promise<boolean>;
+
 export function LoadLibrary():Promise<string>;
 
 export function Mail(arg1:Array<main.Attachment>):Promise<void>;
+
+export function MakeDefault():Promise<void>;
 
 export function OpenFiles():Promise<Array<main.File>>;
 

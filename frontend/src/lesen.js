@@ -16,7 +16,7 @@ const layers = new Map() // Seite -> {root, text, marks, parts}
 /** Füllt die Lese-Ebene einer Seite mit Text und Links. */
 export async function dress(id, root, scale) {
   const f = facts.get(id), page = pageById(id), { content } = await wordsOf(f)
-  const text = h('div', { class: 'text' }), marks = h('div', { class: 'treffer', 'aria-hidden': 'true' })
+  const text = h('div', { class: 'text', onpointerdown: () => text.classList.add('markiert') }), marks = h('div', { class: 'treffer', 'aria-hidden': 'true' })
   const parts = await layText(f.page, content, text, scale), jumps = await links(f.page, page.src)
   // pdf.js misst in ungedrehten Punkten, die Drehung macht style.css
   const [x0, y0, x1, y1] = f.page.view
@@ -96,7 +96,7 @@ document.addEventListener('selectionchange', () => {
 // Nur der reine Text: Die Schrift hier ist durchsichtig und wäre es nach dem Einsetzen auch.
 document.addEventListener('copy', (e) => {
   const selection = getSelection()
-  if (selection.isCollapsed || !selection.getRangeAt(0).commonAncestorContainer.parentElement?.closest('#mitte') || e.target.matches?.('input, textarea')) return
+  if (selection.isCollapsed || e.target.matches?.('input, textarea')) return
   e.preventDefault()
   e.clipboardData.setData('text/plain', selection.toString())
 })

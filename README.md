@@ -4,7 +4,7 @@
 
 *Keep it simple. Skip the paper*
 
-**Version 1.0 Beta.** Ein kleines PDF-Programm für macOS und Windows. Beim Öffnen zeigt es, wo noch Datum oder Unterschrift fehlt. Dazu: Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
+**Version 1.0 Beta.** Ein kleines PDF-Programm für macOS und Windows. Beim Öffnen zeigt es, wo noch Datum oder Unterschrift fehlt. Dazu: PDFs lesen und durchsuchen, Seiten ordnen, trennen, ausfüllbar machen, beschriften, stempeln, unterschreiben, sichern, drucken, verschicken. Alles bleibt auf dem Computer.
 
 ## Stand der Beta
 
@@ -31,6 +31,20 @@ Unter Windows braucht PaperSkip die WebView2-Laufzeit von Microsoft. Auf Windows
 ## Der erste Start
 
 PaperSkip beginnt mit einer kurzen Einführung in sieben Schritten. Wer sie überspringt, findet sie in den Einstellungen wieder. Dort stehen auch Antworten auf häufige Fragen, die Änderungen und die Angaben zu Version, Copyright und Lizenzen.
+
+## PDFs öffnen und lesen
+
+Über die Leiste unten rechts blättert, sucht und vergrößert man. Die Seitenzahl darin ist ein Feld: Zahl eintippen, Enter, und die Seite ist da. „Breite anpassen“ macht die Seite so breit wie das Fenster.
+
+- **Suchen:** ⌘F oder Strg+F. Enter springt zum nächsten Treffer, Umschalt+Enter zurück, Esc schließt. Groß- und Kleinschreibung ist egal, „strasse“ findet auch „Straße“.
+- **Kopieren:** mit der Maus über den Text ziehen, dann ⌘C oder Strg+C. ⌘A oder Strg+A markiert die ganze Seite.
+- **Links** im PDF lassen sich anklicken. Webadressen öffnen sich im Browser, der Mauszeiger zeigt vorher das Ziel.
+
+Eingescannte Seiten sind Bilder. Darin findet die Suche nichts, und es gibt nichts zu kopieren.
+
+**Per Doppelklick:** In den Einstellungen unter „Allgemein“ steht „Als Standardprogramm festlegen“. Unter Windows trägt sich PaperSkip damit ein und öffnet die Windows-Einstellungen, dort wählt man es für `.pdf` aus. Die `PaperSkip.exe` muss danach an ihrem Platz bleiben. Auf dem Mac gibt es immer ein Fenster: Ein neues PDF ersetzt das offene, bei ungesicherten Änderungen fragt PaperSkip vorher. Unter Windows bekommt jede Datei ihr eigenes Fenster.
+
+**Geschützte PDFs:** Ist ein PDF gegen Änderungen geschützt, öffnet PaperSkip es ohne Passwort zum Lesen. Erst „Bearbeiten …“ fragt nach dem Besitzer-Passwort. Ist auch Kopieren oder Drucken gesperrt, hält sich PaperSkip daran.
 
 ## Ausfüllen und unterschreiben
 

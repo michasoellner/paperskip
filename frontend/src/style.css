@@ -249,19 +249,19 @@ body:not(.uebersicht) .mehr { display: contents; }
 
 /* ---------- Text zum Markieren, Links und Treffer ---------- */
 .lesen, .treffer { position: absolute; inset: 0; }
-.lesen { overflow: clip; border-radius: inherit; }
-.lesen > .text { position: absolute; left: 0; top: 0; overflow: clip; transform-origin: 0 0; font-weight: var(--normal); font-variant-numeric: normal; line-height: 1; }
+.lesen { overflow: clip; border-radius: inherit; forced-color-adjust: none; } /* sonst stünde der Text bei erhöhtem Kontrast doppelt da */
+.lesen > .text { position: absolute; z-index: 0; left: 0; top: 0; overflow: clip; transform-origin: 0 0; font-weight: var(--normal); font-variant-numeric: normal; line-height: 1; -webkit-user-select: text; user-select: text; }
 .lesen > .text[data-main-rotation='90'] { transform: rotate(90deg) translateY(-100%); }
 .lesen > .text[data-main-rotation='180'] { transform: rotate(180deg) translate(-100%, -100%); }
 .lesen > .text[data-main-rotation='270'] { transform: rotate(270deg) translateX(-100%); }
 /* Die Werte in den Variablen setzt pdf.js je Textstück. */
-.lesen :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; -webkit-user-select: text; user-select: text; }
-.lesen span { font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height, 0px)); transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(calc(1 / var(--min-font-size))); }
+.lesen :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
+.lesen span { z-index: 1; font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height, 0px)); transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(calc(1 / var(--min-font-size))); }
 .lesen ::selection { background: var(--markiert); color: transparent; }
 .lesen br::selection { background: transparent; }
-.ende { position: absolute; inset: 100% 0 0; cursor: default; }
-.markiert .ende { top: 0; }
-.nicht-kopieren :is(span, br) { cursor: default; -webkit-user-select: none; user-select: none; }
+.ende { position: absolute; inset: 100% 0 0; cursor: default; -webkit-user-select: none; user-select: none; }
+.markiert .ende { top: 0; } /* unter den Zeilen, damit die Markierung im Leeren stehen bleibt */
+.nicht-kopieren > .text, .nicht-kopieren span { cursor: default; -webkit-user-select: none; user-select: none; }
 :is(.traegt, .zeichnet, .schreibt) .lesen { pointer-events: none; }
 .link { position: absolute; min-height: 0; padding: 0; border-radius: var(--r1); cursor: pointer; scale: none; }
 .link:is(:hover, :active) { background: var(--feld-flaeche); }

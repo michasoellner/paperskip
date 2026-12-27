@@ -250,7 +250,10 @@ async function makeRoom(file, again) {
 export async function openFromSystem(files) {
   if (!(await makeRoom(files[0], 'öffne die Datei dann noch einmal'))) return
   await addFiles(files)
-  if (pages().length) openEditor(pages()[0].id)
+  if (!pages().length) return
+  openEditor(pages()[0].id)
+  $('#mappe').blur()
+  $('#mappe').focus({ preventScroll: true, focusVisible: false }) // nach einem Doppelklick im Finder ohne Rahmen
 }
 
 // „Mit PaperSkip unterschreiben“ aus dem Finder

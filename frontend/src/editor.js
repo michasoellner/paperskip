@@ -379,7 +379,7 @@ function paint(id, s) {
     if (s.asked !== scale) return
     s.canvas?.remove()
     s.el.prepend(s.canvas = canvas)
-    if (!s.read.childElementCount) await dress(id, s.read, scale)
+    if (!s.read.childElementCount) await dress(id, s.read, scale).catch(console.error) // auch ohne Text ist die Seite lesbar
   }).catch((error) => { s.asked = null; console.error(error) })
 }
 

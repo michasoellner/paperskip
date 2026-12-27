@@ -54,6 +54,7 @@ var fileCommands = []struct {
 	{"Sichern unter …", "saveAs", keys.Combo("s", keys.CmdOrCtrlKey, keys.ShiftKey)},
 	{"Per E-Mail teilen …", "mail", nil},
 	{},
+	{"Suchen …", "find", keys.CmdOrCtrl("f")},
 	{"Drucken …", "print", keys.CmdOrCtrl("p")},
 }
 

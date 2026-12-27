@@ -9,6 +9,9 @@ const paragraphs = (lines) => lines.map((line) => h('p', {}, line))
 
 const questions = [
   ['Welche Dateien kann ich öffnen?', 'PDF, Word (.docx, .docm) und Excel (.xlsx, .xlsm).', 'Die alten Formate .doc und .xls gehen nicht. Sichere sie in Word oder Excel zuerst im neuen Format.'],
+  ['Wie öffnen sich PDFs immer mit PaperSkip?', 'In den Einstellungen unter „Allgemein“ mit „Als Standardprogramm festlegen“.',
+    isMacApp ? 'Für eine einzelne Datei: Rechtsklick, „Öffnen mit“, PaperSkip.' : 'Windows zeigt danach seine eigene Liste, dort wählst du PaperSkip für .pdf aus. Lass die Programmdatei danach an ihrem Platz.'],
+  ['Wie suche und kopiere ich Text?', `${keyOf('F')} öffnet die Suche. Zum Kopieren zieh mit der Maus über den Text und drück ${keyOf('C')}.`, 'In eingescannten Seiten geht beides nicht, sie sind nur Bilder.'],
   ['Verlassen meine Dateien den Computer?', 'Nein, PaperSkip lädt nichts hoch. „E-Mail“ legt nur einen Entwurf mit dem PDF an, abschicken musst du ihn selbst.'],
   ['PaperSkip findet eine Stelle nicht. Was nun?', 'Es erkennt nicht jede Linie. Setz Text, Unterschrift und Stempel dann einfach selbst auf die Seite: Werkzeug wählen und auf die Stelle klicken.'],
   isMacApp && ['Wie unterschreibe ich auf dem iPhone oder iPad?', 'Wähl bei der Unterschrift „Neu auf dem iPhone“, dann dein Gerät und „Zeichnung hinzufügen“. Halte das iPhone quer, mit der Kamera links.',
@@ -20,6 +23,7 @@ const questions = [
     'Schließ die Datei vorher in Word oder Excel, sonst überschreibt das spätere Sichern dort deine Unterschrift.'],
   ['Überschreibt „Sichern“ mein Original?', 'Nur, wenn du es willst. Beim ersten Mal fragt PaperSkip, ob es die Datei überschreiben oder eine neue anlegen soll. Danach sichert es ohne Frage in dieselbe Datei.', `Mit ${keyOf('S', true)} fragt es wieder.`],
   ['Kann ich gedruckten Text im PDF ändern?', 'Nein. Du kannst Text dazuschreiben und Formularfelder ausfüllen.'],
+  ['Warum kann ich ein PDF nur lesen?', 'Es ist gegen Änderungen geschützt. „Bearbeiten …“ fragt nach dem Besitzer-Passwort, das kennt, wer den Schutz gesetzt hat.'],
   ['Ich habe das Passwort eines PDFs vergessen.', 'Dann kommt auch PaperSkip nicht hinein. Ein Passwort lässt sich nur entfernen, wenn du es kennst.'],
   ['Wie mache ich die Schrift größer?', `Mit ${keyOf('+')} und ${keyOf('-')}. ${keyOf('0')} stellt die normale Größe wieder her.`],
 ].filter(Boolean)
