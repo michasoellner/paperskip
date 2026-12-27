@@ -26,7 +26,9 @@ const file = ({ url, ...rest }) => ({
   },
 })
 
-export const isMacApp = !!go() && /Mac/.test(navigator.userAgent)
+/** In der App oder nur im Browser? */
+export const isApp = !!go()
+export const isMacApp = isApp && /Mac/.test(navigator.userAgent)
 /** Dateidialog des Systems, nur er verrät den Pfad zum Überschreiben. Im Browser null. */
 export const openFiles = async () => (go() ? (await go().OpenFiles()).map(file) : null)
 /** Meldet abgelegte Dateien samt Pfad. Liefert false, wenn das hier nicht geht. */
@@ -62,8 +64,8 @@ export function onOpened(fn) {
   window.runtime.EventsOn('geoeffnet', (files) => fn(files.map(file)))
   go().Ready()
 }
-/** Ist PaperSkip das Standardprogramm für PDFs? Im Browser null, unter Windows immer false. */
-export const isDefault = async () => (go() ? go().IsDefault() : null)
+/** Ist PaperSkip das Standardprogramm für PDFs? Unter Windows immer false. */
+export const isDefault = () => go().IsDefault()
 export const makeDefault = () => go().MakeDefault()
 /** Öffnet einen Link im Browser oder Mailprogramm. Wails lehnt manche erlaubten Zeichen ab, in Prozentschreibweise gehen sie durch. */
 export function openLink(url) {

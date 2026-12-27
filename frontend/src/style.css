@@ -414,6 +414,7 @@ dialog:has(.unterlage) { width: min(42rem, 100vw - 2 * var(--a5)); }
 }
 @media (forced-colors: active) { /* Kontrastmodus von Windows */
   button, .meldung, .griffe, #zoom, dialog { border: var(--strich) solid ButtonBorder; }
+  [aria-selected='true'], .griffe [aria-pressed='true'] { outline: 2px solid Highlight; }
   .grossblatt, .papier, .vorlage > button:first-child { forced-color-adjust: none; }
 }
 @media (prefers-reduced-motion: reduce) {

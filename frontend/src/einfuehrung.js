@@ -60,4 +60,4 @@ export function openIntro() {
 }
 
 /** Wer mitten in der Einführung oder in den Einstellungen eine Datei öffnet, will anfangen. */
-export const leaveIntro = () => { if ($('#frage').open && $('#frage :is(.einfuehrung, .reiter)')) $('#frage').close() }
+export const leaveIntro = () => { if ($('#frage').open && $('#frage :is(.einfuehrung, .einstellungen)')) $('#frage').close() }

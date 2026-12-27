@@ -80,7 +80,7 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 .schmal .werkzeug form .zeile { width: 11rem; }
 .schmal .eigenschaften { position: fixed; top: var(--a4); bottom: var(--a4); max-height: none; }
 
-/* ---------- Einstellungen ---------- */
+/* ---------- Gestaltung zur Wahl, Farben der Zeichnungen ---------- */
 .gestaltungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--a4); margin: 0; padding: 0; border: 0; }
 .gestaltungen legend { margin-bottom: var(--a3); padding: 0; font-weight: var(--fest); }
 .gestaltungen label { position: relative; display: grid; align-content: start; gap: var(--a2); padding: var(--a4); border-radius: var(--r3); outline: var(--strich) solid var(--kante); outline-offset: -1px; font-weight: var(--normal); }
@@ -114,26 +114,76 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 .s-tinte { fill: none; stroke: var(--auf-papier); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 1; animation: zeichnen calc(3 * var(--lang)) var(--lang) backwards; }
 @keyframes zeichnen { from { stroke-dashoffset: 1; } }
 
-/* ---------- Einstellungen: Bereiche, Einführung ---------- */
-dialog:has(.reiter) { grid-template-rows: auto auto minmax(5rem, 1fr) auto; width: min(40rem, 100vw - 2 * var(--a5)); height: min(42rem, 100vh - 2 * var(--a5)); }
-.reiter { display: flex; flex-wrap: wrap; gap: var(--a2); border-bottom: var(--strich) solid var(--kante); }
-.reiter button { padding: 0 var(--a4); border-bottom: 3px solid transparent; border-radius: var(--r2) var(--r2) 0 0; color: var(--text-2); }
-.reiter [aria-selected='true'] { border-bottom-color: var(--auswahl); color: var(--text); font-weight: var(--fest); }
-.bereich { margin: 0 calc(-1 * var(--a3)); padding: var(--a3); overflow: auto; border-radius: var(--r2); -webkit-user-select: text; user-select: text; }
-.bereich:focus-visible { outline: var(--fokus) solid var(--auswahl); outline-offset: -3px; }
+/* ---------- Einstellungen: links die Punkte, rechts der Inhalt ---------- */
+dialog:has(.einstellungen) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: min(52rem, 100vw - 2 * var(--a5)); height: min(38rem, 100vh - 2 * var(--a5)); padding: 0; overflow: hidden; container-type: inline-size; }
+.einstellungen { display: grid; grid-template: auto minmax(0, 1fr) / var(--punkte) minmax(0, 1fr) auto; align-items: center; background: linear-gradient(90deg, var(--grund) var(--punkte), transparent 0); }
+.einstellungen > h2 { padding: var(--a5) var(--a5) var(--a5) var(--a6); }
+.einstellungen > h3 { grid-area: 1 / 2; margin: 0; padding: var(--a5) var(--a6); font: var(--fett) var(--stufe-4)/1.2 var(--form); }
+.einstellungen > .nur-icon { grid-area: 1 / 3; margin-right: var(--a4); }
+.punkte { grid-area: 2 / 1; display: grid; gap: var(--a1); align-self: start; max-height: 100%; padding: var(--a1) var(--a4) var(--a4); overflow: auto; }
+.punkte button { justify-content: flex-start; min-height: calc(var(--knopf) + var(--a2)); padding: 0 var(--a4); }
+.punkte button:nth-last-child(3) { position: relative; margin-top: var(--a5); }
+.punkte button:nth-last-child(3)::before { content: ''; position: absolute; inset: calc(-1 * var(--a3) - var(--a1)) var(--a4) auto; border-top: var(--strich) solid var(--kante); }
+.punkte [aria-selected='true'], .punkte [aria-selected='true']:is(:hover, :active) { background: var(--auswahl); color: var(--auf-auswahl); }
+.punkte button:focus-visible { outline-offset: 1px; }
+.bereich { grid-area: 2 / 2 / auto / -1; align-self: stretch; padding: var(--a1) var(--a6) var(--a6); overflow: auto; -webkit-user-select: text; user-select: text; }
+.bereich:focus-visible { outline: var(--fokus) solid var(--auswahl); outline-offset: -4px; }
 .bereich > * + * { margin-top: var(--a5); }
-.bereich > details + details { margin-top: 0; }
 .bereich :is(p, li, dd) { max-width: 62ch; line-height: 1.5; overflow-wrap: anywhere; }
-.bereich h3 { margin: 0; font: var(--fett) var(--stufe-4)/1.2 var(--form); }
+.bereich h4 { margin: 0; font: var(--fett) var(--stufe-3)/1.2 var(--form); }
+.bereich > h4 { margin-top: var(--a6); }
 .bereich section { display: grid; justify-items: start; gap: var(--a3); }
 .bereich ul { display: grid; gap: var(--a2); margin: 0; padding-left: var(--a5); }
-.antwort { display: grid; gap: var(--a3); padding: 0 0 var(--a4) var(--a5); }
+@container (max-width: 34rem) {
+  .einstellungen { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; background: none; }
+  .einstellungen > h2 { padding: var(--a4) var(--a5) var(--a3); }
+  .einstellungen > h3 { display: none; } /* steht als gewählter Punkt darüber */
+  .einstellungen > .nur-icon { grid-area: 1 / 2; }
+  .punkte { grid-area: 2 / 1 / auto / -1; display: flex; flex-wrap: wrap; padding: 0 var(--a3) var(--a3); border-bottom: var(--strich) solid var(--kante); }
+  .punkte button { min-height: var(--knopf); padding: 0 var(--a3); }
+  .punkte button:nth-last-child(3) { margin-top: 0; }
+  .punkte button:nth-last-child(3)::before { display: none; }
+  .bereich { grid-area: 3 / 1 / auto / -1; padding: var(--a4) var(--a5); }
+}
+
+/* Stempel */
+.stempel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); gap: var(--a4); }
+/* Links ist so viel Platz wie rechts der Knopf braucht, so steht der Stempel in der Mitte. */
+.karton { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 5.5rem; padding: var(--a3) var(--a2) var(--a3) calc(var(--knopf) + var(--a2)); border-radius: var(--r2); background: var(--papier); color: var(--auf-papier-2); box-shadow: var(--tiefe-1); }
+.karton img { justify-self: center; max-width: 100%; max-height: 3.5rem; }
+.karton button { --auswahl: var(--feld); }
+.karton button:hover { color: var(--pflicht); }
+.gesagt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a4); }
+.gesagt:empty { display: none; }
+.neuer-stempel { grid-template: repeat(3, auto) 1fr / minmax(0, 12rem) minmax(0, 1fr); gap: var(--a4) var(--a5); }
+.neuer-stempel > * { grid-column: 2; }
+.neuer-stempel .vorschau { grid-area: 1 / 1 / -1 / 2; height: auto; min-height: 7rem; }
+.neuer-stempel .farben { margin-left: calc(-1 * var(--a3)); }
+@container (max-width: 44rem) {
+  .neuer-stempel { grid-template: none / minmax(0, 1fr); }
+  .neuer-stempel > *, .neuer-stempel .vorschau { grid-area: auto; }
+}
+
+/* FAQ, Änderungen, Info */
+.einladung { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a3) var(--a5); padding: var(--a4) var(--a5); border-radius: var(--r2); background: var(--flaeche-2); }
+.einladung p { flex: 1 1 14rem; }
+.einladung button { background: var(--flaeche); }
+.einladung button:hover { background: color-mix(in oklab, var(--text) 8%, var(--flaeche)); }
+.bereich details { border-bottom: var(--strich) solid var(--trenner); }
+.bereich summary { display: flex; align-items: center; justify-content: space-between; gap: var(--a4); min-height: calc(var(--knopf) + var(--a4)); list-style: none; }
+.bereich summary::-webkit-details-marker { display: none; }
+.bereich summary::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin: -0.25rem var(--a2) 0; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--kurz); }
+.bereich [open] summary::after { margin-top: 0.25rem; rotate: 225deg; }
+.antwort { display: grid; gap: var(--a3); padding-bottom: var(--a5); }
 .ausweis { display: flex; align-items: center; gap: var(--a5); }
 .ausweis .zeichen { flex: none; width: 5.5rem; }
+.ausweis h4 { font-size: var(--stufe-4); }
 .bereich dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--a3) var(--a5); margin-bottom: 0; }
 .bereich dt { color: var(--text-2); }
 .bereich dd { margin: 0; }
 .bereich pre { max-height: 18rem; margin-bottom: 0; padding: var(--a4); overflow: auto; border-radius: var(--r2); background: var(--flaeche-2); font-size: var(--stufe-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Einführung ---------- */
 dialog:has(.einfuehrung) { grid-template-rows: minmax(0, 1fr) auto auto; height: min(29.5rem, 100vh - 2 * var(--a5)); }
 .szene { display: grid; grid-template: 100% / 100%; place-items: center; overflow: hidden; border-radius: var(--r2); background: var(--grund); }
 .szene svg { width: 100%; height: 100%; }
@@ -142,7 +192,6 @@ dialog:has(.einfuehrung) { grid-template-rows: minmax(0, 1fr) auto auto; height:
 .einfuehrung { display: grid; align-content: start; gap: var(--a3); min-height: 6.5rem; }
 .einfuehrung + .knopfreihe { gap: var(--a2) var(--a3); }
 .einfuehrung p { max-width: 62ch; line-height: 1.5; text-wrap: pretty; }
-.schmal dialog:is(:has(.reiter), :has(.einfuehrung)) { gap: var(--a3); padding: var(--a5); }
-.schmal .reiter button { padding: 0 var(--a3); }
+.schmal dialog:has(.einfuehrung) { gap: var(--a3); padding: var(--a5); }
 .schmal .einfuehrung + .knopfreihe { gap: var(--a2); }
 .schmal :is(.willkommen, .einfuehrung) .slogan { display: none; } /* der Platz gehört dem Knopf */

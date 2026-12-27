@@ -38,12 +38,17 @@ import settings from '../node_modules/@tabler/icons/icons/outline/settings.svg?r
 import sign from '../../PaperSkip.svg'
 import search from '../node_modules/@tabler/icons/icons/outline/search.svg?raw'
 import wide from '../node_modules/@tabler/icons/icons/outline/arrow-autofit-width.svg?raw'
+import look from '../node_modules/@tabler/icons/icons/outline/palette.svg?raw'
+import file from '../node_modules/@tabler/icons/icons/outline/file-check.svg?raw'
+import help from '../node_modules/@tabler/icons/icons/outline/help-circle.svg?raw'
+import history from '../node_modules/@tabler/icons/icons/outline/history.svg?raw'
+import info from '../node_modules/@tabler/icons/icons/outline/info-circle.svg?raw'
 import tablet from '../node_modules/@tabler/icons/icons/outline/device-ipad.svg?raw'
 
 const icons = {
   plus, scissors, fileOff, forms, signature, stamp, lock, x, check, undo, redo, left, right, zoomIn, zoomOut, trash,
   wand, text, checkbox, select, photo, pencil, typography, letter, copy, grid, link, eye,
-  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide,
+  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info,
 }
 
 export const $ = (selector) => document.querySelector(selector)
@@ -83,6 +88,16 @@ export function button(name, label, onclick, { only = false, class: cls = '', ..
     type: 'button', class: `${only ? 'nur-icon' : ''} ${cls}`.trim(), onclick, 'data-k': label,
     ...(only ? { 'aria-label': label, title: label } : {}), ...rest,
   }, name && icon(name), !only && h('span', {}, label))
+}
+
+/** Farben zum Auswählen, immer mit Namen. */
+export const palette = (label, list, chosen, pick) => h('div', { class: 'farben', role: 'radiogroup', 'aria-label': label }, Object.entries(list).map(([name, value]) => h('label', { class: 'farbe' },
+  h('input', { type: 'radio', name: 'farbe', checked: value === chosen, onchange: () => pick(value) }), h('i', { style: `background:${value}` }), name)))
+
+/** Knopf, der eine Bilddatei aussuchen lässt. */
+export function pickImage(name, onpick, props) {
+  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg', hidden: true, onchange: () => { if (file.files[0]) onpick(file.files[0]); file.value = '' } })
+  return [button('photo', 'Bild laden', () => file.click(), { 'aria-label': name, ...props }), file]
 }
 
 /** Das Icon des Programms. */

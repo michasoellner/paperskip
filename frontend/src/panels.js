@@ -1,8 +1,9 @@
 import { isMacApp, signOnDevice } from './backend.js'
 import { unlock } from './dateien.js'
-import { $, button, foot, h, keyOf, openSheet, passwordField, problem, swap, toast } from './dom.js'
+import { $, button, foot, h, keyOf, openSheet, palette, passwordField, pickImage, problem, swap, toast } from './dom.js'
 import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pickedItem, placeCentered, writeAt } from './editor.js'
-import { addEntry, colors, imageOf, importImage, inks, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
+import { openSettings } from './einstellungen.js'
+import { addEntry, imageOf, importImage, inks, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
 import { renderDesk } from './tisch.js'
 import { changed, commit, isLocked, pages, state } from './store.js'
 
@@ -79,7 +80,7 @@ function template(entry, name, neighbour) {
   const data = imageOf(entry), held = state.hand?.id === entry.id
   return h('div', { class: `vorlage${entry.text?.length > 14 ? ' lang' : ''}` },
     h('button', { type: 'button', 'data-k': entry.id, 'aria-label': `${name} nehmen`, 'aria-pressed': String(held), onclick: (e) => take(entry, e.detail === 0) }, h('img', { src: data, alt: '' })),
-    button('x', `${name} aus der Bibliothek löschen`, async (e) => {
+    entry.kind === 'sign' && button('x', `${name} aus der Bibliothek löschen`, async (e) => {
       const byKeyboard = e.detail === 0
       if (held) state.hand = null
       const restore = await removeEntry(entry.id)
@@ -88,11 +89,6 @@ function template(entry, name, neighbour) {
       toast(`${name} gelöscht.`, { label: 'Rückgängig', run: async () => { await restore(); changed() } })
     }, { only: true, class: 'loeschen', 'data-k': `x${entry.id}` }))
 }
-function imageButton(kind, look) {
-  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg', hidden: true, onchange: () => file.files[0] && importFile(kind, file.files[0]) })
-  return [button('photo', 'Bild laden', () => file.click(), { class: look, 'aria-label': `Bild laden als ${kind === 'sign' ? 'Unterschrift' : 'Stempel'}`, 'data-k': `bild-${kind}` }), file]
-}
-
 export function signatures() {
   const list = listOf('sign'), held = state.hand?.kind === 'sign', look = list.length ? 'breit' : 'ruhig' // die erste Unterschrift ist der nächste Schritt
   return h('section', { 'data-kind': 'sign' }, h('h2', {}, 'Unterschrift'),
@@ -101,7 +97,7 @@ export function signatures() {
     held && say(put),
     h('div', { class: 'paar' },
       fromDevice(look),
-      button('pencil', 'Neu zeichnen', drawPad, { class: look }), ...imageButton('sign', look)),
+      button('pencil', 'Neu zeichnen', drawPad, { class: look }), ...pickImage('Bild laden als Unterschrift', importFile, { class: look, 'data-k': 'bild-sign' })),
     hint && !state.desk && steps(hint))
 }
 export const fromDevice = (look, label = 'Neu auf dem iPhone') => isMacApp && button('tablet', label, () => askDevice(), { class: look, title: 'Auf iPhone oder iPad unterschreiben', 'aria-disabled': searching ? 'true' : null })
@@ -121,7 +117,7 @@ export function stamps() {
   return h('section', { 'data-kind': 'stamp' }, h('h2', {}, 'Stempel'),
     listOf('stamp').length > 0 && shelf('stamp', (entry, i) => `Stempel ${entry.text ?? i + 1}`),
     state.hand?.kind === 'stamp' && say(put),
-    h('div', { class: 'paar' }, button('plus', 'Neuer Stempel', textStamp, { class: 'breit' }), ...imageButton('stamp', 'breit')))
+    !listOf('stamp').length && button('plus', 'Stempel anlegen …', () => openSettings('Stempel'), { class: 'ruhig' }))
 }
 
 /** Rat zum Unterschreiben auf dem iPhone: [Satz, ...Schritte] */
@@ -198,8 +194,8 @@ async function store(entry) {
   changed()
   return stored
 }
-async function importFile(kind, file) {
-  try { await store({ kind, data: await importImage(file) }) } catch (error) { problem(error.message) }
+async function importFile(file) {
+  try { await store({ kind: 'sign', data: await importImage(file) }) } catch (error) { problem(error.message) }
 }
 
 function drawPad() {
@@ -250,25 +246,6 @@ function drawPad() {
   sheet.onkeydown = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); backOne() } }
   sheet.onclose = () => { sheet.onkeydown = null }
   paint()
-}
-
-/** Farben zum Auswählen, immer mit Namen. */
-const palette = (label, list, chosen, pick) => h('div', { class: 'farben', role: 'radiogroup', 'aria-label': label }, Object.entries(list).map(([name, value]) => h('label', { class: 'farbe' },
-  h('input', { type: 'radio', name: 'farbe', checked: value === chosen, onchange: () => pick(value) }), h('i', { style: `background:${value}` }), name)))
-
-function textStamp() {
-  const entry = { kind: 'stamp', text: '', color: colors.Rot, date: false }
-  const img = h('img', { alt: 'Vorschau des Stempels' })
-  const update = () => { img.src = imageOf({ ...entry, text: entry.text || 'Text' }) }
-  update()
-  const input = h('input', { id: 'stempeltext', maxLength: 40, required: true, placeholder: 'z. B. Geprüft', oninput: () => { entry.text = input.value.trim(); update() } })
-  const sheet = openSheet('Neuer Stempel', h('div', { class: 'vorschau' }, img),
-    h('form', { onsubmit: (e) => { e.preventDefault(); if (entry.text) { sheet.close(); store(entry) } } },
-      h('label', { htmlFor: 'stempeltext' }, 'Stempeltext'), input,
-      palette('Farbe', colors, entry.color, (value) => { entry.color = value; update() }),
-      h('label', { class: 'schalter' }, h('input', { type: 'checkbox', onchange: (e) => { entry.date = e.target.checked; update() } }), h('span', {}, 'mit Tagesdatum')),
-      foot('Abbrechen', h('button', { type: 'submit', class: 'haupt' }, 'Hinterlegen'))))
-  input.focus()
 }
 
 // ---------- Formular ----------

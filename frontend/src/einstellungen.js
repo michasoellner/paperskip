@@ -1,8 +1,8 @@
-import { isDefault, isMacApp, makeDefault } from './backend.js'
+import { isApp, isDefault, isMacApp, makeDefault } from './backend.js'
 import { $, button, emblem, h, openSheet } from './dom.js'
-import { openIntro } from './einfuehrung.js'
 import { changes, faq, info } from './hilfe.js'
 import { finishText } from './editor.js'
+import { stampArea } from './stempel.js'
 import { changed, state } from './store.js'
 
 // Die Wahl gilt für diesen Computer und liegt wie die Schriftgröße im Browserspeicher der App.
@@ -17,72 +17,79 @@ function setDesk(desk) {
 
 const sheets = (list, w, y) => list.map((x) => `<rect class="s-blatt" x="${x}" y="${y}" width="${w}" height="${w * 1.4}" rx="1"/>`).join('')
 const pictures = {
-  mappe: `<rect class="s-leiste" width="20" height="70"/><rect class="s-leiste" x="88" width="32" height="70"/>${[6, 25, 44].map((y) => sheets([5], 10, y)).join('')}${sheets([34], 40, 7)}<path class="s-gelb" d="M66 44l5-4h17v8H71z"/><path class="s-strich" d="M94 10h18M94 18h12M94 32h18M94 40h12"/>`,
-  tisch: `${sheets([9, 36, 63, 90], 21, 11)}<rect class="s-leiste" y="52" width="120" height="18"/><image href="${emblem().src}" x="4" y="54.5" width="13" height="13"/><path class="s-strich" d="M20 59h14M20 63h9M50 61h7M64 61h7M78 61h7M92 61h7"/>`,
+  mappe: `<rect class="s-leiste" width="20" height="70"/><rect class="s-leiste" x="88" width="32" height="70"/>${[6, 25, 44].map((y) => sheets([5], 10, y)).join('')}${sheets([34], 40, 7)}<path class="s-strich" d="M94 10h18M94 18h12M94 32h18M94 40h12"/>`,
+  tisch: `${sheets([9, 36, 63, 90], 21, 11)}<rect class="s-leiste" y="52" width="120" height="18"/><image href="${emblem().src}" x="4" y="54.5" width="13" height="13"/><path class="s-strich" d="M39 61h7M53 61h7M67 61h7M81 61h7"/>`,
 }
 const designs = [
-  ['mappe', 'Unterschriftsmappe', 'Die Seite groß, die Werkzeuge rechts. Gelbe Fahnen zeigen, wo etwas fehlt.'],
-  ['tisch', 'Aufgeräumter Tisch', 'Alle Seiten im Blick, die Werkzeuge unten. Unten links steht der nächste Schritt.'],
+  ['mappe', 'Unterschriftsmappe', 'Eine Seite groß, die übrigen links daneben. Die Werkzeuge liegen rechts.'],
+  ['tisch', 'Aufgeräumter Tisch', 'Alle Seiten im Blick. Die Werkzeuge liegen in einer Leiste unten.'],
 ]
 
-/** PDFs per Doppelklick öffnen. Im Browser bleibt der Abschnitt weg. */
+/** PDFs per Doppelklick öffnen, nur in der App. */
 function opening() {
-  const box = h('section', { hidden: true })
+  const box = h('section')
   const show = async (focus) => {
-    const already = await isDefault()
-    if (already === null) return
-    const failed = h('p', { class: 'fehler', role: 'alert' })
-    box.replaceChildren(h('p', { class: 'hinweis' }, 'PDFs per Doppelklick öffnen'), ...(already ? [
-      h('p', {}, 'PaperSkip ist dein Standardprogramm für PDFs. Ändern kannst du das im Finder: Datei anklicken, „Ablage“, „Informationen“, „Öffnen mit“.'),
+    const already = await isDefault(), failed = h('p', { class: 'fehler', role: 'alert' })
+    box.replaceChildren(...(already ? [
+      h('p', {}, 'PDFs öffnen sich per Doppelklick in PaperSkip. Ändern kannst du das im Finder: Datei anklicken, „Ablage“, „Informationen“, „Öffnen mit“.'),
     ] : [
       h('p', {}, isMacApp ? 'Im Finder steht PaperSkip schon unter „Öffnen mit“. Als Standardprogramm öffnet es PDFs auch per Doppelklick.'
         : 'Ein Klick meldet PaperSkip bei Windows an und öffnet die Windows-Einstellungen. Wähl es dort für .pdf aus. Liegt PaperSkip.exe später in einem anderen Ordner, klick hier noch einmal.'),
       button(null, 'Als Standardprogramm festlegen', async () => {
         try { await makeDefault() } catch (error) { failed.textContent = error?.message ?? error; return }
         if (isMacApp) show(true)
-      }, { class: 'ruhig' }), failed,
+      }, { class: 'haupt' }), failed,
     ]))
-    box.hidden = false
     if (focus) $('#bereich').focus() // der gedrückte Knopf ist weg
   }
   show()
-  return box
+  return [box]
 }
-
-const general = () => [design(), opening()]
 
 function design() {
   const now = state.desk ? 'tisch' : 'mappe'
-  return h('fieldset', { class: 'gestaltungen' }, h('legend', {}, 'So sieht PaperSkip aus'), designs.map(([name, title, text]) => {
+  return [h('fieldset', { class: 'gestaltungen' }, h('legend', {}, 'So sieht PaperSkip aus'), designs.map(([name, title, text]) => {
     const picture = h('span', { class: 'bildchen', 'aria-hidden': 'true' })
     picture.innerHTML = `<svg viewBox="0 0 120 70">${pictures[name]}</svg>` // eigene, mitgelieferte Zeichnung
     return h('label', {}, h('input', { type: 'radio', name: 'gestaltung', value: name, checked: name === now, 'aria-describedby': `g-${name}`, onchange: () => setDesk(name === 'tisch') }),
       picture, h('strong', {}, title), h('span', { id: `g-${name}` }, text))
-  }))
+  }))]
 }
 
-const areas = [['Allgemein', general], ['FAQ', faq], ['Änderungen', changes], ['Info', info]]
+// Links die Punkte, rechts der Inhalt: [Symbol, Name, Inhalt]. Ab „FAQ“ gibt es nichts mehr einzustellen, nur zu lesen.
+const areas = [
+  ['look', 'Aussehen', design], ['stamp', 'Stempel', stampArea], isApp && ['file', 'Standardprogramm', opening],
+  ['help', 'FAQ', faq], ['history', 'Änderungen', changes], ['info', 'Info', info],
+].filter(Boolean)
 
-export function openSettings() {
-  const panel = h('div', { class: 'bereich', id: 'bereich', role: 'tabpanel', tabIndex: 0 })
+/** `at`: Name des Punkts, der gleich offen sein soll. */
+export function openSettings(at) {
+  const from = document.activeElement
+  const panel = h('div', { class: 'bereich', id: 'bereich', role: 'tabpanel', tabIndex: 0 }), title = h('h3')
   const show = (tab) => {
+    const [, name, content] = areas[tabs.indexOf(tab)]
     for (const other of tabs) Object.assign(other, { ariaSelected: String(other === tab), tabIndex: other === tab ? 0 : -1 })
+    title.textContent = name
     panel.setAttribute('aria-labelledby', tab.id)
-    panel.replaceChildren(...[areas[tabs.indexOf(tab)][1]()].flat())
+    panel.replaceChildren(...content())
     panel.scrollTop = 0
   }
-  const tabs = areas.map(([name], i) => h('button', { type: 'button', role: 'tab', id: `reiter-${i}`, 'aria-controls': 'bereich', onclick: () => show(tabs[i]) }, name))
+  const tabs = areas.map(([sign, name], i) => button(sign, name, () => show(tabs[i]), { role: 'tab', id: `punkt-${i}`, 'aria-controls': 'bereich' }))
   const walk = (e) => {
-    const to = { ArrowRight: tabs.indexOf(e.target) + 1, ArrowLeft: tabs.indexOf(e.target) - 1, Home: 0, End: -1 }[e.key]
+    const here = tabs.indexOf(e.target), to = { ArrowDown: here + 1, ArrowRight: here + 1, ArrowUp: here - 1, ArrowLeft: here - 1, Home: 0, End: -1 }[e.key]
     if (to == null) return
     e.preventDefault()
     const tab = tabs.at(to % tabs.length)
     show(tab)
     tab.focus()
   }
-  const sheet = openSheet('Einstellungen', h('div', { class: 'reiter', role: 'tablist', 'aria-label': 'Bereiche', onkeydown: walk }, tabs), panel,
-    h('div', { class: 'knopfreihe' }, button(null, 'Einführung ansehen', openIntro), h('span', { class: 'dehner' }), button(null, 'Fertig', () => sheet.close(), { class: 'haupt' })))
-  sheet.onclose = () => $('#tun [data-k="Einstellungen"]')?.focus() // der Knopf wurde beim Umschalten neu gezeichnet
-  show(tabs[0])
-  tabs[0].focus()
+  const sheet = openSheet('Einstellungen', h('div', { class: 'einstellungen' },
+    h('div', { class: 'punkte', role: 'tablist', 'aria-label': 'Einstellungen', 'aria-orientation': 'vertical', onkeydown: walk }, tabs),
+    title, panel, button('x', 'Einstellungen schließen', () => sheet.close(), { only: true })))
+  $('.einstellungen').prepend($('#frage-titel'))
+  // Zurück dorthin, wo man herkam. Der Knopf im Kopf ist nach jeder Änderung ein neuer.
+  sheet.onclose = () => (from !== document.body && from.isConnected ? from : $('#tun [data-k="Einstellungen"]'))?.focus()
+  const first = tabs[Math.max(0, areas.findIndex(([, name]) => name === at))]
+  show(first)
+  first.focus()
 }

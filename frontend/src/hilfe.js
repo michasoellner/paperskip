@@ -2,7 +2,8 @@
 import changelog from '../../CHANGELOG.md?raw'
 import { isMacApp } from './backend.js'
 import { parseChangelog } from './changelog.js'
-import { emblem, h, keyOf, slogan } from './dom.js'
+import { button, emblem, h, keyOf, slogan } from './dom.js'
+import { openIntro } from './einfuehrung.js'
 
 const versions = parseChangelog(changelog)
 const paragraphs = (lines) => lines.map((line) => h('p', {}, line))
@@ -28,9 +29,12 @@ const questions = [
   ['Wie mache ich die Schrift größer?', `Mit ${keyOf('+')} und ${keyOf('-')}. ${keyOf('0')} stellt die normale Größe wieder her.`],
 ].filter(Boolean)
 
-export const faq = () => questions.map(([question, ...answer]) => h('details', {}, h('summary', {}, question), h('div', { class: 'antwort' }, paragraphs(answer))))
+export const faq = () => [
+  h('div', { class: 'einladung' }, h('p', {}, 'Neu hier? Die Einführung zeigt dir in sechs kurzen Schritten, was geht.'), button(null, 'Einführung ansehen', openIntro)),
+  h('div', { class: 'fragen' }, questions.map(([question, ...answer]) => h('details', {}, h('summary', {}, question), h('div', { class: 'antwort' }, paragraphs(answer))))),
+]
 
-export const changes = () => versions.map(({ version, date, blocks }) => h('section', {}, h('h3', {}, version), date && h('p', { class: 'klein' }, date),
+export const changes = () => versions.map(({ version, date, blocks }) => h('section', {}, h('h4', {}, version), date && h('p', { class: 'klein' }, date),
   blocks.map((block) => (Array.isArray(block) ? h('ul', {}, block.map((line) => h('li', {}, line))) : h('p', {}, block)))))
 
 const parts = [
@@ -40,7 +44,7 @@ const parts = [
 export function info() {
   const text = h('pre', { tabIndex: 0, role: 'region', 'aria-label': 'Lizenztexte' })
   return [
-    h('div', { class: 'ausweis' }, emblem(), h('div', {}, h('h3', {}, 'PaperSkip'), slogan(), h('p', {}, `Version ${versions[0].version}`), h('p', {}, '© 2026 Michael Söllner. MIT-Lizenz.'))),
+    h('div', { class: 'ausweis' }, emblem(), h('div', {}, h('h4', {}, 'PaperSkip'), slogan(), h('p', {}, `Version ${versions[0].version}`), h('p', {}, '© 2026 Michael Söllner. MIT-Lizenz.'))),
     h('p', {}, 'PaperSkip nutzt freie Bausteine. Danke an alle, die daran arbeiten:'),
     h('dl', {}, parts.flatMap(([name, list]) => [h('dt', {}, name), h('dd', {}, list)])),
     h('details', { ontoggle: async () => { text.textContent ||= (await import('./lizenzen.txt?raw')).default } }, h('summary', {}, 'Lizenztexte'), text),

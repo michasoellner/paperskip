@@ -16,6 +16,7 @@
   --text: oklch(25.7% 0.032 266);
   --text-2: oklch(48.9% 0.039 267);
   --kante: oklch(58.9% 0.036 266);
+  --trenner: oklch(87.1% 0.015 261); /* nur zum Gliedern, nie als einziges Zeichen */
   --haupt: oklch(25.7% 0.032 266); /* Hauptaktion */
   --auf-haupt: oklch(100.0% 0 0);
   --auswahl: oklch(49.1% 0.186 263); /* Auswahl und Fokus */
@@ -92,6 +93,7 @@
   --mini: 6.5rem;
   --zeug: 15.75rem;
   --symbol: 1.25rem;
+  --punkte: 13.5rem; /* linke Spalte der Einstellungen */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -102,6 +104,7 @@
     --text: oklch(95.8% 0.009 265);
     --text-2: oklch(76.8% 0.031 264);
     --kante: oklch(65.3% 0.041 266);
+    --trenner: oklch(42.0% 0.036 265);
     --haupt: oklch(95.8% 0.009 265);
     --auf-haupt: oklch(25.7% 0.032 266);
     --auswahl: oklch(79.1% 0.105 267);
@@ -119,7 +122,7 @@
   }
 }
 @media (prefers-contrast: more) {
-  :root { --text-2: var(--text); --kante: var(--text); --auf-papier-2: var(--auf-papier); --strich: 1.5px; }
+  :root { --text-2: var(--text); --kante: var(--text); --trenner: var(--text); --auf-papier-2: var(--auf-papier); --strich: 1.5px; }
 }
 /* Fenster schmal oder Schrift groß: main.js setzt die Klassen, weil Medienabfragen die Schriftgröße der App nicht kennen. */
 .eng { --register: 9.5rem; --mini: 5.5rem; --zeug: 13rem; }
