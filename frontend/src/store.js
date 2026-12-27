@@ -8,6 +8,7 @@ export const state = {
   hand: null, // Stempel oder Feldwerkzeug, das auf eine Seite gesetzt werden will
   writes: false, // der nächste Klick auf eine Seite beginnt einen Text
   busy: false,
+  reading: false, // Leseansicht: nur die Seite, ohne Leisten
   desk: false, // Gestaltung „Aufgeräumter Tisch“ statt „Unterschriftsmappe“
   tool: null, // auf dem Tisch: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
 }

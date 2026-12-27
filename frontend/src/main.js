@@ -5,10 +5,13 @@ import { pageReady, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
 import { addFromDevice, deviceButton, receivePages } from './geraet.js'
 import { openSettings } from './einstellungen.js'
+import { renderOutline } from './inhalt.js'
+import { renderReading, toggleReading } from './leseansicht.js'
 import { closeSearch, openSearch, searchAgain, selectPage } from './lesen.js'
 import { renderHead } from './kopf.js'
 import { closeTool, receiveSignature, renderTools } from './panels.js'
 import { cardReady, renderRegister } from './register.js'
+import { recentBox, showRecent } from './zuletzt.js'
 import { changed, facts, isLocked, onChange, onReady, onRefused, pages, redo, state, undo } from './store.js'
 
 // ---------- Dateien ablegen ----------
@@ -28,14 +31,16 @@ addEventListener('drop', (e) => {
 // ---------- Startseite ----------
 
 function renderWelcome() {
-  const start = $('#start')
+  const start = $('#start'), was = start.hidden
   start.hidden = pages().length > 0
-  if (start.hidden || start.childElementCount) return
+  if (start.hidden) return
+  if (was) showRecent()
+  if (start.childElementCount) return
   start.append(h('div', { class: 'willkommen' }, emblem(), slogan(),
     h('h1', {}, 'Leg deine PDFs hier ab'),
     h('p', {}, 'Zusammenfügen, trennen, ausfüllbar machen, stempeln, unterschreiben. Word und Excel gehen auch.'),
     h('div', { class: 'knopfreihe' }, button('plus', 'Dateien auswählen', pickFiles, { class: 'haupt', title: `Dateien auswählen (${keyOf('O')})` }), deviceButton('Foto oder Scan vom iPhone')),
-    h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.')))
+    h('p', { class: 'klein' }, 'Alles bleibt auf diesem Computer.'), recentBox))
 }
 
 // ---------- Größe der Oberfläche ----------
@@ -57,7 +62,7 @@ addEventListener('resize', () => { const was = document.body.className; fitWindo
 
 // ---------- Befehle aus Tastatur und Menü „Ablage“ ----------
 
-const commands = { open: pickFiles, device: addFromDevice, close: goHome, save: () => save(), saveAs: () => save(true), mail, print, find: openSearch, settings: openSettings }
+const commands = { open: pickFiles, device: addFromDevice, close: goHome, save: () => save(), saveAs: () => save(true), mail, print, find: openSearch, read: toggleReading, settings: openSettings }
 function run(command) {
   if ($('#frage').open) return
   if (document.activeElement.matches('input, textarea')) document.activeElement.blur() // übernimmt, was gerade getippt wird
@@ -75,7 +80,7 @@ addEventListener('keydown', (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.nodeName) && e.target.type !== 'checkbox'
   const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase()
   const does = (fn) => { e.preventDefault(); fn() }
-  const command = mod && (key === 's' && e.shiftKey ? 'saveAs' : { o: 'open', w: 'close', s: 'save', p: 'print', f: 'find', ',': 'settings' }[key])
+  const command = mod && (key === 's' && e.shiftKey ? 'saveAs' : { o: 'open', w: 'close', s: 'save', p: 'print', f: 'find', l: 'read', ',': 'settings' }[key])
   if (command) return does(() => run(command))
   if (mod && (key === '+' || key === '=')) return does(() => resizeText(1))
   if (mod && key === '-') return does(() => resizeText(-1))
@@ -91,6 +96,7 @@ addEventListener('keydown', (e) => {
   if (unpick()) return
   if (state.tool) return closeTool()
   if (closeSearch()) return
+  if (state.reading) return toggleReading()
   if (!state.selected.size) return
   state.selected.clear()
   changed()
@@ -114,9 +120,10 @@ addEventListener('pointermove', (e) => {
 
 onChange(() => {
   const any = pages().length > 0, body = document.body.classList
-  body.toggle('tisch', state.desk)
+  renderReading()
+  body.toggle('tisch', state.desk && !state.reading)
   body.toggle('leerer-tisch', !any)
-  $('.sprung').hidden = !any
+  $('.sprung').hidden = !any || state.reading
   $('.sprung').textContent = state.desk ? 'Zu den Werkzeugen' : 'Zum Schreibzeug'
   body.toggle('uebersicht', any && !state.open)
   body.toggle('traegt', !!state.hand?.data)
@@ -129,6 +136,7 @@ onChange(() => {
   renderWelcome()
   renderHead()
   renderRegister()
+  renderOutline()
   renderEditor()
   renderTools()
 })

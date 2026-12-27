@@ -66,6 +66,14 @@ export function onOpened(fn) {
   window.runtime.EventsOn('geoeffnet', (files) => fn(files.map(file)))
   go().Ready()
 }
+/** Vollbild des Fensters. Im Browser bleibt es beim Fenster. */
+export const isFullscreen = async () => !!go() && window.runtime.WindowIsFullscreen()
+export const fullscreen = (on) => { if (go()) window.runtime[on ? 'WindowFullscreen' : 'WindowUnfullscreen']() }
+/** Zuletzt geöffnete Dateien, nur in der App */
+export const recentFiles = () => go().Recent()
+export const rememberFile = (path) => go().Remember(path)
+export const openRecent = async (path) => file(await go().OpenRecent(path))
+export const forgetRecent = () => go().ForgetRecent()
 /** Ist PaperSkip das Standardprogramm für PDFs? Unter Windows immer false. */
 export const isDefault = () => go().IsDefault()
 export const makeDefault = () => go().MakeDefault()

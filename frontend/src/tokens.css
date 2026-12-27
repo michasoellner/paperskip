@@ -94,6 +94,8 @@
   --zeug: 15.75rem;
   --symbol: 1.25rem;
   --punkte: 13.5rem; /* linke Spalte der Einstellungen */
+  --inhalt: 16rem; /* Inhaltsverzeichnis */
+  --gross: 3rem; /* Knöpfe zum Blättern */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -134,7 +136,6 @@
   --fuss: 5.75rem;
   --sprecher: 18.5rem;
   --werkzeug: 4.75rem;
-  --gross: 3rem;
 }
 .tisch.eng { --fuss: 8.25rem; --werkzeug: 4rem; }
 .tisch.schmal { --fuss: 6.5rem; --werkzeug: 2.5rem; }

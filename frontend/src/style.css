@@ -241,6 +241,22 @@ body:not(.uebersicht) .mehr { display: contents; }
 .schmal:not(.tisch) #suche:not([hidden]) ~ #mappe { top: calc(2 * var(--knopf) + 2 * var(--a4) + 3 * var(--a2)); }
 #suche span[role='status'] { min-width: 4.5rem; padding: 0 var(--a3); text-align: center; white-space: nowrap; }
 
+/* ---------- Inhaltsverzeichnis: links neben der Seite, bei wenig Platz darüber ---------- */
+#inhalt { position: absolute; inset: 0 auto 0 0; z-index: 7; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(var(--inhalt), 100%); background: var(--flaeche); box-shadow: var(--tiefe-1); }
+#inhalt.darueber { box-shadow: var(--tiefe-3); }
+#inhalt:not([hidden], .darueber) ~ #mappe { left: var(--inhalt); }
+#inhalt:not([hidden], .darueber) ~ .blaettern:not(.weiter) { left: calc(var(--inhalt) + var(--a4)); }
+#inhalt .kopfzeile { padding: var(--a4) var(--a4) var(--a3) var(--a5); }
+.eintraege { padding: var(--a1) var(--a3) var(--a5); overflow: auto; }
+.eintraege h3 { margin: var(--a5) var(--a3) var(--a2); color: var(--text-2); font: var(--fest) var(--stufe-1)/1.3 var(--schrift); overflow-wrap: anywhere; }
+.eintraege ul { margin: 0; padding: 0; list-style: none; }
+.eintraege ul ul { padding-left: var(--a4); }
+.eintraege :is(button, li > span) { display: flex; align-items: baseline; justify-content: space-between; gap: var(--a4); width: 100%; padding: var(--a2) var(--a3); font-weight: var(--normal); line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.eintraege [data-seite]::after { content: attr(data-seite); flex: none; color: var(--text-2); font-size: var(--stufe-1); }
+.eintraege li > span { padding-block: calc(var(--a2) + var(--a1)); color: var(--text-2); }
+.eintraege [aria-current] { background: var(--flaeche-2); font-weight: var(--fett); box-shadow: inset 3px 0 var(--auswahl); }
+.eintraege button:focus-visible { outline-offset: -2px; }
+
 /* ---------- Text zum Markieren, Links und Treffer ---------- */
 .lesen, .treffer { position: absolute; inset: 0; }
 .lesen { overflow: clip; border-radius: inherit; forced-color-adjust: none; } /* sonst stünde der Text bei erhöhtem Kontrast doppelt da */
@@ -359,12 +375,22 @@ details[open] > :not(summary) { margin-top: var(--a2); }
 /* ---------- Startseite ---------- */
 .zeichen { display: block; width: min(9rem, 20vh); aspect-ratio: 1; transition: transform var(--mittel) var(--raus); }
 .datei-drueber .zeichen { transform: translateY(-7px); }
-#start { display: grid; height: 100%; overflow: auto; }
-.willkommen { display: grid; justify-items: center; margin: auto; gap: var(--a4); padding: var(--a6); text-align: center; }
+#start { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; overflow: auto; }
+.willkommen { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; margin: auto; gap: var(--a4); padding: var(--a6); text-align: center; }
 .slogan { color: var(--text-2); font: var(--fett) var(--stufe-3)/1.3 var(--form); }
 .willkommen h1 { margin-top: var(--a4); font-size: var(--stufe-5); }
 .willkommen p { max-width: 46ch; text-wrap: balance; }
-.willkommen .haupt { min-height: calc(var(--knopf) + var(--a4)); margin: var(--a4) 0 var(--a3); padding: 0 var(--a6); }
+.willkommen .knopfreihe { --flaeche-2: var(--flaeche); justify-content: center; margin: var(--a4) 0 var(--a3); } /* hebt sich hier vom Grau ab */
+.willkommen .knopfreihe > button { min-height: calc(var(--knopf) + var(--a4)); padding: 0 var(--a5); }
+/* Mit der Liste darunter wird das Icon kleiner, sonst reicht die Höhe nicht. */
+.willkommen:has(.zuletzt:not([hidden])) .zeichen { width: min(6rem, 13vh); }
+.zuletzt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--a2); width: min(32rem, 100%); margin-top: var(--a5); text-align: left; }
+.zuletzt h2 { padding: 0 var(--a4); }
+.zuletzt ul { margin: 0; padding: var(--a2); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-1); list-style: none; }
+.zuletzt button { justify-content: space-between; gap: var(--a5); width: 100%; }
+.zuletzt button span { overflow: hidden; text-overflow: ellipsis; }
+.zuletzt button span:first-child { flex: 0 1 auto; min-width: 40%; text-align: left; }
+.zuletzt button .klein { flex: 0 1 auto; min-width: 0; font-weight: var(--normal); }
 body::after { content: ''; position: fixed; inset: var(--a3); z-index: 40; border: 3px dashed var(--auswahl); border-radius: var(--r3); opacity: 0; pointer-events: none; transition: opacity var(--kurz); }
 .datei-drueber::after { opacity: 1; }
 

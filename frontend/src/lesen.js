@@ -45,10 +45,14 @@ async function links(page, src) {
     return h('button', { type: 'button', role: 'link', class: 'link', title: web || null, 'aria-label': web || 'Zur verlinkten Stelle', style: placed(fromPdfRect(box, page.rotate, a.rect)), onclick: () => (web ? openLink(web) : follow(src, a.dest)) })
   }).filter(Boolean)
 }
-/** Springt zu einem Ziel im Dokument, so wie PDF es beschreibt: [Seite, Art, ...Maße]. */
-async function follow(src, dest) {
+/** Löst ein Ziel auf, so wie PDF es beschreibt: [Seite, Art, ...Maße]. Liefert [Nummer der Seite in der Datei, Ziel]. */
+export async function locate(src, dest) {
   const { doc } = sources[src], target = typeof dest === 'string' ? await doc.getDestination(dest) : dest
-  const index = typeof target?.[0] === 'object' ? await doc.getPageIndex(target[0]) : target?.[0]
+  return [typeof target?.[0] === 'object' ? await doc.getPageIndex(target[0]).catch(() => null) : target?.[0], target] // die Seite kann in der Datei fehlen
+}
+/** Springt zu einem Ziel im Dokument. */
+export async function follow(src, dest) {
+  const [index, target] = await locate(src, dest)
   const page = pages().find((p) => p.src === src && p.index === index)
   if (!page) return toast('Diese Seite ist nicht dabei.')
   const f = facts.get(page.id), [, how, ...sizes] = target, top = { XYZ: sizes[1], FitH: sizes[0], FitBH: sizes[0], FitR: sizes[3] }[how?.name]

@@ -57,6 +57,7 @@ var fileCommands = []struct {
 	{"Per E-Mail teilen …", "mail", nil},
 	{},
 	{"Suchen …", "find", keys.CmdOrCtrl("f")},
+	{"Leseansicht", "read", keys.CmdOrCtrl("l")},
 	{"Drucken …", "print", keys.CmdOrCtrl("p")},
 }
 
@@ -185,21 +186,38 @@ func cleanName(name string) string {
 	return name
 }
 
-func libraryPath() (string, error) {
+const libraryFile = "bibliothek.json"
+
+func configPath(name string) (string, error) {
 	dir, err := os.UserConfigDir()
-	return filepath.Join(dir, "PaperSkip", "bibliothek.json"), err
+	return filepath.Join(dir, "PaperSkip", name), err
+}
+
+// writeConfig schreibt nur für den eigenen Benutzer lesbar, es geht um Unterschriften und Dateinamen.
+func writeConfig(name string, content []byte) error {
+	path, err := configPath(name)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(path+".neu", content, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(path+".neu", path)
 }
 
 // LoadLibrary liefert die hinterlegten Unterschriften und Stempel, leer beim ersten Start.
 func (a *App) LoadLibrary() (string, error) {
-	path, err := libraryPath()
+	path, err := configPath(libraryFile)
 	if err != nil {
 		return "", err
 	}
 	content, err := os.ReadFile(path)
 	for _, name := range []string{"Paperstack", "Kniff"} { // unter früheren Programmnamen angelegt, gesichert wird nur noch im neuen Ordner
 		if errors.Is(err, os.ErrNotExist) {
-			content, err = os.ReadFile(filepath.Join(filepath.Dir(path), "..", name, "bibliothek.json"))
+			content, err = os.ReadFile(filepath.Join(filepath.Dir(path), "..", name, libraryFile))
 		}
 	}
 	if errors.Is(err, os.ErrNotExist) {
@@ -208,17 +226,5 @@ func (a *App) LoadLibrary() (string, error) {
 	return string(content), err
 }
 
-// SaveLibrary schreibt nur für den eigenen Benutzer lesbar, es sind Unterschriften.
-func (a *App) SaveLibrary(content string) error {
-	path, err := libraryPath()
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	if err := os.WriteFile(path+".neu", []byte(content), 0o600); err != nil {
-		return err
-	}
-	return os.Rename(path+".neu", path)
-}
+// SaveLibrary ersetzt die hinterlegten Unterschriften und Stempel.
+func (a *App) SaveLibrary(content string) error { return writeConfig(libraryFile, []byte(content)) }

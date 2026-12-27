@@ -28,7 +28,7 @@ function cardWidth() {
 }
 const plain = (name) => name.replace(/\.\w+$/, '')
 
-export const fitInput = (input) => { input.style.width = `calc(${Math.min(44, input.value.length * 0.8)}ch + 28px)`; return input }
+export const fitInput = (input) => { input.style.width = `calc(${Math.min(44, input.value.length * 0.8)}ch + 2.25rem)`; return input }
 
 function card(page) {
   if (cards.has(page.id)) return cards.get(page.id)

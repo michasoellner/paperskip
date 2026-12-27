@@ -5,6 +5,9 @@
 - Fotos und Scans vom iPhone oder iPad werden neue Seiten. Der Knopf dafür steht auf der Startseite und überall dort, wo du Dateien anfügst. Nur auf dem Mac.
 - „Neu auf dem iPhone“ öffnet bei der Unterschrift gleich die Zeichenfläche, Foto und Scan stehen dort nicht mehr.
 - Eine Unterschrift vom iPhone lässt sich mit einem Klick dauerhaft speichern. Sonst ist sie nach dem Beenden weg.
+- Das Inhaltsverzeichnis eines PDFs steht auf Wunsch links neben der Seite.
+- Leseansicht: die Seite im Vollbild, ohne Leisten
+- Die Startseite zeigt die letzten fünf Dateien. Abschalten geht in den Einstellungen unter „Öffnen“.
 
 ## 1.0 Beta (27. Dezember 2026)
 

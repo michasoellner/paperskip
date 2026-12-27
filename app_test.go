@@ -153,6 +153,57 @@ func TestServeOnlyGrantedFiles(t *testing.T) {
 	}
 }
 
+func TestRecentFiles(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("AppData", home)
+	t.Setenv("XDG_CONFIG_HOME", home)
+	app := &App{}
+	var paths []string
+	for i := range recentMax + 2 {
+		paths = append(paths, filepath.Join(home, string(rune('a'+i))+".pdf"))
+		os.WriteFile(paths[i], []byte("x"), 0o600)
+	}
+	if err := app.Remember(paths[0]); err == nil {
+		t.Fatal("fremde Datei gemerkt")
+	}
+	app.grant(paths)
+	for _, path := range append(paths, paths[4]) { // zweimal geöffnet steht nur einmal da, und zwar oben
+		if err := app.Remember(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names := ""
+	for _, file := range app.Recent() {
+		names += file.Name[:1]
+	}
+	if names != "egfdc" {
+		t.Fatalf("Reihenfolge %q", names)
+	}
+	if info, _ := os.Stat(filepath.Join(home, "PaperSkip", recentFile)); info != nil && info.Mode().Perm() != 0o600 {
+		t.Fatalf("Rechte: %v", info.Mode())
+	}
+	fresh := &App{} // nach dem Neustart ist noch nichts freigegeben
+	if _, err := fresh.OpenRecent(paths[0]); err == nil || fresh.isGranted(paths[0]) {
+		t.Fatal("Datei außerhalb der Liste freigegeben")
+	}
+	if file, err := fresh.OpenRecent(paths[4]); err != nil || file.Stamp == "" || !fresh.isGranted(paths[4]) {
+		t.Fatalf("%+v, %v", file, err)
+	}
+	os.Remove(paths[3])
+	if _, err := fresh.OpenRecent(paths[3]); err == nil {
+		t.Fatal("gelöschte Datei geöffnet")
+	}
+	for range 2 {
+		if err := app.ForgetRecent(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(app.Recent()) != 0 {
+		t.Fatal("Liste nicht gelöscht")
+	}
+}
+
 // Fotos und Scans vom iPhone liegen nur im Speicher und sind nach dem Abholen weg.
 func TestPagesFromDeviceServedOnce(t *testing.T) {
 	app := &App{}

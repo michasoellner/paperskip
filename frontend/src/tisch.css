@@ -13,12 +13,20 @@ body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) a
 .schneidet .schere { color: var(--text); }
 
 /* ---------- Die Seiten groß, untereinander ---------- */
-.tisch #mappe { display: grid; place-content: safe center; justify-items: center; gap: var(--a6); padding: var(--a6) 0; }
-.tisch .grossblatt { margin: 0; }
+:is(.tisch, .vollbild) #mappe { display: grid; place-content: safe center; justify-items: center; gap: var(--a6); padding: var(--a6) 0; }
+:is(.tisch, .vollbild) .grossblatt { margin: 0; }
 .blaettern { position: absolute; z-index: 6; top: calc(50% - var(--gross) / 2); left: var(--a4); width: var(--gross) !important; min-height: var(--gross); background: var(--flaeche); box-shadow: var(--tiefe-1); }
 .blaettern:hover { background: color-mix(in oklab, var(--text) 10%, var(--flaeche)); }
 .blaettern.weiter { left: auto; right: var(--a4); }
 .blaettern[aria-disabled='true'] { opacity: 0.4; }
+
+/* ---------- Leseansicht: nur die Seite ---------- */
+body.vollbild { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.vollbild :is(#kopf, #register, #zeug) { display: none; }
+body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
+.vollbild :is(#zoom, .blaettern) { transition: opacity var(--mittel); }
+.ruht #zoom:not(:hover, :has(:focus-visible)), .ruht .blaettern:not(:hover, :focus-visible) { opacity: 0; }
+.ruht #mappe { cursor: none; }
 
 /* ---------- Die Leiste unten ---------- */
 /* Feste Höhe: Beim Werkzeugwechsel darf keine Seite rutschen. */

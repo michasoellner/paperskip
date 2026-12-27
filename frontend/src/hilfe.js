@@ -10,7 +10,7 @@ const paragraphs = (lines) => lines.map((line) => h('p', {}, line))
 
 const questions = [
   ['Welche Dateien kann ich öffnen?', 'PDF, Word (.docx, .docm) und Excel (.xlsx, .xlsm).', 'Die alten Formate .doc und .xls gehen nicht. Sichere sie in Word oder Excel zuerst im neuen Format.'],
-  ['Wie öffnen sich PDFs immer mit PaperSkip?', 'In den Einstellungen unter „Standardprogramm“.',
+  ['Wie öffnen sich PDFs immer mit PaperSkip?', 'In den Einstellungen unter „Öffnen“.',
     isMacApp ? 'Für eine einzelne Datei: Rechtsklick, „Öffnen mit“, PaperSkip.' : 'Windows zeigt danach seine eigene Liste, dort wählst du PaperSkip für .pdf aus. Lass die Programmdatei danach an ihrem Platz.'],
   ['Wie suche und kopiere ich Text?', `${keyOf('F')} öffnet die Suche. Zum Kopieren zieh mit der Maus über den Text und drück ${keyOf('C')}.`, 'In eingescannten Seiten geht beides nicht, sie sind nur Bilder.'],
   ['Verlassen meine Dateien den Computer?', 'Nein, PaperSkip lädt nichts hoch. „E-Mail“ legt nur einen Entwurf mit dem PDF an, abschicken musst du ihn selbst.'],

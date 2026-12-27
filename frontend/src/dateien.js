@@ -8,6 +8,7 @@ import { openPdf, preview, readPage } from './render.js'
 import { base, changed, commit, facts, fileOf, isDirty, isLocked, marksOf, markSaved, newNameOf, officeKind, pageKnown, pages, setFile, sources, state, titleOf, undo } from './store.js'
 import { isPlain, pictureOf } from './text.js'
 import { uid } from './table.js'
+import { onRecent, remember } from './zuletzt.js'
 
 const tape = ['#2456C8', '#1F7A4D', '#C4372B', '#8A4FBF', '#B26A00', '#0E7C86'] // Farbpunkt je Datei
 
@@ -18,6 +19,7 @@ export async function pickFiles() {
   if (files) addFiles(files)
   else $('#dateien').click()
 }
+onRecent(addFiles)
 $('#dateien').addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = '' })
 
 export async function addFiles(files) {
@@ -82,6 +84,7 @@ async function addFile(file, alone) {
   const keeps = opened.password && !opened.restricted
   commit({ parts, password: state.password ?? (keeps ? opened.password : null) })
   for (const page of added) preview(facts.get(page.id)).then(() => pageKnown(page.id), console.error)
+  remember(file.path)
   if (locked) return // das Schreibzeug sagt, was los ist
 
   if (signed) return `„${file.name}“ ist digital signiert. In der gesicherten Datei gilt diese Signatur nicht mehr.`
@@ -197,6 +200,7 @@ export async function save(ask) {
     const named = { ...part, title: base(fileName(path)) }
     state.parts = [named]
     setFile(named, path, stamp)
+    remember(path)
     return saved(`„${fileName(path)}“ gesichert.`)
   })
 }

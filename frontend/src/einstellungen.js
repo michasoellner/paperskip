@@ -1,9 +1,10 @@
 import { isApp, isDefault, isMacApp, makeDefault } from './backend.js'
-import { $, button, emblem, h, openSheet } from './dom.js'
+import { $, button, emblem, h, openSheet, problem } from './dom.js'
 import { changes, faq, info } from './hilfe.js'
 import { finishText } from './editor.js'
 import { stampArea } from './stempel.js'
 import { changed, state } from './store.js'
+import { keepRecent, keepsRecent } from './zuletzt.js'
 
 // Die Wahl gilt für diesen Computer und liegt wie die Schriftgröße im Browserspeicher der App.
 state.desk = localStorage.gestaltung === 'tisch'
@@ -25,7 +26,7 @@ const designs = [
   ['tisch', 'Aufgeräumter Tisch', 'Alle Seiten im Blick. Die Werkzeuge liegen in einer Leiste unten.'],
 ]
 
-/** PDFs per Doppelklick öffnen, nur in der App. */
+/** Was beim Öffnen gilt, nur in der App: Doppelklick und Startseite. */
 function opening() {
   const box = h('section')
   const show = async (focus) => {
@@ -43,7 +44,9 @@ function opening() {
     if (focus) $('#bereich').focus() // der gedrückte Knopf ist weg
   }
   show()
-  return [box]
+  return [h('h4', {}, 'Standardprogramm'), box, h('h4', {}, 'Zuletzt geöffnet'), h('section', {},
+    h('label', { class: 'schalter' }, h('input', { type: 'checkbox', checked: keepsRecent(), 'aria-describedby': 'merken', onchange: (e) => keepRecent(e.target.checked).catch((error) => problem(`Die Liste ließ sich nicht löschen: ${error?.message ?? error}`)) }), 'Letzte Dateien auf der Startseite zeigen'),
+    h('p', { id: 'merken' }, 'PaperSkip merkt sich dafür Name und Ort der letzten fünf Dateien, nur auf diesem Computer. Abschalten löscht die Liste.'))]
 }
 
 function design() {
@@ -58,7 +61,7 @@ function design() {
 
 // Links die Punkte, rechts der Inhalt: [Symbol, Name, Inhalt]. Ab „FAQ“ gibt es nichts mehr einzustellen, nur zu lesen.
 const areas = [
-  ['look', 'Aussehen', design], ['stamp', 'Stempel', stampArea], isApp && ['file', 'Standardprogramm', opening],
+  ['look', 'Aussehen', design], ['stamp', 'Stempel', stampArea], isApp && ['file', 'Öffnen', opening],
   ['help', 'FAQ', faq], ['history', 'Änderungen', changes], ['info', 'Info', info],
 ].filter(Boolean)
 
