@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' wails:; script-src 'self' wails: 'wasm-unsafe-eval'; style-src 'self' wails: 'unsafe-inline'; img-src 'self' wails: blob: data:; font-src 'self' wails: blob: data:; connect-src 'self' wails: blob: data: ws:; worker-src 'self' wails: blob:; object-src 'none'; frame-src 'none'" />
+    <title>PaperSkip</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/tisch.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <header id="kopf">
+      <div id="datei"></div>
+      <div id="tun"></div>
+      <div id="stand" role="status"></div>
+      <div id="sichern"></div>
+    </header>
+    <nav id="register" aria-label="Seiten"></nav>
+    <main id="mitte">
+      <button type="button" class="sprung">Zum Schreibzeug</button>
+      <div id="start" hidden></div>
+      <div id="mappe" tabindex="-1" role="region" aria-label="Dokument" hidden></div>
+      <div id="zoom" hidden></div>
+    </main>
+    <aside id="zeug" tabindex="-1" aria-label="Schreibzeug" hidden></aside>
+    <div id="meldung" role="status" aria-live="polite"></div>
+    <dialog id="frage" aria-labelledby="frage-titel"></dialog>
+    <input id="dateien" type="file" multiple accept=".pdf,.docx,.docm,.doc,.xlsx,.xlsm,.xls" hidden />
+  </body>
+</html>

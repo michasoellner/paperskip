@@ -1,0 +1,74 @@
+package main
+
+/*
+#cgo CFLAGS: -x objective-c -fobjc-arc
+#cgo LDFLAGS: -framework Cocoa -framework Quartz
+#include <stdlib.h>
+#include "native_darwin.h"
+*/
+import "C"
+
+import (
+	"encoding/base64"
+	"errors"
+	"os/exec"
+	"strings"
+	"unsafe"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+var signedApp *App
+
+func setupNative(a *App) {
+	signedApp = a
+	C.setupNative()
+}
+
+func setMenu(open, document bool) { C.setMenu(C.bool(open), C.bool(document)) }
+
+func wakeDevices()       { C.wakeDevices() }
+func deviceChoices() int { return int(C.deviceChoices()) }
+func showDevices()       { C.showDevices() }
+func startSketch() bool  { return bool(C.startSketch()) }
+
+//export signatureArrived
+func signatureArrived(png *C.char) {
+	image := C.GoString(png)
+	go runtime.EventsEmit(signedApp.ctx, "unterschrift", image) // Vom Hauptthread aus gibt Wails den Text doppelt frei und stürzt ab.
+}
+
+//export settingsRequested
+func settingsRequested() { go runtime.EventsEmit(signedApp.ctx, "befehl", "settings") }
+
+//export signRequested
+func signRequested(paths *C.char) {
+	files := signedApp.grant(strings.Split(C.GoString(paths), "\n"))
+	go runtime.EventsEmit(signedApp.ctx, "unterschreiben", files)
+}
+
+func printPDF(name, data string) error {
+	content, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return err
+	}
+	title := C.CString(name)
+	defer C.free(unsafe.Pointer(title))
+	bytes := C.CBytes(content)
+	defer C.free(bytes)
+	if !C.printPDF(bytes, C.int(len(content)), title) {
+		return errors.New("macOS konnte das PDF nicht lesen")
+	}
+	return nil
+}
+
+// openMail übergibt die Dateien Outlook, als hätte man sie auf sein Symbol im Dock gezogen. Ohne Outlook übernimmt das Standardprogramm.
+func openMail(_ string, paths []string) error {
+	if exec.Command("open", append([]string{"-b", "com.microsoft.Outlook"}, paths...)...).Run() == nil {
+		return nil
+	}
+	list := C.CString(strings.Join(paths, "\n"))
+	defer C.free(unsafe.Pointer(list))
+	C.composeMail(list)
+	return nil
+}

@@ -1,0 +1,159 @@
+/* Alle Gestaltungswerte an einer Stelle. Im übrigen CSS stehen nur Verweise hierher. */
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2') format('woff2');
+}
+@font-face { /* SIL Open Font License 1.1 */
+  font-family: Figtree;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('./figtree.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light;
+
+  /* Farben nach Bedeutung: Weiß, Grau #E4E8EE, Tinte #1C2333, Gelb #FFD02E, Blau #2456C8 */
+  --grund: oklch(93.0% 0.009 258); /* helles Grau: Mappe hinter den Seiten */
+  --flaeche: oklch(100.0% 0 0); /* Weiß: Kopf, Register, Schreibzeug, Dialoge */
+  --flaeche-2: oklch(96.4% 0.006 265); /* ruhige Knöpfe darauf */
+  --text: oklch(25.7% 0.032 266);
+  --text-2: oklch(48.9% 0.039 267);
+  --kante: oklch(58.9% 0.036 266);
+  --haupt: oklch(25.7% 0.032 266); /* Hauptaktion */
+  --auf-haupt: oklch(100.0% 0 0);
+  --haupt-rand: transparent;
+  --auswahl: oklch(49.1% 0.186 263); /* Auswahl und Fokus */
+  --auf-auswahl: oklch(100.0% 0 0);
+  --erfolg: oklch(51.5% 0.110 157);
+  --gefahr: oklch(50.1% 0.178 29);
+  --schleier: oklch(25.7% 0.032 266 / 0.5);
+
+  /* Warnung. Gelb heißt überall nur eins: Hier fehlt noch etwas. */
+  --fehlt: oklch(87.4% 0.169 91);
+  --fehlt-hell: oklch(93.1% 0.107 95);
+  --fehlt-rand: oklch(25.7% 0.032 266);
+  --auf-fehlt: oklch(25.7% 0.032 266);
+
+  /* Papier bleibt Papier, auch im Dunkeln */
+  --papier: oklch(100.0% 0 0);
+  --auf-papier: oklch(25.7% 0.032 266);
+  --auf-papier-2: oklch(48.9% 0.039 267);
+  --feld: oklch(49.1% 0.186 263);
+  --feld-flaeche: oklch(49.1% 0.186 263 / 0.13);
+  --feld-flaeche-2: oklch(49.1% 0.186 263 / 0.22);
+  --pflicht: oklch(50.1% 0.178 29);
+
+  /* Dunkle Leisten, die über allem liegen */
+  --leiste: oklch(25.7% 0.032 266);
+  --auf-leiste: oklch(100.0% 0 0);
+  --leiste-2: oklch(100.0% 0 0 / 0.18);
+  --gefahr-leiste: oklch(79.4% 0.119 26);
+
+  /* Schrift: fünf Stufen, Barlow nur für Fahnen, Überschriften und Seitenzahlen */
+  --form: 'Barlow Semi Condensed', 'DIN Alternate', 'Bahnschrift SemiCondensed', system-ui, sans-serif;
+  --schrift: system-ui, sans-serif;
+  --stufe-1: 0.8125rem;
+  --stufe-2: 0.875rem;
+  --stufe-3: 1.0625rem;
+  --stufe-4: 1.25rem;
+  --stufe-5: 2rem;
+  --normal: 400;
+  --fest: 500;
+  --fett: 600;
+
+  /* Abstände: acht Stufen */
+  --a1: 0.125rem;
+  --a2: 0.25rem;
+  --a3: 0.5rem;
+  --a4: 0.75rem;
+  --a5: 1rem;
+  --a6: 1.5rem;
+  --a7: 2rem;
+  --a8: 3rem;
+
+  /* Radien: Papier, Bedienung, Dialog, rund */
+  --r1: 2px;
+  --r2: 6px;
+  --r3: 10px;
+  --rund: 50%;
+
+  /* Linien */
+  --strich: 1px;
+  --strich-2: 1.5px;
+  --fokus: 2.5px;
+
+  /* Tiefe: liegt auf, liegt auf der Mappe, schwebt */
+  --tiefe-1: 0 0 0 1px oklch(87.1% 0.015 261), 0 1px 4px oklch(25.7% 0.032 266 / 0.14); /* mit feiner Kante, sonst verschwände Weiß auf Weiß */
+  --tiefe-2: 0 1px 2px oklch(25.7% 0.032 266 / 0.12), 0 6px 16px -6px oklch(25.7% 0.032 266 / 0.22);
+  --tiefe-3: 0 2px 6px oklch(25.7% 0.032 266 / 0.12), 0 18px 40px -12px oklch(25.7% 0.032 266 / 0.35);
+
+  /* Bewegung */
+  --kurz: 0.12s;
+  --mittel: 0.2s;
+  --lang: 0.35s;
+  --raus: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  /* Maße */
+  --knopf: 2rem;
+  --knopf-klein: 1.5rem;
+  --kopf: 3.375rem;
+  --register: 11.5rem;
+  --mini: 6.5rem;
+  --zeug: 15.75rem;
+  --fahne: 2.125rem;
+  --symbol: 1.25rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --grund: oklch(19.6% 0.019 266);
+    --flaeche: oklch(28.5% 0.033 265);
+    --flaeche-2: oklch(33.7% 0.038 264);
+    --text: oklch(95.8% 0.009 265);
+    --text-2: oklch(76.8% 0.031 264);
+    --kante: oklch(65.3% 0.041 266);
+    --haupt: oklch(95.8% 0.009 265);
+    --auf-haupt: oklch(25.7% 0.032 266);
+    --auswahl: oklch(79.1% 0.105 267);
+    --auf-auswahl: oklch(19.6% 0.019 266);
+    --erfolg: oklch(83.0% 0.099 165);
+    --gefahr: oklch(79.4% 0.119 26);
+    --schleier: oklch(19.6% 0.019 266 / 0.6);
+    --leiste: oklch(95.8% 0.009 265);
+    --auf-leiste: oklch(25.7% 0.032 266);
+    --leiste-2: oklch(25.7% 0.032 266 / 0.14);
+    --gefahr-leiste: oklch(50.1% 0.178 29);
+    --tiefe-1: 0 1px 4px oklch(0% 0 0 / 0.5);
+    --tiefe-2: 0 1px 2px oklch(0% 0 0 / 0.4), 0 10px 26px -12px oklch(0% 0 0 / 0.7);
+    --tiefe-3: 0 2px 6px oklch(0% 0 0 / 0.4), 0 18px 40px -12px oklch(0% 0 0 / 0.8);
+  }
+}
+@media (prefers-contrast: more) {
+  :root { --text-2: var(--text); --kante: var(--text); --auf-papier-2: var(--auf-papier); --strich: 1.5px; }
+}
+/* Fenster schmal oder Schrift groß: main.js setzt die Klassen, weil Medienabfragen die Schriftgröße der App nicht kennen. */
+.eng { --register: 9.5rem; --mini: 5.5rem; --zeug: 13rem; }
+
+/* Gestaltung „Aufgeräumter Tisch“: nur, was von der Unterschriftsmappe abweicht. Gelb heißt hier: So geht es weiter. */
+.tisch {
+  --haupt: var(--fehlt);
+  --auf-haupt: var(--auf-fehlt);
+  --haupt-rand: oklch(53.6% 0.111 88);
+  --form: Figtree, system-ui, sans-serif;
+  --schrift: Figtree, system-ui, sans-serif;
+  --r2: 8px;
+  --r3: 14px;
+  --knick: var(--auf-fehlt);
+  --fuss: 5.75rem;
+  --sprecher: 18.5rem;
+  --werkzeug: 4.75rem;
+  --gross: 3rem;
+}
+.tisch.eng { --fuss: 8.25rem; --werkzeug: 4rem; }
+.tisch.schmal { --fuss: 6.5rem; --werkzeug: 2.5rem; }
+@media (prefers-color-scheme: dark) {
+  .tisch { --haupt-rand: transparent; --knick: oklch(66.4% 0.136 85); }
+}

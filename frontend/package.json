@@ -1,0 +1,26 @@
+{
+  "name": "paperskip-frontend",
+  "private": true,
+  "license": "MIT",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node copy-assets.mjs && vite",
+    "build": "node copy-assets.mjs && vite build",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
+    "@fontsource/arimo": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^6.0.0",
+    "@fontsource/carlito": "^5.3.1",
+    "@fontsource/cousine": "^5.3.1",
+    "@fontsource/tinos": "^5.3.1",
+    "@tabler/icons": "^3.62.0",
+    "docx-preview": "^0.4.1",
+    "fontkit": "^3.1.1",
+    "jszip": "^3.10.2",
+    "pdfjs-dist": "^6.5.438",
+    "vite": "^8.4.6"
+  }
+}

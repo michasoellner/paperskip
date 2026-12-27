@@ -1,0 +1,70 @@
+package main
+
+import (
+	"embed"
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+
+	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/menu"
+	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	"github.com/wailsapp/wails/v2/pkg/options/windows"
+)
+
+//go:embed all:frontend/dist
+var assets embed.FS
+
+func main() {
+	app := &App{}
+
+	// Browserdaten gehören auf Terminalservern nicht ins wandernde Benutzerprofil.
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		cache = os.TempDir()
+	}
+
+	// macOS braucht das Menü für Kopieren und Einsetzen, unter Windows wäre es nur eine leere Leiste.
+	var appMenu *menu.Menu
+	if runtime.GOOS == "darwin" {
+		appMenu = menu.NewMenuFromItems(menu.AppMenu(), app.fileMenu(), menu.EditMenu(), menu.WindowMenu())
+	}
+
+	err = wails.Run(&options.App{
+		Title:            "PaperSkip",
+		Width:            1200,
+		Height:           820,
+		MinWidth:         760,
+		MinHeight:        560,
+		AssetServer:      &assetserver.Options{Assets: assets, Handler: app},
+		DragAndDrop:      &options.DragAndDrop{EnableFileDrop: true},
+		BackgroundColour: options.NewRGB(228, 232, 238),
+		OnStartup:        app.startup,
+		OnBeforeClose:    app.beforeClose,
+		Bind:             []any{app},
+		Menu:             appMenu,
+		Mac:              &mac.Options{TitleBar: mac.TitleBarHiddenInset()},
+		Windows: &windows.Options{
+			WebviewUserDataPath: filepath.Join(cache, "PaperSkip"),
+			Theme:               windows.SystemDefault,
+			Messages: &windows.Messages{
+				InstallationRequired: "PaperSkip braucht die WebView2-Laufzeit von Microsoft. ",
+				UpdateRequired:       "Die WebView2-Laufzeit von Microsoft ist zu alt für PaperSkip. ",
+				MissingRequirements:  "PaperSkip: Es fehlt noch etwas",
+				Webview2NotInstalled: "Die WebView2-Laufzeit ist nicht installiert.",
+				Error:                "PaperSkip: Fehler",
+				FailedToInstall:      "Die WebView2-Laufzeit ließ sich nicht installieren. Bitte noch einmal versuchen oder die Administration fragen.",
+				PressOKToInstall:     "Mit OK wird sie jetzt geladen und installiert. Das dauert einen Moment, ohne dass etwas zu sehen ist.",
+				ContactAdmin:         "PaperSkip braucht die WebView2-Laufzeit von Microsoft. Bitte die Administration fragen.",
+				InvalidFixedWebview2: "Die angegebene WebView2-Laufzeit passt nicht.",
+				WebView2ProcessCrash: "Die Anzeige ist abgestürzt. Bitte PaperSkip neu starten.",
+			},
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+}

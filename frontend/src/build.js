@@ -1,0 +1,352 @@
+import {
+  PDFDocument, PDFObjectCopier, PDFArray, PDFBool, PDFDict, PDFHexString, PDFName, PDFNumber, PDFPageLeaf,
+  PDFRef, PDFStream, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown, PDFOptionList, StandardFonts, degrees, rgb,
+} from '@cantoo/pdf-lib'
+import { quarter, toPdf, toPdfRect, visibleBox } from './geometry.js'
+import { BASE, LINE } from './text.js'
+
+const N = (name) => PDFName.of(name)
+const INK = rgb(0.11, 0.137, 0.2)
+
+/**
+ * Baut aus den Seiten auf dem Tisch ein PDF. Die erste Quelle ist die Basis, damit Lesezeichen,
+ * Metadaten und Formularlogik erhalten bleiben, alle weiteren werden hineinkopiert.
+ * @param sources {id: {bytes, password}}
+ * @param pages   [{src, index, items, widgets}]; widgets = beim Öffnen vorgefundene Felder
+ */
+export async function buildPdf({ sources, pages, password }) {
+  const docs = new Map()
+  for (const { src } of pages) {
+    if (docs.has(src)) continue
+    const doc = await PDFDocument.load(sources[src].bytes, { password: sources[src].password, updateMetadata: false })
+    docs.set(src, { doc, all: doc.getPages(), images: new Map() })
+  }
+
+  for (const page of pages) {
+    const { doc, all, images } = docs.get(page.src)
+    await applyItems(doc, all[page.index], page, images)
+  }
+  for (const [src, { doc, all }] of docs) {
+    keepPages(doc, all, new Set(pages.filter((p) => p.src === src).map((p) => p.index)))
+    await doc.flush()
+  }
+
+  const base = docs.get(pages[0].src).doc
+  const refs = new Map()
+  for (const [src, { doc, all }] of docs) {
+    const copier = doc === base ? null : PDFObjectCopier.for(doc.context, base.context)
+    for (const p of pages) if (p.src === src) refs.set(p, copier ? copier.copy(all[p.index].ref) : all[p.index].ref)
+    if (copier) adoptFields(base, doc, copier)
+  }
+  setPageOrder(base, pages.map((p) => refs.get(p)))
+  collectGarbage(base)
+
+  if (password) {
+    base.catalog.delete(N('Metadata')) // PDF/A verbietet Verschlüsselung, die Kennung wäre danach falsch
+    base.encrypt({
+      userPassword: password, ownerPassword: password,
+      permissions: {
+        printing: 'highResolution', modifying: true, copying: true, annotating: true, fillingForms: true,
+        contentAccessibility: true, documentAssembly: true,
+      },
+    })
+  }
+  return base.save({ rewrite: true, addDefaultPage: false, updateFieldAppearances: false })
+}
+
+// ---------- Elemente auf die Seite bringen ----------
+
+async function applyItems(doc, page, { items = [], widgets = [] }, images) {
+  if (!items.length && !widgets.length) return
+  const rotate = quarter(page.getRotation().angle)
+  const box = visibleBox(page.getMediaBox(), page.getCropBox())
+
+  for (const before of widgets) {
+    const now = items.find((i) => i.ref === before.ref)
+    if (!now) removeWidget(doc, page, parseRef(before.ref))
+    else changeWidget(doc, before, now, box, rotate)
+  }
+  for (const item of items) {
+    if (item.type !== 'image') continue
+    if (!images.has(item.data)) images.set(item.data, await doc.embedPng(item.data))
+    page.drawImage(images.get(item.data), { ...toPdf(box, rotate, item), rotate: degrees(rotate) })
+  }
+  const texts = items.filter((i) => i.type === 'text')
+  if (texts.length) {
+    const font = await doc.embedFont(StandardFonts.Helvetica), height = rotate % 180 ? box.width : box.height
+    for (const { text, size, x, y } of texts) {
+      for (const [i, line] of text.split('\n').entries()) {
+        const at = toPdf(box, rotate, { x, y: y + ((BASE + i * LINE) * size) / height, w: 0, h: 0 })
+        page.drawText(line, { x: at.x, y: at.y, size, font, color: INK, rotate: degrees(rotate) })
+      }
+    }
+  }
+  const added = items.filter((i) => i.type === 'field' && !i.ref).sort((a, b) => a.y - b.y || a.x - b.x)
+  for (const item of added) {
+    addField(doc, page, item, toPdf(box, rotate, item), rotate, toPdfRect(box, rotate, item))
+    sortLastAnnot(page, box, rotate)
+  }
+}
+
+export const cleanName = (name) => (name || '').replaceAll('.', ' ').replace(/\s+/g, ' ').trim() || 'Feld'
+
+function uniqueName(doc, wanted) {
+  const taken = new Set(rootFields(doc).map(fieldName))
+  let name = cleanName(wanted)
+  for (let n = 2; taken.has(name); n++) name = `${cleanName(wanted)} ${n}`
+  return name
+}
+
+function addField(doc, page, item, place, rotate, rect) {
+  const form = doc.getForm()
+  const name = uniqueName(doc, item.name)
+  const look = {
+    ...place, rotate: degrees(rotate), textColor: INK, backgroundColor: undefined,
+    borderColor: item.frame ? INK : undefined, borderWidth: item.frame ? 0.75 : 0,
+  }
+  if (item.field === 'sign') return addSignatureField(doc, page, name, item, rect)
+
+  let field
+  if (item.field === 'check') {
+    field = form.createCheckBox(name)
+    field.addToPage(page, look)
+    if (item.value) field.check()
+  } else if (item.field === 'choice') {
+    field = form.createDropdown(name)
+    field.addOptions(item.options?.length ? item.options : ['Bitte wählen'])
+    field.addToPage(page, look)
+    field.setFontSize(fontSize(place.height))
+    if (item.value) field.select(item.value)
+  } else {
+    field = form.createTextField(name)
+    if (item.multiline) field.enableMultiline()
+    field.addToPage(page, look)
+    field.setFontSize(item.multiline ? 11 : fontSize(place.height))
+    if (item.value) field.setText(item.value)
+  }
+  if (item.required) field.enableRequired()
+  field.acroField.dict.set(N('TU'), PDFHexString.fromText(name)) // wird von Vorleseprogrammen genannt
+  refresh(doc, field)
+}
+
+const fontSize = (height) => Math.round(Math.min(12, Math.max(6, height * 0.65)))
+
+/** Zeichnet das Feld neu. Fehlen der Schrift Zeichen (z. B. „ł“), übernimmt das der PDF-Betrachter. */
+function refresh(doc, field) {
+  const form = doc.getForm()
+  try {
+    field.defaultUpdateAppearances(form.getDefaultFont())
+  } catch {
+    for (const widget of field.acroField.getWidgets()) widget.dict.delete(N('AP'))
+    form.acroForm.dict.set(N('NeedAppearances'), PDFBool.True)
+  }
+}
+
+function addSignatureField(doc, page, name, item, rect) {
+  const { context } = doc
+  const w = rect[2] - rect[0], h = rect[3] - rect[1]
+  const line = context.register(context.stream(`0.6 G 0.75 w 0 1 m ${w} 1 l S`, {
+    Type: 'XObject', Subtype: 'Form', BBox: [0, 0, w, h],
+  }))
+  const ref = context.register(context.obj({
+    Type: 'Annot', Subtype: 'Widget', FT: 'Sig', F: 4, P: page.ref, Rect: rect,
+    T: PDFHexString.fromText(name), TU: PDFHexString.fromText(name), Ff: item.required ? 2 : 0, AP: { N: line },
+  }))
+  doc.getForm().acroForm.addField(ref)
+  page.node.addAnnot(ref)
+}
+
+/** Neue Felder in Leserichtung einsortieren, damit die Tabulatortaste sinnvoll springt. */
+function sortLastAnnot(page, box, rotate) {
+  const annots = page.node.Annots()
+  const pos = (i) => {
+    const dict = page.doc.context.lookupMaybe(annots.get(i), PDFDict)
+    const r = dict?.lookupMaybe(N('Rect'), PDFArray)?.asArray().map((n) => page.doc.context.lookup(n)?.asNumber?.() ?? 0)
+    if (!r || dict.lookup(N('Subtype')) !== N('Widget')) return null
+    const mid = [(r[0] + r[2]) / 2 - box.x, (r[1] + r[3]) / 2 - box.y]
+    if (rotate === 90) return [mid[0], mid[1]]
+    if (rotate === 180) return [mid[1], -mid[0]]
+    if (rotate === 270) return [-mid[0], -mid[1]]
+    return [-mid[1], mid[0]]
+  }
+  const last = annots.size() - 1
+  const me = pos(last)
+  let at = last
+  for (let i = 0; i < last; i++) {
+    const other = pos(i)
+    if (other && (other[0] > me[0] + 4 || (Math.abs(other[0] - me[0]) <= 4 && other[1] > me[1]))) { at = i; break }
+  }
+  const ref = annots.get(last)
+  annots.remove(last)
+  annots.insert(at, ref)
+}
+
+// ---------- Vorhandene Felder ----------
+
+export function parseRef(id) {
+  const [, num, gen] = /^(\d+)R(\d*)$/.exec(id)
+  return PDFRef.of(+num, +gen || 0)
+}
+
+function removeWidget(doc, page, ref) {
+  const annots = page.node.Annots()
+  for (let i = annots.size() - 1; i >= 0; i--) if (annots.get(i) === ref) annots.remove(i)
+  doc.context.delete(ref)
+  pruneFields(doc)
+}
+
+function changeWidget(doc, before, now, box, rotate) {
+  const moved = ['x', 'y', 'w', 'h'].some((k) => Math.abs(before[k] - now[k]) > 1e-6)
+  const changed = (k) => JSON.stringify(before[k] ?? '') !== JSON.stringify(now[k] ?? '')
+  const props = ['name', 'value', 'required', 'multiline', 'options'].filter(changed)
+  if (!moved && !props.length) return
+
+  const { context } = doc
+  const dict = context.lookup(parseRef(before.ref), PDFDict)
+  const field = doc.getForm().getFields().find((f) => f.acroField.getWidgets().some((w) => w.dict === dict))
+  if (moved) dict.set(N('Rect'), context.obj(toPdfRect(box, rotate, now)))
+  if (!field) return
+
+  if (props.includes('name')) renameField(doc, field, now.name)
+  if (props.includes('required')) now.required ? field.enableRequired() : field.disableRequired()
+  if (field instanceof PDFTextField) {
+    if (props.includes('multiline')) now.multiline ? field.enableMultiline() : field.disableMultiline()
+    if (props.includes('value')) field.setText(now.value || undefined)
+  } else if (field instanceof PDFCheckBox) {
+    if (props.includes('value')) now.value ? field.check() : field.uncheck()
+  } else if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
+    if (props.includes('options')) field.setOptions(now.options)
+    if (props.includes('value')) now.value ? field.select(now.value) : field.clear()
+  } else if (field instanceof PDFRadioGroup) {
+    const mine = field.acroField.getWidgets().find((w) => w.dict === dict).getOnValue()
+    if (props.includes('value') && now.value) field.acroField.setValue(mine)
+    else if (props.includes('value') && field.acroField.getValue() === mine) field.clear()
+  }
+  if (field instanceof PDFTextField || field instanceof PDFDropdown || field instanceof PDFOptionList) {
+    refresh(doc, field)
+  }
+}
+
+/** Löst ein Feld aus seiner Namenshierarchie („a.b.c“) und hängt es unter neuem Namen direkt ins Formular. */
+function renameField(doc, field, wanted) {
+  const { dict } = field.acroField
+  const { context } = doc
+  const parent = dict.lookupMaybe(N('Parent'), PDFDict)
+  dict.delete(N('T'))
+  const name = uniqueName(doc, wanted)
+  if (parent) {
+    for (const key of ['FT', 'Ff', 'V', 'DV', 'DA', 'Q', 'MaxLen', 'Opt']) {
+      const value = field.acroField.getInheritableAttribute(N(key))
+      if (value && !dict.get(N(key))) dict.set(N(key), value)
+    }
+    const kids = parent.lookup(N('Kids'), PDFArray)
+    for (let i = kids.size() - 1; i >= 0; i--) if (kids.get(i) === field.ref) kids.remove(i)
+    dict.delete(N('Parent'))
+    doc.getForm().acroForm.addField(field.ref)
+    pruneFields(doc)
+  }
+  dict.set(N('T'), PDFHexString.fromText(name))
+}
+
+// ---------- Seiten und Formularbaum ----------
+
+const acroForm = (doc) => doc.catalog.lookupMaybe(N('AcroForm'), PDFDict)
+
+function rootFields(doc) {
+  const list = acroForm(doc)?.lookupMaybe(N('Fields'), PDFArray)
+  return list ? list.asArray().map((r) => doc.context.lookup(r)).filter((d) => d instanceof PDFDict) : []
+}
+
+const fieldName = (dict) => dict.lookup(N('T'))?.decodeText?.()
+
+/** Entfernt Seiten samt ihrer Anmerkungen wirklich, nicht nur aus der Seitenliste. */
+function keepPages(doc, all, keep) {
+  const { context } = doc
+  all.forEach((page, i) => {
+    if (keep.has(i)) return
+    for (const ref of page.node.Annots()?.asArray() ?? []) if (ref instanceof PDFRef) context.delete(ref)
+    context.delete(page.ref)
+  })
+  pruneFields(doc)
+}
+
+/** Wirft Felder aus dem Formular, deren Darstellung auf keiner Seite mehr liegt. */
+function pruneFields(doc) {
+  const { context } = doc
+  const prune = (list) => {
+    for (let i = list.size() - 1; i >= 0; i--) {
+      const dict = context.lookup(list.get(i))
+      if (!(dict instanceof PDFDict)) { list.remove(i); continue }
+      const kids = dict.lookupMaybe(N('Kids'), PDFArray)
+      if (!kids?.size()) continue
+      prune(kids)
+      if (kids.size()) continue
+      if (list.get(i) instanceof PDFRef) context.delete(list.get(i))
+      list.remove(i)
+    }
+  }
+  for (const key of ['Fields', 'CO']) {
+    const list = acroForm(doc)?.lookupMaybe(N(key), PDFArray)
+    if (list) prune(list)
+  }
+}
+
+function adoptFields(base, doc, copier) {
+  const from = acroForm(doc)
+  if (!from || !rootFields(doc).length) return
+  const target = base.getForm().acroForm.dict
+  for (const ref of from.lookup(N('Fields'), PDFArray).asArray()) {
+    const copy = copier.copy(ref)
+    const dict = base.context.lookup(copy, PDFDict)
+    const name = fieldName(dict)
+    if (name) dict.set(N('T'), PDFHexString.fromText(uniqueName(base, name)))
+    // Ohne eigene Angabe gilt die Vorgabe des Quellformulars, nicht die der Basis.
+    if (!dict.get(N('DA')) && from.get(N('DA'))) dict.set(N('DA'), copier.copy(from.get(N('DA'))))
+    base.getForm().acroForm.addField(copy)
+  }
+  if (from.lookup(N('NeedAppearances')) === PDFBool.True) target.set(N('NeedAppearances'), PDFBool.True)
+
+  const fonts = from.lookupMaybe(N('DR'), PDFDict)?.lookupMaybe(N('Font'), PDFDict)
+  if (!fonts) return
+  if (!target.lookupMaybe(N('DR'), PDFDict)) target.set(N('DR'), base.context.obj({}))
+  const resources = target.lookup(N('DR'), PDFDict)
+  if (!resources.lookupMaybe(N('Font'), PDFDict)) resources.set(N('Font'), base.context.obj({}))
+  const known = resources.lookup(N('Font'), PDFDict)
+  for (const [key, font] of fonts.entries()) if (!known.get(key)) known.set(key, copier.copy(font))
+}
+
+function setPageOrder(doc, refs) {
+  const { context } = doc
+  const root = doc.catalog.Pages()
+  const rootRef = doc.catalog.get(N('Pages'))
+  for (const ref of refs) {
+    const page = context.lookup(ref, PDFPageLeaf)
+    for (const key of PDFPageLeaf.InheritableEntries.map(N)) {
+      const value = page.getInheritableAttribute(key)
+      if (value && !page.get(key)) page.set(key, value)
+    }
+  }
+  for (const ref of refs) context.lookup(ref, PDFPageLeaf).setParent(rootRef)
+  root.set(N('Kids'), context.obj(refs))
+  root.set(N('Count'), PDFNumber.of(refs.length))
+}
+
+/** Alles löschen, was vom Dokument aus nicht mehr erreichbar ist, sonst stecken entfernte Seiten weiter in der Datei. */
+function collectGarbage(doc) {
+  const { context } = doc
+  const { Root, Info, ID } = context.trailerInfo
+  const seen = new Set()
+  const stack = [Root, Info, ID]
+  while (stack.length) {
+    let object = stack.pop()
+    if (object instanceof PDFRef) {
+      if (seen.has(object)) continue
+      seen.add(object)
+      object = context.lookup(object)
+    }
+    if (object instanceof PDFStream) object = object.dict
+    if (object instanceof PDFDict) stack.push(...object.values())
+    else if (object instanceof PDFArray) for (const entry of object.asArray()) stack.push(entry)
+  }
+  for (const [ref] of context.enumerateIndirectObjects()) if (!seen.has(ref)) context.delete(ref)
+}

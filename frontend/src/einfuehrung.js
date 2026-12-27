@@ -1,0 +1,63 @@
+import { isMacApp } from './backend.js'
+import { $, button, emblem, h, icon, openSheet, slogan } from './dom.js'
+
+// ---------- Zeichnungen: 320 × 150, Farben über Klassen aus tisch.css ----------
+
+const sheet = (x, y, w, turn = 0, inside = '') => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect class="s-blatt" width="${w}" height="${w * 1.4}" rx="2"/>${inside}</g>`
+const lines = (...list) => `<path class="s-strich" d="${list.map(([x, y, w]) => `M${x} ${y}h${w}`).join('')}"/>`
+const word = (x, y, text, cls = 's-wort') => `<text class="${cls}" x="${x}" y="${y}">${text}</text>`
+const symbol = (name, x, y, size = 24) => `<g class="s-symbol" transform="translate(${x} ${y}) scale(${size / 24})">${icon(name).innerHTML}</g>`
+const flag = (x, y, text, w) => `<path class="s-gelb" d="M${x} ${y}l8-9h${w}v18h${-w}z"/>${word(x + 13, y + 3.5, text, 's-wort auf-gelb')}`
+const name = (x, y, scale = 1) => `<path class="s-tinte" pathLength="1" transform="translate(${x} ${y}) scale(${scale})" d="M0 14C6-2 12-8 13-2S4 20 8 18 18 2 21 4s-4 11 0 11 6-10 9-10-3 10 1 10 5-14 9-19-1 20 4 19 6-9 10-9 0 8 5 8 9-3 14-5"/>`
+
+const scenes = {
+  open: `<rect class="s-rahmen" x="176" y="18" width="120" height="114" rx="8"/>${sheet(26, 44, 44, -10, word(8, 36, 'PDF'))}${sheet(66, 38, 44, 0, word(6, 36, 'Word'))}${sheet(110, 36, 44, 10, word(7, 36, 'Excel'))}${sheet(212, 42, 48, 0, lines([8, 14, 32], [8, 23, 26], [8, 32, 30], [8, 41, 18]))}`,
+  order: `${sheet(22, 42, 48, 0, lines([8, 14, 32], [8, 23, 24], [8, 32, 30]))}${sheet(84, 42, 48, 0, lines([8, 14, 20], [8, 23, 32], [8, 32, 26]))}<path class="s-schnitt" d="M146 28v96"/>${symbol('scissors', 135, 8, 22)}${sheet(166, 30, 48, 6, `<rect class="s-wahl" x="-3" y="-3" width="54" height="73.2" rx="4"/>${lines([8, 14, 28], [8, 23, 32], [8, 32, 18])}`)}${sheet(250, 42, 48, 0, word(13, 38, 'Leer'))}`,
+  fill: `${sheet(92, 12, 136, 0, `${lines([16, 20, 60], [16, 34, 104], [16, 46, 96], [16, 58, 102])}${word(18, 97, 'Erfurt, 12. Mai', 's-wort tinte')}<path class="s-linie" d="M16 102h50M80 102h42"/>`)}${flag(200, 106, 'Hier unterschreiben', 104)}`,
+  sign: `${sheet(24, 14, 150, 0, `${lines([16, 20, 70], [16, 34, 116], [16, 46, 100])}<path class="s-linie" d="M16 104h72"/>`)}${name(46, 98)}<g transform="translate(118 70) rotate(-9)"><rect class="s-stempel" width="70" height="24" rx="3"/>${word(9, 15.5, 'BEZAHLT', 's-wort stempel')}</g><rect class="s-leiste rand" x="206" y="42" width="96" height="58" rx="8"/><rect class="s-blatt" x="214" y="47" width="80" height="48" rx="2"/>${name(224, 68, 0.8)}`,
+  form: `${sheet(56, 12, 136, 0, `${lines([16, 20, 60], [16, 40, 26], [16, 62, 26], [16, 84, 26])}<rect class="s-feld" x="52" y="32" width="68" height="15" rx="2"/><rect class="s-feld" x="52" y="54" width="68" height="15" rx="2"/><rect class="s-feld" x="52" y="77" width="13" height="13" rx="2"/><path class="s-haken" d="M55 83l3 3 5-6"/>${lines([72, 84, 40])}`)}<circle class="s-leiste rand" cx="244" cy="74" r="30"/>${symbol('lock', 227, 57, 34)}`,
+  save: `${sheet(40, 28, 68, 0, `${lines([10, 16, 38], [10, 28, 48], [10, 40, 42])}<path class="s-linie" d="M10 80h34"/>`)}${name(52, 100, 0.55)}<circle class="s-gut" cx="106" cy="34" r="13"/><path class="s-haken hell" d="M100 34l4 4 8-9"/><path class="s-schnitt" d="M130 75h34"/>${['print', 'mail'].map((which, i) => `<rect class="s-leiste rand" x="${178 + i * 64}" y="48" width="52" height="52" rx="10"/>${symbol(which, 188 + i * 64, 58, 32)}`).join('')}`,
+}
+
+// ---------- Schritte ----------
+
+const steps = [
+  [null, 'Willkommen bei PaperSkip', 'Hier füllst du PDFs aus, unterschreibst sie und bringst Seiten in Ordnung. Sechs kurze Schritte zeigen dir, was geht. Alles bleibt auf diesem Computer.'],
+  ['open', 'Dateien hineinziehen', 'Zieh PDF-, Word- oder Excel-Dateien ins Fenster oder klick auf „Dateien auswählen“. Es dürfen auch mehrere sein, sie liegen dann nebeneinander.'],
+  ['order', 'Seiten ordnen und trennen', 'In der Übersicht ziehst du Seiten an ihren Platz oder entfernst sie. Ein Klick auf die Schere trennt das Dokument, „Verbinden“ fügt Dateien zusammen. Leere Seiten findet PaperSkip selbst.'],
+  ['fill', 'Ausfüllen, wo etwas fehlt', 'Gelb zeigt dir, wo noch Datum oder Unterschrift fehlt. Klick darauf und tipp, die Eingabetaste führt zur nächsten Stelle. Text kannst du auch frei auf jede Seite schreiben.'],
+  ['sign', 'Unterschreiben und stempeln', `Leg deine Unterschrift einmal an: gezeichnet${isMacApp ? ', als Bild oder auf dem iPhone' : ' oder als Bild'}. Danach genügt ein Klick auf die Linie. Mit Stempeln geht es genauso.`],
+  ['form', 'Formulare und Passwort', 'Mach aus einem PDF ein Formular, das andere am Computer ausfüllen. „Felder erkennen“ nimmt dir das meiste ab. Mit einem Passwort lässt sich die Datei nur damit öffnen.'],
+  ['save', 'Sichern, drucken, verschicken', 'Beim ersten Sichern fragt PaperSkip, ob es die Datei überschreiben oder eine neue anlegen soll. Das Zahnrad oben rechts führt zu Einstellungen, FAQ und dieser Einführung.'],
+]
+
+/** Die Einführung durch die Funktionen. Sie kommt beim ersten Start von selbst und steht danach in den Einstellungen. */
+export function openIntro() {
+  let at = 0
+  const picture = h('div', { class: 'szene', 'aria-hidden': 'true' }), text = h('p'), motto = slogan(), count = h('span', { class: 'klein dehner' })
+  const next = button(null, 'Weiter', () => (at === steps.length - 1 ? dialog.close() : show(at + 1)), { class: 'haupt' })
+  const back = button(null, 'Zurück', () => { show(at - 1); if (!at) next.focus() })
+  const skip = button(null, 'Überspringen', () => dialog.close())
+  const show = (to) => {
+    at = to
+    const [scene, title, words] = steps[at], last = at === steps.length - 1
+    picture.replaceChildren(emblem())
+    if (scene) picture.innerHTML = `<svg viewBox="0 0 320 150">${scenes[scene]}</svg>` // eigene, mitgelieferte Zeichnung
+    $('#frage-titel').textContent = title
+    text.textContent = words
+    motto.hidden = at > 0
+    count.textContent = `${at + 1} von ${steps.length}`
+    back.hidden = !at
+    skip.hidden = last
+    next.lastChild.textContent = last ? 'Los geht’s' : 'Weiter'
+  }
+  const dialog = openSheet('', picture, h('div', { class: 'einfuehrung' }, motto, text), h('div', { class: 'knopfreihe' }, skip, count, back, next))
+  $('.einfuehrung').prepend($('#frage-titel')) // Titel und Text werden zusammen vorgelesen, wenn der Schritt wechselt
+  $('.einfuehrung').setAttribute('aria-live', 'polite')
+  dialog.onclose = () => { localStorage.eingefuehrt = '1'; $('#tun [data-k="Einstellungen"]')?.focus() }
+  show(0)
+  next.focus()
+}
+
+/** Wer mitten in der Einführung eine Datei ablegt, will anfangen. */
+export const leaveIntro = () => { if ($('#frage .einfuehrung')) $('#frage').close() }

@@ -1,0 +1,174 @@
+/* Gestaltung „Aufgeräumter Tisch“. Kommt nach style.css und regelt nur, was hier anders liegt als in der Unterschriftsmappe. */
+
+body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.tisch button.haupt { box-shadow: inset 0 0 0 var(--strich-2) var(--haupt-rand); }
+.tisch #stand { display: none; } /* das sagt das gelbe Blatt */
+.tisch:not(.uebersicht) #register { display: none; }
+
+/* ---------- Der Tisch: alle Seiten ---------- */
+.tisch.uebersicht #register { align-content: safe center; justify-content: safe center; padding-top: var(--a5); }
+.tisch.uebersicht #register:has(.einzeln) { justify-content: flex-start; }
+.tisch.uebersicht .teil:not(.einzeln) { position: relative; left: calc(var(--knopf) / -2); } /* gleicht den Platz für die Schere vor der ersten Seite aus */
+.tisch .marke { right: auto; min-height: 4px; background: var(--fehlt); clip-path: none; translate: none; }
+.tisch .marke::before { display: none; }
+/* Schnittlinie: beim Trennen an jeder Schere, sonst nur an der, die man meint */
+.tisch.uebersicht .schere::before { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: var(--strich-2) dashed currentColor; opacity: 0; mask: linear-gradient(#000 calc(50% - 1rem), transparent 0 calc(50% + 1rem), #000 0); }
+.tisch.uebersicht .schere:is(:hover, :focus-visible)::before, .schneidet .schere::before { opacity: 1; }
+.schneidet .schere { color: var(--text); }
+
+/* ---------- Eine Seite groß ---------- */
+.tisch #mappe { display: grid; place-content: safe center; padding: var(--a5) 0; }
+.tisch .grossblatt { margin: 0; }
+.leuchte { position: absolute; min-height: 0; padding: 0; border-radius: var(--r1); background: color-mix(in oklab, var(--fehlt) 60%, transparent); box-shadow: 0 var(--strich-2) var(--auf-papier); mix-blend-mode: multiply; scale: none; }
+.leuchte::after { content: ''; position: absolute; inset: 50% 0 auto; height: max(100%, var(--knopf-klein)); translate: 0 -50%; }
+.leuchte:is(:hover, :active) { background: var(--fehlt); }
+.zeichnet .leuchte { pointer-events: none; } /* ein Feld lässt sich genau hier aufziehen */
+.blaettern { position: absolute; z-index: 6; top: calc(50% - var(--gross) / 2); left: var(--a4); width: var(--gross) !important; min-height: var(--gross); background: var(--flaeche); box-shadow: var(--tiefe-1); }
+.blaettern:hover { background: color-mix(in oklab, var(--text) 10%, var(--flaeche)); }
+.blaettern.weiter { left: auto; right: var(--a4); }
+.blaettern[aria-disabled='true'] { opacity: 0.4; }
+.seite-von { display: none; }
+.tisch .seite-von { display: block; padding: 0 var(--a3) 0 var(--a4); line-height: var(--knopf); font-weight: var(--fest); }
+
+/* ---------- Die Leiste unten ---------- */
+/* Feste Höhe: Beim Werkzeugwechsel darf keine Seite rutschen. */
+.tisch #zeug { position: relative; z-index: 7; display: grid; grid-template-columns: var(--sprecher) minmax(0, 1fr); align-items: center; height: var(--fuss); padding: 0 var(--a5); overflow: visible; }
+.sprecher { display: flex; align-items: center; gap: var(--a4); min-width: 0; padding-right: var(--a4); }
+.gesicht { flex: none; width: 2.875rem; transition: rotate var(--lang) var(--raus); }
+.gesicht svg { display: block; overflow: visible; }
+.g-blatt { fill: var(--fehlt); }
+.g-knick { fill: var(--knick); }
+.g-auge { fill: var(--auf-fehlt); }
+.g-strich { fill: none; stroke: var(--auf-fehlt); stroke-width: 4; stroke-linecap: round; }
+.gesicht .zu, .froh .offen { display: none; }
+.froh .zu { display: block; }
+.froh .gesicht { rotate: -9deg; }
+.spruch { min-width: 0; }
+.spruch p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-weight: var(--fest); line-height: 1.3; text-wrap: balance; }
+.spruch div { display: flex; gap: var(--a2); margin: var(--a1) 0 0 calc(-1 * var(--a3)); }
+.spruch button { min-height: var(--knopf-klein); padding: 0 var(--a3); text-decoration: underline; text-underline-offset: 0.2em; }
+.werkzeug { display: flex; align-items: center; justify-content: center; gap: var(--a3); min-width: 0; }
+.werkzeug .gruppe { display: flex; gap: var(--a1); }
+.werkzeug .gruppe + .gruppe { margin-left: var(--a5); }
+.werkzeug .gruppe button { flex-direction: column; gap: var(--a2); min-width: var(--werkzeug); min-height: 3.875rem; padding: var(--a2); font-size: var(--stufe-1); }
+.werkzeug .gruppe svg { width: 1.5rem; height: 1.5rem; stroke-width: 1.7; }
+
+/* Der Inhalt eines Werkzeugs liegt in einer Reihe. Reicht der Platz nicht, rollt der Vorrat. */
+.tisch #zeug .werkzeug section { display: flex; align-items: center; gap: var(--a4); min-width: 0; }
+.werkzeug h2 { flex: none; }
+.werkzeug .paar { display: flex; flex: none; gap: var(--a2); }
+.tisch #zeug .werkzeug :is(.ruhig, .breit) { width: auto; min-width: auto; background: var(--flaeche-2); }
+.tisch #zeug .werkzeug :is(.ruhig, .breit):hover { background: color-mix(in oklab, var(--text) 14%, var(--flaeche-2)); }
+.werkzeug .vorrat, .werkzeug .vorrat.stamp { display: flex; gap: var(--a3); min-width: 7rem; padding: var(--a2); overflow-x: auto; }
+.werkzeug .vorlage { flex: none; grid-template-columns: auto auto; }
+.werkzeug .vorlage > button:first-child { width: 8.25rem; height: 3.75rem; padding: var(--a3); }
+.werkzeug .stamp .vorlage > button:first-child { width: 6.25rem; }
+.werkzeug .vorlage.lang > button:first-child { width: 9.5rem; }
+.werkzeug ol { display: flex; gap: var(--a6); margin: 0; padding-left: var(--a5); }
+.werkzeug .gruppe:is(form) { align-items: end; gap: var(--a3); }
+.werkzeug form .zeile { width: 16rem; }
+.tisch #zeug .werkzeug form button.ruhig { min-width: 0; min-height: var(--knopf); padding: 0 var(--a4); font-size: inherit; flex-direction: row; }
+.tisch #zeug .werkzeug form .mit-auge button { min-width: 0; min-height: var(--knopf); }
+.werkzeug form .mit-auge svg { width: var(--symbol); height: var(--symbol); }
+.werkzeug .zu { flex: none; }
+.werkzeug .hinweis:empty { display: none; }
+
+/* Eigenschaften eines Formularfelds: schwebt neben der Seite */
+.eigenschaften { position: absolute; right: var(--a5); bottom: calc(100% + var(--a5)); width: 16.5rem; max-height: calc(100vh - var(--kopf) - var(--fuss) - 2 * var(--a5)); overflow: auto; padding: var(--a5); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-3); }
+
+/* ---------- Meldungen: Das Blatt spricht ---------- */
+body.tisch:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a4)); justify-items: start; }
+body.tisch:not(.leerer-tisch) .meldung { position: relative; }
+body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute; top: calc(100% - 1px); left: 1.25rem; width: 1rem; height: 0.625rem; background: inherit; clip-path: polygon(0 0, 100% 0, 15% 100%); }
+
+/* ---------- Schmales Fenster, große Schrift ---------- */
+.tisch.eng #zeug { grid-template: 2.25rem minmax(0, 1fr) / minmax(0, 1fr); padding: var(--a3) var(--a4); }
+.eng .gesicht { width: 1.625rem; }
+.willkommen .gesicht { width: min(5.75rem, 12vh); }
+.eng .spruch { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--a3); }
+.eng .spruch div { margin: 0; }
+.eng .werkzeug .gruppe + .gruppe { margin-left: var(--a3); }
+.eng .werkzeug h2 { display: none; } /* steht als Satz darüber */
+.tisch.schmal #zeug { grid-template-rows: auto auto; align-content: center; }
+.schmal .werkzeug .gruppe:not(form) span:not(.icon) { display: none; }
+.schmal .werkzeug .gruppe:not(form) button { min-height: var(--knopf); }
+/* Hier passt kein Werkzeug mehr ganz hinein, deshalb rollt der Inhalt, und das Kreuz bleibt stehen. */
+.tisch.schmal #zeug .werkzeug section { flex: 1; overflow-x: auto; padding: var(--a2); }
+.schmal .werkzeug :is(section > *, .auswahl > *) { flex: none; }
+.schmal .werkzeug :is(.vorrat, .vorrat.stamp) { overflow: visible; }
+.schmal .werkzeug .vorlage > button:first-child { height: 3.25rem; }
+.schmal .werkzeug strong { white-space: nowrap; }
+.schmal .werkzeug .dehner { display: none; }
+.schmal .werkzeug form .zeile { width: 11rem; }
+.schmal .eigenschaften { position: fixed; top: var(--a4); bottom: var(--a4); max-height: none; }
+
+@media (forced-colors: active) {
+  .leuchte, .marke, .gesicht { forced-color-adjust: none; }
+}
+
+/* ---------- Einstellungen ---------- */
+.gestaltungen { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--a4); margin: 0; padding: 0; border: 0; }
+.gestaltungen legend { margin-bottom: var(--a3); padding: 0; font-weight: var(--fest); }
+.gestaltungen label { position: relative; display: grid; align-content: start; gap: var(--a2); padding: var(--a4); border-radius: var(--r3); outline: var(--strich) solid var(--kante); outline-offset: -1px; font-weight: var(--normal); }
+.gestaltungen label:hover { background: var(--flaeche-2); }
+.gestaltungen label:has(:checked) { outline: 3px solid var(--auswahl); outline-offset: -3px; }
+.gestaltungen label:has(:focus-visible) { box-shadow: 0 0 0 2px var(--flaeche), 0 0 0 calc(2px + var(--fokus)) var(--auswahl); }
+.gestaltungen input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.gestaltungen strong { font: var(--fett) var(--stufe-3)/1.3 var(--form); }
+.bildchen { margin-bottom: var(--a2); overflow: hidden; border-radius: var(--r2); background: var(--grund); box-shadow: 0 0 0 var(--strich) var(--kante); }
+.bildchen svg { display: block; width: 100%; }
+.s-leiste { fill: var(--flaeche); }
+.s-blatt { fill: var(--papier); stroke: var(--kante); stroke-width: 0.75; }
+.s-gelb { fill: var(--fehlt); stroke: var(--auf-fehlt); stroke-width: 0.75; }
+.s-strich { fill: none; stroke: var(--text-2); stroke-width: 2.5; stroke-linecap: round; }
+.s-linie { fill: none; stroke: var(--auf-papier-2); stroke-width: 1; }
+.szene .s-strich { stroke: var(--auf-papier-2); opacity: 0.45; }
+.s-leiste.rand { stroke: var(--kante); stroke-width: 1; }
+.s-rahmen { fill: var(--flaeche); stroke: var(--auswahl); stroke-width: 2; stroke-dasharray: 6 5; }
+.s-schnitt { fill: none; stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.s-wahl { fill: none; stroke: var(--auswahl); stroke-width: 2.5; }
+.s-feld { fill: var(--feld-flaeche); stroke: var(--feld); stroke-width: 1; }
+.s-gut { fill: var(--erfolg); }
+.s-haken { fill: none; stroke: var(--feld); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-haken.hell { stroke: var(--flaeche); stroke-width: 2.5; }
+.s-stempel { fill: none; stroke: var(--pflicht); stroke-width: 2; }
+.s-symbol { color: var(--text); }
+.s-wort { fill: var(--auf-papier-2); font: var(--fett) 12px var(--form); }
+.s-wort.auf-gelb { fill: var(--auf-fehlt); font-size: 10px; }
+.s-wort.tinte { fill: var(--auf-papier); font-size: 9px; }
+.s-wort.stempel { fill: var(--pflicht); }
+.s-tinte { fill: none; stroke: var(--auf-papier); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 1; animation: zeichnen calc(3 * var(--lang)) var(--lang) backwards; }
+@keyframes zeichnen { from { stroke-dashoffset: 1; } }
+
+/* ---------- Einstellungen: Bereiche, Einführung ---------- */
+dialog:has(.reiter) { grid-template-rows: auto auto minmax(5rem, 1fr) auto; width: min(40rem, 100vw - 2 * var(--a5)); height: min(35rem, 100vh - 2 * var(--a5)); }
+.reiter { display: flex; flex-wrap: wrap; gap: var(--a2); border-bottom: var(--strich) solid var(--kante); }
+.reiter button { padding: 0 var(--a4); border-bottom: 3px solid transparent; border-radius: var(--r2) var(--r2) 0 0; color: var(--text-2); }
+.reiter [aria-selected='true'] { border-bottom-color: var(--auswahl); color: var(--text); font-weight: var(--fest); }
+.bereich { margin: 0 calc(-1 * var(--a3)); padding: var(--a3); overflow: auto; border-radius: var(--r2); -webkit-user-select: text; user-select: text; }
+.bereich:focus-visible { outline: var(--fokus) solid var(--auswahl); outline-offset: -3px; }
+.bereich > * + * { margin-top: var(--a5); }
+.bereich > details + details { margin-top: 0; }
+.bereich :is(p, li, dd) { max-width: 62ch; line-height: 1.5; overflow-wrap: anywhere; }
+.bereich h3 { margin: 0; font: var(--fett) var(--stufe-4)/1.2 var(--form); }
+.bereich section { display: grid; gap: var(--a3); }
+.bereich ul { display: grid; gap: var(--a2); margin: 0; padding-left: var(--a5); }
+.antwort { display: grid; gap: var(--a3); padding: 0 0 var(--a4) var(--a5); }
+.ausweis { display: flex; align-items: center; gap: var(--a5); }
+.ausweis .zeichen { flex: none; width: 5.5rem; }
+.bereich dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--a3) var(--a5); margin-bottom: 0; }
+.bereich dt { color: var(--text-2); }
+.bereich dd { margin: 0; }
+.bereich pre { max-height: 18rem; margin-bottom: 0; padding: var(--a4); overflow: auto; border-radius: var(--r2); background: var(--flaeche-2); font-size: var(--stufe-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+dialog:has(.einfuehrung) { grid-template-rows: minmax(0, 1fr) auto auto; height: min(29.5rem, 100vh - 2 * var(--a5)); }
+.szene { display: grid; grid-template: 100% / 100%; place-items: center; overflow: hidden; border-radius: var(--r2); background: var(--grund); }
+.szene svg { width: 100%; height: 100%; }
+.szene > * { animation: auftauchen var(--lang) var(--raus); }
+.szene .zeichen { width: auto; height: 78%; }
+.einfuehrung { display: grid; align-content: start; gap: var(--a3); min-height: 6.5rem; }
+.einfuehrung + .knopfreihe { gap: var(--a2) var(--a3); }
+.einfuehrung p { max-width: 62ch; line-height: 1.5; text-wrap: pretty; }
+.schmal dialog:is(:has(.reiter), :has(.einfuehrung)) { gap: var(--a3); padding: var(--a5); }
+.schmal .reiter button { padding: 0 var(--a3); }
+.schmal .einfuehrung + .knopfreihe { gap: var(--a2); }
+.schmal :is(.willkommen, .einfuehrung) .slogan { display: none; } /* der Platz gehört dem Knopf */

@@ -1,0 +1,430 @@
+@import './tokens.css';
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / var(--register) minmax(0, 1fr) var(--zeug);
+  overflow: hidden;
+  background: var(--grund);
+  color: var(--text);
+  font: var(--normal) var(--stufe-2)/1.4 var(--schrift);
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--auswahl);
+  scrollbar-color: var(--kante) transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+body.uebersicht { grid-template-columns: minmax(0, 1fr) var(--zeug); }
+body.leerer-tisch { grid-template-columns: minmax(0, 1fr); }
+::selection { background: var(--auswahl); color: var(--auf-auswahl); }
+h1, h2, p { margin: 0; }
+h1, h2, summary { font-family: var(--form); font-weight: var(--fett); line-height: 1.2; text-wrap: balance; }
+h2, summary { font-size: var(--stufe-3); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+
+/* ---------- Schaltflächen und Eingaben ---------- */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--a3);
+  min-height: var(--knopf);
+  padding: 0 var(--a4);
+  border: 0;
+  border-radius: var(--r2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--fest);
+  white-space: nowrap;
+  transition: background var(--kurz), scale var(--kurz) var(--raus);
+}
+button:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
+button:active { background: color-mix(in oklab, currentColor 18%, transparent); scale: 0.98; }
+button:disabled { opacity: 0.4; pointer-events: none; }
+button[aria-disabled='true'] { opacity: 0.8; pointer-events: none; }
+button.haupt { background: var(--haupt); color: var(--auf-haupt); font-weight: var(--fett); }
+button.haupt:hover { background: color-mix(in oklab, var(--haupt) 88%, var(--auf-haupt)); }
+button.haupt:active { background: color-mix(in oklab, var(--haupt) 78%, var(--auf-haupt)); }
+button.ruhig, .knopfreihe > button:not(.haupt, .nur-icon) { background: var(--flaeche-2); }
+:is(button.ruhig, .knopfreihe > button:not(.haupt, .nur-icon)):hover { background: color-mix(in oklab, var(--text) 14%, var(--flaeche-2)); }
+button.nur-icon { width: var(--knopf); padding: 0; }
+button.gefahr { color: var(--gefahr); }
+button[aria-pressed='true'] { background: var(--flaeche-2); outline: var(--fokus) solid var(--auswahl); outline-offset: -2px; }
+:is(button, input, textarea, select, summary, canvas, .element, #mappe, #zeug):focus-visible { outline: var(--fokus) solid var(--auswahl); outline-offset: 2px; }
+button[aria-pressed='true']:focus-visible { outline-offset: 2px; }
+:is(#mappe, #zeug):focus { outline: none; }
+:is(#mappe, #zeug):focus-visible { outline: var(--fokus) solid var(--auswahl); outline-offset: -4px; }
+.grossblatt { --auswahl: var(--feld); } /* liegt auf weißem Papier, auch im Dunkeln */
+.icon { display: inline-flex; flex: none; }
+.icon svg { width: var(--symbol); height: var(--symbol); stroke-width: 1.8; }
+
+input:not([type='checkbox'], [type='radio']), textarea, select {
+  width: 100%;
+  min-height: var(--knopf);
+  padding: var(--a2) var(--a3);
+  border: var(--strich) solid var(--kante);
+  border-radius: var(--r2);
+  background: var(--flaeche);
+  color: inherit;
+  font: inherit;
+}
+select { appearance: none; padding-right: var(--a6); background: linear-gradient(45deg, transparent 50%, currentColor 0) right 0.8rem center / 0.35rem 0.35rem no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 0) right 0.45rem center / 0.35rem 0.35rem no-repeat, var(--flaeche); }
+textarea { resize: vertical; }
+:user-invalid { border-color: var(--gefahr); }
+input[aria-invalid] { border-color: var(--gefahr); }
+::placeholder { color: var(--text-2); opacity: 1; }
+.knopfreihe { display: flex; align-items: center; gap: var(--a3); flex-wrap: wrap; }
+.dehner { flex: 1; }
+.schalter { display: flex; align-items: center; gap: var(--a3); min-height: var(--knopf-klein); }
+.schalter input { appearance: none; flex: none; display: grid; place-items: center; width: 1.125rem; height: 1.125rem; margin: 0; border: var(--strich) solid var(--kante); border-radius: var(--r1); }
+.schalter input:checked { border-color: var(--auswahl); background: var(--auswahl); }
+.schalter input:checked::before { content: ''; width: 0.3125rem; height: 0.625rem; margin-top: -0.125rem; border: solid var(--auf-auswahl); border-width: 0 2px 2px 0; rotate: 45deg; }
+.klein { font-size: var(--stufe-1); color: var(--text-2); }
+.sprung { position: absolute; z-index: 30; left: var(--a3); top: var(--a3); background: var(--auswahl); color: var(--auf-auswahl); }
+.sprung:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+
+/* ---------- Kopf ---------- */
+#kopf {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--a2) var(--a3);
+  min-height: var(--kopf);
+  padding: 0 var(--a4);
+  background: var(--flaeche);
+  --wails-draggable: drag;
+}
+.mac #kopf { padding-left: 86px; } /* Platz für die Ampel des Fensters */
+#kopf :is(button, input) { --wails-draggable: no-drag; }
+#kopf > div { display: flex; align-items: center; gap: var(--a2); }
+#datei { flex: 1 1 0; min-width: 0; }
+#datei :is(button, .icon) { flex: none; }
+#datei strong { font: var(--fett) var(--stufe-3) var(--form); }
+#datei .titel { flex: 0 1 auto; min-width: 0; margin-left: var(--a2); font-weight: var(--fett); }
+input.titel, .teil > header input { border-color: transparent; background: transparent; text-overflow: ellipsis; }
+:is(input.titel, .teil > header input):hover { background: var(--flaeche-2); }
+:is(input.titel, .teil > header input):focus { background: var(--flaeche); border-color: var(--kante); }
+#stand { white-space: nowrap; margin-left: var(--a3); }
+#stand span { display: inline-flex; align-items: center; gap: var(--a2); padding: 0 var(--a3); }
+#stand .fertig .icon { color: var(--erfolg); }
+/* Der Zähler trägt dieselbe Fahne wie die Seite. */
+.naechste { padding-left: 0; }
+.naechste::before { content: ''; width: 1.625rem; height: 1.125rem; background: var(--fehlt); clip-path: polygon(0 50%, 30% 0, 100% 0, 100% 100%, 30% 100%); }
+#sichern .haupt { min-height: calc(var(--knopf) + var(--a2)); }
+#sichern .haupt:first-child { min-width: 6.5rem; padding: 0 var(--a5); }
+#kopf #sichern { gap: var(--strich); }
+#sichern .haupt:not(:only-child):first-child { border-radius: var(--r2) 0 0 var(--r2); }
+#sichern .haupt + .haupt { border-radius: 0 var(--r2) var(--r2) 0; }
+.beschaeftigt { cursor: progress; }
+.eng .knapp { width: var(--knopf); padding: 0; }
+.eng .knapp span:not(.icon) { display: none; }
+
+/* ---------- Register: die Seiten links, in der Übersicht über die ganze Breite ---------- */
+#register { overflow: auto; padding: var(--a5) 0 var(--a5) var(--a5); background: var(--flaeche); }
+.eng #register { padding-left: var(--a3); }
+.schmal:not(.uebersicht) #register { display: none; }
+.schmal:not(.uebersicht, .leerer-tisch) { grid-template-columns: minmax(0, 1fr) var(--zeug); }
+.karte { position: relative; }
+.rahmen { position: relative; }
+.papier {
+  position: relative;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--r1);
+  background: var(--papier);
+  color: var(--auf-papier-2);
+  box-shadow: var(--tiefe-1);
+  touch-action: none;
+}
+.papier:is(:hover, :active) { background: var(--papier); box-shadow: var(--tiefe-2); }
+.papier img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.ebene { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; text-align: left; }
+.leer { position: absolute; inset: 0; display: grid; place-items: center; }
+.nr { font: var(--fett) var(--stufe-3)/1 var(--form); }
+.marke { position: absolute; right: calc(-1 * var(--a3)); width: 1.75rem; height: 0.75rem; background: var(--fehlt-rand); clip-path: polygon(0 50%, 25% 0, 100% 0, 100% 100%, 25% 100%); translate: 0 -100%; pointer-events: none; }
+.marke::before { content: ''; position: absolute; inset: 1px 1px 1px 2px; background: var(--fehlt); clip-path: polygon(0 50%, 25% 0, 100% 0, 100% 100%, 25% 100%); }
+.dazu { width: var(--mini); min-height: calc(var(--knopf) + var(--a4)); margin-top: var(--a5); padding: var(--a2); gap: var(--a2); border: var(--strich-2) dashed var(--kante); text-align: left; white-space: normal; }
+
+body:not(.uebersicht) .karte { width: var(--mini); }
+body:not(.uebersicht) .nr { position: absolute; left: calc(100% + var(--a4)); top: 0; }
+body:not(.uebersicht) :is(.haken, .weg, .name, .teil > header .anzahl) { display: none; }
+.hier .papier { outline: 3px solid var(--auswahl); outline-offset: 2px; }
+.hier .papier:focus-visible { outline-width: 4px; outline-offset: 3px; }
+.ordnen { position: absolute; left: calc(100% + var(--a3)); top: var(--a6); display: none; flex-direction: column; gap: var(--a1); }
+.eng .ordnen { left: calc(100% + var(--a2)); }
+.ordnen button { width: 1.75rem; min-height: 1.75rem; }
+body:not(.uebersicht) .hier .ordnen { display: flex; }
+.schere { position: relative; width: var(--mini); min-height: var(--knopf); padding: 0; color: var(--text-2); font-size: var(--stufe-1); }
+.schere .icon svg { width: 1.0625rem; height: 1.0625rem; }
+.schere span:not(.icon) { position: absolute; left: calc(50% + 0.875rem); opacity: 0; }
+.schere:is(:hover, :focus-visible) { color: var(--text); }
+.schere:is(:hover, :focus-visible) span { opacity: 1; }
+body:not(.uebersicht) .teil + .teil { margin-top: var(--a5); padding-top: var(--a4); border-top: var(--strich-2) dashed var(--kante); }
+body:not(.uebersicht) .teil > header { display: grid; gap: var(--a2); margin: 0 var(--a3) var(--a3) 0; }
+body:not(.uebersicht) .teil > header button { order: -1; justify-self: start; }
+body:not(.uebersicht) .mehr { display: contents; }
+
+/* Übersicht */
+/* Maße hier stehen auch in register.js, cardWidth. Der Rollbalken ist fest eingeplant, sonst bricht unter Windows die Zeile um. */
+.uebersicht #register { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: var(--a5); overflow-y: scroll; padding: 0 var(--a5) var(--a6); background: var(--grund); }
+.seitenleiste { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2); flex: 1 0 100%; padding: var(--a3) 0; background: var(--grund); }
+.seitenleiste strong { padding-right: var(--a3); }
+.seitenleiste button { text-align: left; white-space: normal; } /* bricht erst um, wenn einer allein breiter ist als die Übersicht */
+.uebersicht .teil { flex: 0 1 auto; max-width: 100%; }
+.uebersicht .seiten { display: flex; flex-wrap: wrap; gap: var(--a6) 0; align-items: flex-end; min-width: min(12rem, 100vw - var(--zeug) - 6 * var(--a5)); }
+.uebersicht .teil.einzeln { padding: var(--a4); border-radius: var(--r3); background: var(--flaeche); }
+/* Der Kopf richtet sich nach den Seiten darunter, nicht umgekehrt. */
+.uebersicht .teil > header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a4); width: 0; min-width: 100%; margin-bottom: var(--a4); }
+.teil > header input { font-weight: var(--fett); }
+/* Feste Mindestbreiten, damit nebeneinander liegende Köpfe an derselben Stelle umbrechen und gleich hoch sind. */
+.uebersicht .teil > header input { flex: 1000 1 18rem; min-width: 0; }
+.uebersicht .mehr { display: flex; flex: 1 0 min(13rem, 100%); flex-wrap: wrap; padding-left: var(--a3); align-items: center; justify-content: space-between; gap: var(--a3); }
+.anzahl { color: var(--text-2); line-height: var(--knopf); white-space: nowrap; }
+.uebersicht .karte { display: grid; grid-template-columns: var(--knopf) auto; }
+.uebersicht .rahmen { grid-column: 2; }
+.uebersicht .schere { width: var(--knopf); height: 100%; grid-row: 1; }
+.uebersicht .schere .icon { rotate: -90deg; }
+.uebersicht .schere span:not(.icon) { display: none; }
+.uebersicht .papier { scroll-margin: calc(var(--knopf) + var(--a6)) 0 var(--a8); }
+.uebersicht .fuss { display: flex; align-items: center; justify-content: space-between; margin-top: var(--a3); }
+.fuss button { width: 1.75rem; min-height: 1.75rem; border-radius: var(--rund); }
+.fuss svg { width: var(--a5); height: var(--a5); stroke-width: 2.4; }
+/* Leerer Kreis: nicht gewählt. Gefüllt mit Häkchen: gewählt. */
+.haken .icon { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: var(--strich-2) solid currentColor; border-radius: var(--rund); }
+.haken:not([aria-pressed='true']) svg { opacity: 0; }
+.haken[aria-pressed='true'] { background: none; outline: 0; }
+.haken[aria-pressed='true'] .icon { border-color: var(--auswahl); background: var(--auswahl); color: var(--auf-auswahl); }
+.name { grid-column: 2; display: flex; align-items: center; justify-content: center; gap: var(--a2); width: 0; min-width: 100%; margin-top: var(--a2); font-size: var(--stufe-1); color: var(--text-2); }
+.name i { flex: none; width: var(--a3); height: var(--a3); border-radius: var(--rund); }
+.name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eine-datei .name { display: none; }
+/* Auswahl liegt dick am Blatt, der Fokus dünn außen herum: So ist beides zugleich zu sehen. */
+.gewaehlt .papier, .gewaehlt .papier:is(:hover, :active) { box-shadow: 0 0 0 4px var(--auswahl); }
+#register .gewaehlt .papier:focus-visible { outline-offset: 7px; }
+
+/* Ziehen */
+.unterwegs { opacity: 0.3; }
+.hand-seite { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.hand-seite .papier { width: var(--mini) !important; transform: translate(-50%, -40%) rotate(3deg); box-shadow: var(--tiefe-3); }
+.zahl { position: absolute; left: var(--a7); top: calc(-1 * var(--a8)); display: inline-grid; place-items: center; min-width: var(--knopf-klein); height: var(--knopf-klein); padding: 0 var(--a3); border-radius: var(--r2); background: var(--auswahl); color: var(--auf-auswahl); font-weight: var(--fett); }
+.einfuegen { position: fixed; z-index: 55; border-radius: var(--r1); background: var(--auswahl); pointer-events: none; }
+
+/* ---------- Die Mappe: alle Seiten in Lesegröße ---------- */
+#mitte { position: relative; min-width: 0; }
+.uebersicht #mitte { display: none; }
+#mappe { position: absolute; inset: 0; overflow: auto; padding: var(--a6) 0 5.5rem; overscroll-behavior: contain; }
+.grossblatt { position: relative; margin: 0 auto var(--a6); background: var(--papier) center / 100% 100% no-repeat; border-radius: var(--r1); box-shadow: var(--tiefe-2); }
+.grossblatt canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; background: var(--papier); }
+.grossblatt .ebene { overflow: visible; }
+.fahnen { position: absolute; inset: 0; pointer-events: none; }
+.fahnen > * { pointer-events: auto; }
+.gefaltet { background: none !important; border: var(--strich-2) dashed var(--text); box-shadow: none; }
+.leer-hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--a2) var(--a3); min-height: 4rem; padding: var(--a3); }
+#zoom { position: absolute; right: var(--a5); bottom: var(--a5); z-index: 6; display: flex; border-radius: var(--r2); background: var(--flaeche); box-shadow: var(--tiefe-1); }
+
+.traegt :is(.uebersicht .papier, .grossblatt, .grossblatt :not(button, button *)) { cursor: none; }
+.schreibt .grossblatt, .schreibt .grossblatt .element { cursor: text; }
+.zeichnet .grossblatt, .zeichnet .grossblatt .element { cursor: crosshair; }
+:is(.traegt, .zeichnet) .grossblatt { touch-action: none; }
+#zeiger-stempel { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; opacity: 0.85; }
+
+/* ---------- Haftfahnen ---------- */
+.fahne {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  height: var(--fahne);
+  padding-left: 1.25rem;
+  isolation: isolate;
+  background: var(--fehlt-rand);
+  color: var(--auf-fehlt);
+  clip-path: polygon(0 50%, 1.1875rem 0, 100% 0, 100% 100%, 1.1875rem 100%);
+  translate: 0 -50%;
+  transition: transform var(--mittel) var(--raus);
+}
+.fahne::before { content: ''; position: absolute; z-index: -1; inset: 1.5px 1.5px 1.5px 2.5px; background: linear-gradient(90deg, var(--fehlt) calc(100% - 1.75rem), var(--fehlt-hell) 0); clip-path: polygon(0 50%, 1.125rem 0, 100% 0, 100% 100%, 1.125rem 100%); }
+.fahne button { height: 100%; min-height: 0; padding: 0 var(--a4) 0 var(--a3); border-radius: 0; font: var(--fett) var(--stufe-3)/1 var(--form); scale: none; }
+.fahne button:is(:hover, :active) { background: none; }
+.fahne .nur-icon { width: 1.75rem; padding: 0; }
+.fahne .nur-icon svg { width: 0.875rem; height: 0.875rem; stroke-width: 2.4; }
+.fahne.dicht button { font-size: var(--stufe-2); }
+.fahne.dicht button:not(.nur-icon) { padding-inline: var(--a2); }
+.fahne:hover { transform: translateX(-5px); }
+.von-links { flex-direction: row-reverse; padding: 0 1.25rem 0 0; clip-path: polygon(100% 50%, calc(100% - 1.1875rem) 0, 0 0, 0 100%, calc(100% - 1.1875rem) 100%); }
+.von-links::before { inset: 1.5px 2.5px 1.5px 1.5px; background: linear-gradient(270deg, var(--fehlt) calc(100% - 1.75rem), var(--fehlt-hell) 0); clip-path: polygon(100% 50%, calc(100% - 1.125rem) 0, 0 0, 0 100%, calc(100% - 1.125rem) 100%); }
+.von-links button:not(.nur-icon) { padding: 0 var(--a3) 0 var(--a4); }
+.von-links:hover { transform: translateX(5px); }
+/* Der Fokusrahmen würde an der Form abgeschnitten, deshalb kehrt sich die Fahne um. */
+.fahne button:focus-visible { outline: 0; }
+.fahne:has(:focus-visible)::before { background: var(--auf-fehlt); }
+.fahne:has(:focus-visible) button { color: var(--fehlt); }
+.fahne .nur-icon:focus-visible { background: var(--fehlt); color: var(--auf-fehlt); }
+/* Nebenstellen zeigen nur die Spitze, bis man sie meint. */
+.fahne.klein:not(:hover, :focus-within) { --fahne: var(--knopf-klein); padding-left: 0; }
+.fahne.klein:not(:hover, :focus-within) .nur-icon { display: none; }
+.fahne.klein:not(:hover, :focus-within) .fahne-text { width: 2.25rem; padding: 0; }
+.fahne.klein:not(:hover, :focus-within) .fahne-text span { display: none; }
+.fahne.klein:is(:hover, :focus-within) { z-index: 5; transform: none; }
+.neu .fahne { animation: stecken var(--lang) var(--raus) backwards; }
+.neu .von-links { animation-name: stecken-links; }
+@keyframes stecken { from { opacity: 0; transform: translateX(26px); } }
+@keyframes stecken-links { from { opacity: 0; transform: translateX(-26px); } }
+
+/* ---------- Unterschriften, Stempel, Text und Felder auf der Seite ---------- */
+.element { position: absolute; }
+.element img { display: block; width: 100%; height: 100%; }
+.feld { display: flex; align-items: center; overflow: hidden; border: var(--strich) solid var(--feld); border-radius: var(--r1); background: var(--feld-flaeche); color: var(--auf-papier); line-height: 1.2; }
+.feld.pflicht { border-color: var(--pflicht); }
+.feld.text { align-items: flex-start; }
+.feld:is(.check, .sign, .radio) { justify-content: center; }
+.feld.radio { border-radius: var(--rund); }
+.feld .icon { color: var(--feld); }
+.feld .icon, .feld .icon svg { width: 100%; height: 100%; max-height: 2.5rem; }
+.feld.sign .icon { max-width: 1.75rem; opacity: 0.7; }
+.wert { padding: 0.15em 0.3em; white-space: pre-wrap; }
+/* Gleiche Schrift wie später im PDF */
+.schrift, .schreibfeld { font-family: Arial, Helvetica, sans-serif; font-weight: 400; font-kerning: none; font-variant-numeric: normal; line-height: 1.2; letter-spacing: 0; white-space: pre; color: var(--auf-papier); }
+textarea.schreibfeld { position: absolute; z-index: 6; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--papier); outline: 2px solid var(--feld); outline-offset: 3px; resize: none; overflow: hidden; caret-color: var(--feld); }
+.schreibfeld::placeholder { color: var(--auf-papier-2); }
+.grossblatt .element { cursor: grab; touch-action: none; overflow: visible; }
+.grossblatt .element:active { cursor: grabbing; }
+.grossblatt .feld:hover { background: var(--feld-flaeche-2); }
+.grossblatt .feld .wert { overflow: hidden; max-height: 100%; }
+.grossblatt .element.gewaehlt { outline: 2px solid var(--feld); outline-offset: 1px; z-index: 2; }
+.entwurf { border-style: dashed; }
+.griff { position: absolute; width: 0.75rem; height: 0.75rem; border: 2px solid var(--feld); border-radius: var(--rund); background: var(--papier); }
+.griff::after { content: ''; position: absolute; inset: -8px; }
+.griff.nw { left: -8px; top: -8px; cursor: nwse-resize; }
+.griff.se { right: -8px; bottom: -8px; cursor: nwse-resize; }
+.griff.allein { right: -13px; bottom: -13px; }
+.griff.allein::after { inset: -2px -14px -14px -2px; } /* greift nur nach außen, sonst ließe sich das Kleine nicht mehr verschieben */
+.griff.ne { right: -8px; top: -8px; cursor: nesw-resize; }
+.griff.sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.griffe { position: absolute; z-index: 5; display: flex; gap: var(--a1); padding: var(--a2); border-radius: var(--r3); background: var(--leiste); color: var(--auf-leiste); box-shadow: var(--tiefe-1); }
+.griffe button:is(:hover, :active) { background: var(--leiste-2); }
+.griffe button:focus-visible { outline-color: var(--auf-leiste); outline-offset: -3px; }
+.griffe .gefahr { color: var(--gefahr-leiste); }
+.stempelt img { animation: stempeln var(--lang) var(--raus); }
+@keyframes stempeln { 0% { transform: scale(1.5) rotate(-4deg); opacity: 0; } 60% { transform: scale(0.97); opacity: 1; } }
+.gefunden .feld { animation: aufziehen var(--lang) var(--raus) backwards; }
+@keyframes aufziehen { from { transform: scaleX(0); transform-origin: left; } }
+
+/* ---------- Schreibzeug ---------- */
+#zeug { overflow: auto; padding: var(--a5) var(--a5) var(--a6); background: var(--flaeche); }
+.eng #zeug { padding-inline: var(--a4); }
+#zeug section { display: grid; gap: var(--a3); }
+#zeug section + section { margin-top: var(--a6); }
+#zeug :is(.ruhig, .breit) { width: 100%; min-width: 0; justify-content: flex-start; padding: 0 var(--a3); }
+#zeug :is(.ruhig, .breit) span:not(.icon) { overflow: hidden; text-overflow: ellipsis; }
+.paar { display: grid; gap: var(--a1); }
+.hinweis { font-weight: var(--fest); }
+.hinweis + ol { display: grid; gap: var(--a2); margin: var(--a2) 0 0; padding-left: var(--a5); }
+.vorrat { display: grid; gap: var(--a3); }
+.vorrat.stamp { grid-template-columns: 1fr 1fr; }
+/* Das Kreuz steht neben der Karte, nie auf der Unterschrift. */
+.vorlage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--a2); }
+.vorlage.lang { grid-column: 1 / -1; }
+.vorlage > button:first-child { display: grid; height: 4.75rem; padding: var(--a3); border-radius: var(--r1); background: var(--papier); color: var(--auf-papier); box-shadow: var(--tiefe-1); }
+:is(.stamp .vorlage, .vorlage:not(:only-child)) > button:first-child { height: 3.25rem; padding: var(--a2); }
+.vorlage > button:first-child:hover { box-shadow: var(--tiefe-2); }
+.vorlage > button[aria-pressed='true'] { outline: 3px solid var(--auswahl); outline-offset: 1px; }
+.vorlage img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+.vorlage .loeschen { width: var(--knopf-klein); min-height: var(--knopf-klein); }
+.vorlage .loeschen svg { width: 0.875rem; height: 0.875rem; }
+summary { min-height: var(--knopf); padding: var(--a2) 0; border-radius: var(--r2); cursor: default; }
+details[open] > :not(summary) { margin-top: var(--a2); }
+.zeile { display: grid; gap: var(--a2); }
+.zeile label { color: var(--text-2); font-size: var(--stufe-1); }
+.gruppe { display: grid; gap: var(--a3); }
+.kopfzeile { display: flex; align-items: center; justify-content: space-between; }
+#zeug .kopfzeile .ruhig { width: auto; }
+#zeug .kopfzeile .nur-icon { width: var(--knopf); }
+#zeug section > .gefahr { justify-self: start; margin-left: calc(-1 * var(--a3)); padding: 0 var(--a3); }
+.mit-auge { position: relative; flex: 1; min-width: 0; }
+.mit-auge input { padding-right: var(--knopf) !important; }
+.mit-auge button { position: absolute; right: 0; top: 0; }
+
+/* ---------- Startseite ---------- */
+.zeichen { display: block; width: min(9rem, 20vh); aspect-ratio: 1; transition: transform var(--mittel) var(--raus); }
+.datei-drueber .zeichen { transform: translateY(-7px); }
+#start { display: grid; height: 100%; overflow: auto; }
+.willkommen { display: grid; justify-items: center; margin: auto; gap: var(--a4); padding: var(--a6); text-align: center; }
+.slogan { color: var(--text-2); font: var(--fett) var(--stufe-3)/1.3 var(--form); }
+.willkommen h1 { margin-top: var(--a4); font-size: var(--stufe-5); }
+.willkommen p { max-width: 46ch; text-wrap: balance; }
+.willkommen .haupt { min-height: calc(var(--knopf) + var(--a4)); margin: var(--a4) 0 var(--a3); padding: 0 var(--a6); }
+body::after { content: ''; position: fixed; inset: var(--a3); z-index: 40; border: 3px dashed var(--auswahl); border-radius: var(--r3); opacity: 0; pointer-events: none; transition: opacity var(--kurz); }
+.datei-drueber::after { opacity: 1; }
+
+/* ---------- Meldungen und Dialoge ---------- */
+#meldung { position: fixed; left: 0; right: 0; bottom: var(--a5); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
+body:not(.uebersicht, .leerer-tisch) #meldung { left: var(--register); right: calc(var(--zeug) + var(--a4) + 2 * var(--knopf)); }
+.uebersicht #meldung { right: var(--zeug); }
+.schmal:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: var(--zeug); bottom: calc(var(--knopf) + var(--a6)); } /* über den Lupen, daneben bliebe zu wenig Breite */
+.meldung { display: flex; align-items: center; gap: var(--a2); max-width: min(38rem, 100% - var(--a5)); padding: var(--a2) var(--a2) var(--a2) var(--a5); border-radius: var(--r3); background: var(--leiste); color: var(--auf-leiste); box-shadow: var(--tiefe-3); pointer-events: auto; animation: auftauchen var(--mittel) var(--raus); }
+.meldung span:not(.icon) { padding: var(--a2) var(--a3) var(--a2) 0; overflow-wrap: anywhere; white-space: pre-line; text-wrap: balance; } /* mehrere Hinweise stehen untereinander */
+.meldung .nur-icon { flex: none; }
+.meldung button:not(.nur-icon) { text-decoration: underline; text-underline-offset: 0.2em; }
+.meldung button:is(:hover, :active) { background: var(--leiste-2); }
+.meldung button:focus-visible { outline-color: var(--auf-leiste); outline-offset: -3px; }
+.laeuft { animation-delay: 0.15s; animation-fill-mode: backwards; }
+@keyframes auftauchen { from { opacity: 0; transform: translateY(12px); } }
+
+dialog { width: min(33rem, 100vw - 2 * var(--a5)); max-height: calc(100vh - 2 * var(--a5)); padding: var(--a6); border: 0; border-radius: var(--r3); background: var(--flaeche); color: var(--text); box-shadow: var(--tiefe-3); }
+dialog::backdrop { background: var(--schleier); }
+dialog[open], dialog form { display: grid; gap: var(--a4); }
+dialog h2 { font-size: var(--stufe-4); overflow-wrap: anywhere; }
+dialog label { font-weight: var(--fest); }
+#frage-text { display: grid; gap: var(--a3); text-wrap: balance; }
+dialog .zeile label { color: inherit; font-size: inherit; }
+dialog:has(.unterlage) { width: min(42rem, 100vw - 2 * var(--a5)); }
+.unterlage { position: relative; }
+.unterlage p { position: absolute; inset: 0 0 24%; display: grid; place-items: center; padding: var(--a4); color: var(--auf-papier-2); text-align: center; pointer-events: none; }
+.unterlage .fehler { color: var(--pflicht); }
+.zeichenflaeche { display: block; width: 100%; aspect-ratio: 1040 / 360; border-radius: var(--r2); border: var(--strich) solid var(--kante); background: linear-gradient(var(--auf-papier-2), var(--auf-papier-2)) 50% 76% / 88% 1px no-repeat var(--papier); cursor: crosshair; touch-action: none; }
+.vorschau { display: grid; place-items: center; height: 7rem; padding: var(--a4); border-radius: var(--r2); background: var(--papier); border: var(--strich) solid var(--kante); }
+.vorschau img { max-width: 100%; max-height: 5rem; }
+.farben { display: flex; flex-wrap: wrap; gap: var(--a2); }
+.farbe { position: relative; display: inline-flex; align-items: center; gap: var(--a3); min-height: var(--knopf); padding: 0 var(--a4) 0 var(--a3); border-radius: var(--r2); }
+.farbe:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
+.farbe:has(:checked) { background: var(--flaeche-2); outline: var(--fokus) solid var(--auswahl); outline-offset: -2px; }
+.farbe:has(:focus-visible) { outline: var(--fokus) solid var(--auswahl); outline-offset: 2px; }
+.farbe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.farbe i { width: var(--a5); height: var(--a5); border-radius: var(--rund); border: 2px solid var(--papier); box-shadow: 0 0 0 var(--strich) var(--kante); }
+.fehler { color: var(--gefahr); font-weight: var(--fest); }
+.wackeln { animation: wackeln var(--lang); }
+@keyframes wackeln { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+/* ---------- Schmal, Kontrast, Bewegung ---------- */
+.schmal #kopf { flex-wrap: wrap; padding-block: var(--a2); }
+.schmal:not(.leerer-tisch) #datei { flex-basis: 100%; }
+@media (prefers-contrast: more) {
+  :is(#register, #zeug, #kopf) { outline: var(--strich) solid var(--kante); }
+  .grossblatt, .papier, .vorlage > button:first-child { border: var(--strich) solid var(--auf-papier); }
+  button:is(.ruhig, .haupt) { border: var(--strich) solid var(--kante); }
+}
+@media (forced-colors: active) { /* Kontrastmodus von Windows */
+  button, .meldung, .griffe, #zoom, dialog { border: var(--strich) solid ButtonBorder; }
+  .fahne, .fahne::before, .marke, .naechste::before { forced-color-adjust: none; }
+  .fahne button { border: 0; }
+  .grossblatt, .papier, .vorlage > button:first-child { forced-color-adjust: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Drucken ---------- */
+#druck { display: none; }
+@media print {
+  html, body { display: block; height: auto; overflow: visible; background: none; }
+  body > :not(#druck), body::after { display: none !important; }
+  #druck { display: block; }
+  #druck div { overflow: hidden; break-inside: avoid; }
+  #druck img { display: block; width: 100%; height: 100%; }
+}

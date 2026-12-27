@@ -1,0 +1,45 @@
+// Die Bereiche „FAQ“, „Änderungen“ und „Info“ der Einstellungen.
+import changelog from '../../CHANGELOG.md?raw'
+import { isMacApp } from './backend.js'
+import { parseChangelog } from './changelog.js'
+import { emblem, h, keyOf, slogan } from './dom.js'
+
+const versions = parseChangelog(changelog)
+const paragraphs = (lines) => lines.map((line) => h('p', {}, line))
+
+const questions = [
+  ['Welche Dateien kann ich öffnen?', 'PDF, Word (.docx, .docm) und Excel (.xlsx, .xlsm).', 'Die alten Formate .doc und .xls gehen nicht. Sichere sie in Word oder Excel zuerst im neuen Format.'],
+  ['Verlassen meine Dateien den Computer?', 'Nein, PaperSkip lädt nichts hoch. „E-Mail“ legt nur einen Entwurf mit dem PDF an, abschicken musst du ihn selbst.'],
+  ['PaperSkip findet eine Stelle nicht. Was nun?', 'Es erkennt nicht jede Linie. Setz Text, Unterschrift und Stempel dann einfach selbst auf die Seite: Werkzeug wählen und auf die Stelle klicken.'],
+  isMacApp && ['Wie unterschreibe ich auf dem iPhone oder iPad?', 'Wähl bei der Unterschrift „Neu auf dem iPhone“, dann dein Gerät und „Zeichnung hinzufügen“. Halte das iPhone quer, mit der Kamera links.',
+    'Das Gerät muss entsperrt in der Nähe liegen und denselben Apple Account haben wie dein Mac. WLAN, Bluetooth und Handoff müssen an sein.'],
+  isMacApp && ['Kann ich direkt aus dem Finder unterschreiben?', 'Ja. Klick mit der rechten Maustaste auf die Datei und wähl „Mit PaperSkip unterschreiben“. Bei vielen Einträgen steht das unter „Dienste“.'],
+  ['Sind das digitale Signaturen?', 'Nein. Unterschriften sind Bilder, keine Zertifikats-Signaturen.'],
+  ['Wo liegen meine Unterschriften und Stempel?', 'Nur auf diesem Computer und nur für dein Benutzerkonto:', isMacApp ? '~/Library/Application Support/PaperSkip' : '%AppData%\\PaperSkip'],
+  ['Was wird aus meiner Word- oder Excel-Datei?', 'Sie bleibt, was sie ist: Unterschrift, Stempel und Text kommen als Bild hinein. Änderst du mehr, etwa Seiten oder Formularfelder, bekommst du ein PDF.',
+    'Schließ die Datei vorher in Word oder Excel, sonst überschreibt das spätere Sichern dort deine Unterschrift.'],
+  ['Überschreibt „Sichern“ mein Original?', 'Nur, wenn du es willst. Beim ersten Mal fragt PaperSkip, ob es die Datei überschreiben oder eine neue anlegen soll. Danach sichert es ohne Frage in dieselbe Datei.', `Mit ${keyOf('S', true)} fragt es wieder.`],
+  ['Kann ich gedruckten Text im PDF ändern?', 'Nein. Du kannst Text dazuschreiben und Formularfelder ausfüllen.'],
+  ['Ich habe das Passwort eines PDFs vergessen.', 'Dann kommt auch PaperSkip nicht hinein. Ein Passwort lässt sich nur entfernen, wenn du es kennst.'],
+  ['Wie mache ich die Schrift größer?', `Mit ${keyOf('+')} und ${keyOf('-')}. ${keyOf('0')} stellt die normale Größe wieder her.`],
+].filter(Boolean)
+
+export const faq = () => questions.map(([question, ...answer]) => h('details', {}, h('summary', {}, question), h('div', { class: 'antwort' }, paragraphs(answer))))
+
+export const changes = () => versions.map(({ version, date, blocks }) => h('section', {}, h('h3', {}, version), date && h('p', { class: 'klein' }, date),
+  blocks.map((block) => (Array.isArray(block) ? h('ul', {}, block.map((line) => h('li', {}, line))) : h('p', {}, block)))))
+
+const parts = [
+  ['PDF', 'pdf.js (Apache 2.0), pdf-lib (MIT)'], ['Word und Excel', 'docx-preview (Apache 2.0), JSZip (MIT)'], ['Programm', 'Wails (MIT), Go (BSD)'],
+  ['Schriften', 'Barlow, Figtree, Arimo, Carlito, Cousine, Tinos (alle SIL OFL 1.1), fontkit (MIT)'], ['Symbole', 'Tabler Icons (MIT)'],
+]
+export function info() {
+  const text = h('pre', { tabIndex: 0, role: 'region', 'aria-label': 'Lizenztexte' })
+  return [
+    h('div', { class: 'ausweis' }, emblem(), h('div', {}, h('h3', {}, 'PaperSkip'), slogan(), h('p', {}, `Version ${versions[0].version}`), h('p', {}, '© 2026 Michael Söllner. MIT-Lizenz.'))),
+    h('p', {}, 'PaperSkip nutzt freie Bausteine. Danke an alle, die daran arbeiten:'),
+    h('dl', {}, parts.flatMap(([name, list]) => [h('dt', {}, name), h('dd', {}, list)])),
+    h('details', { ontoggle: async () => { text.textContent ||= (await import('./lizenzen.txt?raw')).default } }, h('summary', {}, 'Lizenztexte'), text),
+    h('p', { class: 'klein' }, 'Word, Excel, Outlook und Windows sind Marken von Microsoft. Mac, iPhone, iPad und Finder sind Marken von Apple. PaperSkip gehört zu keinem der beiden Unternehmen.'),
+  ]
+}
