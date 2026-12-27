@@ -1,10 +1,11 @@
 import { isMacApp, signOnDevice } from './backend.js'
+import { unlock } from './dateien.js'
 import { $, button, foot, h, keyOf, openSheet, passwordField, problem, swap, toast } from './dom.js'
 import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pickedItem, placeCentered, placeOnSpot, writeAt } from './editor.js'
 import { addEntry, colors, imageOf, importImage, inks, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
 import { openSpots } from './stellen.js'
 import { renderDesk } from './tisch.js'
-import { changed, commit, pageById, pages, state } from './store.js'
+import { changed, commit, isLocked, pageById, pages, state } from './store.js'
 
 // Das Schreibzeug rechts: immer offen, damit die Seite beim Werkzeugwechsel nie ihre Größe ändert.
 // Auf dem Tisch liegen dieselben Abschnitte einzeln in der Leiste unten, siehe tisch.js.
@@ -22,13 +23,13 @@ export function renderTools() {
   if (state.desk) return renderDesk()
   const item = pickedItem(), field = item?.type === 'field' && item
   // Eingaben nicht wegräumen, während sich nur die Seiten ändern.
-  const key = field ? [field, state.hand] : [state.hand, state.writes, state.spot, state.password, state.busy, hint, libraryState()]
+  const key = isLocked() ? ['nur lesen'] : field ? [field, state.hand] : [state.hand, state.writes, state.spot, state.password, state.busy, hint, libraryState()]
   if (drawn?.length === key.length && key.every((v, i) => v === drawn[i])) return
   drawn = key
   if (field && taking) return
   root.setAttribute('aria-label', field ? 'Formularfeld' : 'Schreibzeug')
   if (field && !editing) scrolled = root.scrollTop
-  swap(root, ...(field ? [properties(field)] : [signatures(), text(), stamps(), formular(), passwort()]))
+  swap(root, ...(field ? [properties(field)] : isLocked() ? [readOnly()] : [signatures(), text(), stamps(), formular(), passwort()]))
   if (!!field !== editing) root.scrollTop = field ? 0 : scrolled
   editing = !!field
 }
@@ -38,6 +39,9 @@ export const properties = (field) => h('section', { onkeydown: (e) => { if (e.ke
 // Auf dem Tisch steht der Satz aus satz.js in der Leiste, Hinweise im Abschnitt entfallen dort.
 const say = (message) => !state.desk && h('p', { class: 'hinweis', role: 'status' }, message)
 const note = (text, props = {}) => !state.desk && h('p', props, text)
+/** Statt der Werkzeuge, solange ein schreibgeschütztes PDF nur zum Lesen offen ist. */
+export const readOnly = () => h('section', {}, h('h2', {}, 'Nur zum Lesen'), note('Dieses PDF ist gegen Änderungen geschützt. Mit dem Besitzer-Passwort kannst du es ausfüllen und unterschreiben.'),
+  button('lock', 'Bearbeiten …', unlock, { class: 'ruhig' }))
 /** Erst worum es geht, dann die Schritte. */
 const steps = ([message, ...list]) => h('div', { role: 'status' }, h('p', { class: 'hinweis' }, message), list.length > 0 && h('ol', {}, list.map((one) => h('li', {}, one))))
 const fold = (name, title, ...children) => (state.desk ? h('section', {}, h('h2', {}, title), ...children) : h('section', {}, h('details', {

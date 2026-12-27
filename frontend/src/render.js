@@ -7,21 +7,23 @@ import { uid } from './table.js'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 const assets = new URL('pdfjs/', document.baseURI).href
-const MODIFY = 8
+const PRINT = 4, MODIFY = 8, COPY = 16 // Rechte in schreibgeschützten PDFs
 
 export const load = (bytes, password) => pdfjs.getDocument({
   data: bytes.slice(), password, verbosity: 0, cMapUrl: `${assets}cmaps/`, cMapPacked: true,
   standardFontDataUrl: `${assets}standard_fonts/`, wasmUrl: `${assets}wasm/`, iccUrl: `${assets}iccs/`,
 }).promise
 
-/** Öffnet ein PDF und fragt bei Bedarf nach dem Passwort. null = vom Benutzer abgebrochen. */
-export async function openPdf(name, bytes) {
+/** Öffnet ein PDF und fragt bei Bedarf nach dem Passwort. null = vom Benutzer abgebrochen.
+ *  `toRead`: Ein schreibgeschütztes darf ohne Besitzer-Passwort aufgehen, dann aber nur zum Lesen. */
+export async function openPdf(name, bytes, toRead) {
   let password, wrong = false, restricted = false
   for (;;) {
     try {
       const doc = await load(bytes, password)
-      const permissions = await doc.getPermissions()
-      if (password || !permissions || [...permissions].includes(MODIFY)) return { doc, password: password ?? '', restricted }
+      const permissions = await doc.getPermissions(), may = (right) => !permissions || [...permissions].includes(right)
+      if (password || may(MODIFY)) return { doc, password: password ?? '', restricted }
+      if (toRead) return { doc, password: '', locked: true, noPrint: !may(PRINT), noCopy: !may(COPY) }
       restricted = true
       doc.loadingTask.destroy()
     } catch (error) {
@@ -29,7 +31,7 @@ export async function openPdf(name, bytes) {
       wrong = password != null
     }
     password = await askPassword(name, restricted
-      ? 'Diese Datei ist gegen Änderungen geschützt. Mit dem Besitzer-Passwort lässt sie sich bearbeiten.'
+      ? 'Dieses PDF ist gegen Änderungen geschützt. Mit dem Besitzer-Passwort lässt es sich bearbeiten.'
       : '', wrong ? password : null)
     if (password === null) return null
   }

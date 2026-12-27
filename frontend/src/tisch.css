@@ -131,7 +131,7 @@ body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute;
 @keyframes zeichnen { from { stroke-dashoffset: 1; } }
 
 /* ---------- Einstellungen: Bereiche, Einführung ---------- */
-dialog:has(.reiter) { grid-template-rows: auto auto minmax(5rem, 1fr) auto; width: min(40rem, 100vw - 2 * var(--a5)); height: min(35rem, 100vh - 2 * var(--a5)); }
+dialog:has(.reiter) { grid-template-rows: auto auto minmax(5rem, 1fr) auto; width: min(40rem, 100vw - 2 * var(--a5)); height: min(42rem, 100vh - 2 * var(--a5)); }
 .reiter { display: flex; flex-wrap: wrap; gap: var(--a2); border-bottom: var(--strich) solid var(--kante); }
 .reiter button { padding: 0 var(--a4); border-bottom: 3px solid transparent; border-radius: var(--r2) var(--r2) 0 0; color: var(--text-2); }
 .reiter [aria-selected='true'] { border-bottom-color: var(--auswahl); color: var(--text); font-weight: var(--fest); }
@@ -141,7 +141,7 @@ dialog:has(.reiter) { grid-template-rows: auto auto minmax(5rem, 1fr) auto; widt
 .bereich > details + details { margin-top: 0; }
 .bereich :is(p, li, dd) { max-width: 62ch; line-height: 1.5; overflow-wrap: anywhere; }
 .bereich h3 { margin: 0; font: var(--fett) var(--stufe-4)/1.2 var(--form); }
-.bereich section { display: grid; gap: var(--a3); }
+.bereich section { display: grid; justify-items: start; gap: var(--a3); }
 .bereich ul { display: grid; gap: var(--a2); margin: 0; padding-left: var(--a5); }
 .antwort { display: grid; gap: var(--a3); padding: 0 0 var(--a4) var(--a5); }
 .ausweis { display: flex; align-items: center; gap: var(--a5); }

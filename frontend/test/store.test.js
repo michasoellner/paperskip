@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { commit, fileOf, isDirty, marksOf, markSaved, newNameOf, officeKind, setFile, sources, state, titleOf, undo } from '../src/store.js'
+import { commit, fileOf, isDirty, marksOf, markSaved, newNameOf, officeKind, onRefused, setFile, sources, state, titleOf, undo } from '../src/store.js'
 
 test('Ungesichert ist auch, wer nur das Passwort ändert', () => {
   commit({ parts: [{ id: 'a', title: '', pages: [{ id: 'p', items: [] }] }] })
@@ -65,4 +65,21 @@ test('Word und Excel behalten ihr Format, solange nur Unterschriften, Stempel un
   assert.equal(fileOf(part(page(0, [field]))).path, '/a/Protokoll.pdf')
 
   assert.deepEqual(['a.docx', 'A.DOCM', 'b.xlsx', 'b.xlsm', 'c.doc', 'd.pdf'].map(officeKind), ['word', 'word', 'excel', 'excel', undefined, undefined])
+})
+
+test('Ein schreibgeschütztes PDF lässt sich schließen, aber nicht ändern', () => {
+  let refused = 0
+  onRefused(() => refused++)
+  sources.z = { name: 'Zu.pdf', locked: true }
+  commit({ parts: [] })
+  const parts = [{ id: 'z', title: '', pages: [{ id: 'z1', src: 'z', items: [] }] }]
+  assert.equal(commit({ parts }), true)
+  assert.equal(commit({ parts: [{ ...parts[0], title: 'Neu' }] }), false)
+  assert.equal(commit({ password: 'x' }), false)
+  assert.equal(state.parts, parts)
+  assert.equal(refused, 2)
+  sources.z.locked = false
+  assert.equal(commit({ password: 'x' }), true)
+  sources.z.locked = true
+  assert.equal(commit({ parts: [], password: null }), true)
 })

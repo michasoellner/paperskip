@@ -154,7 +154,7 @@ export function askPassword(fileName, message, tried) {
       h('form', { method: 'dialog', class: wrong ? 'wackeln' : '', onsubmit: () => { sheet.returnValue = 'ok' } },
         h('div', { class: 'zeile' }, h('label', { htmlFor: 'pw' }, 'Passwort'), field,
           wrong && h('p', { id: 'pw-fehler', class: 'fehler', role: 'alert' }, 'Das Passwort passt nicht.')),
-        foot('Nicht öffnen', h('button', { type: 'submit', class: 'haupt', value: 'ok' }, 'Öffnen'))))
+        foot(message ? 'Abbrechen' : 'Nicht öffnen', h('button', { type: 'submit', class: 'haupt', value: 'ok' }, message ? 'Bearbeiten' : 'Öffnen'))))
     sheet.onclose = () => resolve(sheet.returnValue === 'ok' ? input.value : null)
     input.select()
   })

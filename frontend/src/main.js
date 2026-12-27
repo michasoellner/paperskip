@@ -1,13 +1,13 @@
-import { isMacApp, onCommand, onFiles, onSignature, onSignRequest, setMenu } from './backend.js'
-import { $, button, emblem, h, keyOf, slogan } from './dom.js'
-import { addFiles, goHome, mail, pickFiles, print, save, signFile } from './dateien.js'
+import { isMacApp, onCommand, onFiles, onOpened, onSignature, onSignRequest, setMenu } from './backend.js'
+import { $, button, emblem, h, keyOf, slogan, toast } from './dom.js'
+import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFile, unlock } from './dateien.js'
 import { pageReady, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
 import { openSettings } from './einstellungen.js'
 import { renderHead, renderStand } from './kopf.js'
 import { closeTool, receiveSignature, renderTools } from './panels.js'
 import { cardReady, renderRegister } from './register.js'
-import { changed, facts, onChange, onReady, pages, redo, state, undo } from './store.js'
+import { changed, facts, isLocked, onChange, onReady, onRefused, pages, redo, state, undo } from './store.js'
 
 // ---------- Dateien ablegen ----------
 
@@ -81,7 +81,7 @@ addEventListener('keydown', (e) => {
   if (typing) return
   if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) return does(redo)
   if (mod && key === 'z') return does(undo)
-  if (mod && key === 'a' && !state.open) return does(() => { state.selected = new Set(pages().map((p) => p.id)); changed() })
+  if (mod && key === 'a' && !state.open && !isLocked()) return does(() => { state.selected = new Set(pages().map((p) => p.id)); changed() })
   if (key !== 'escape') return
   if (state.hand || state.writes || state.spot) { state.hand = state.spot = null; state.writes = false; return changed() }
   if (unpick()) return
@@ -118,6 +118,7 @@ onChange(() => {
   body.toggle('zeichnet', !!state.hand?.field)
   body.toggle('schreibt', state.writes)
   body.toggle('beschaeftigt', !!state.busy)
+  body.toggle('nur-lesen', isLocked())
   if (!state.hand) ghost.hidden = true
   menuState()
   renderWelcome()
@@ -127,9 +128,11 @@ onChange(() => {
   renderTools()
 })
 onReady((id) => { cardReady(id); pageReady(id); renderStand() })
+onRefused(() => toast('Dieses PDF ist gegen Änderungen geschützt.', { label: 'Bearbeiten …', run: unlock }))
 if (isMacApp) document.body.classList.add('mac')
 fitWindow()
 onSignature(receiveSignature)
 if (!localStorage.eingefuehrt) openIntro()
 onSignRequest(signFile)
+onOpened(openFromSystem)
 changed()

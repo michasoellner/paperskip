@@ -2,6 +2,8 @@
 
 void setupNative(void);
 void setMenu(bool open, bool document);
+bool isDefault(void);
+bool makeDefault(void);
 void wakeDevices(void);
 int deviceChoices(void);
 void showDevices(void);

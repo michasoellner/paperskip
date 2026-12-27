@@ -12,18 +12,20 @@ export const state = {
   desk: false, // Gestaltung „Aufgeräumter Tisch“ statt „Unterschriftsmappe“
   tool: null, // auf dem Tisch: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
 }
-/** Dateien: {bytes, password, name, path, stamp, color, signed, office}. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
+/** Dateien: {bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
 export const sources = {}
 /** Unveränderliches je Seite: {page, width, height, widgets, blank, thumb, number}, dazu `spots` (offene Stellen, fehlt bis zur Suche) und `kept` (leere Seite soll offen bleiben) */
 export const facts = new Map()
 
-let past = [], future = [], saved = {}, listener = () => {}, ready = () => {}
+let past = [], future = [], saved = {}, listener = () => {}, ready = () => {}, refuse = () => {}
 const snapshot = () => ({ parts: state.parts, password: state.password })
 export const isDirty = () => state.parts.length > 0 && (state.parts !== saved.parts || state.password !== saved.password)
 
 export const onChange = (fn) => { listener = fn }
 /** Vorschau oder offene Stellen einer einzelnen Seite sind da. Das zeichnet nur diese Seite neu, nicht alles. */
 export const onReady = (fn) => { ready = fn }
+/** Eine Änderung an einem schreibgeschützten PDF wurde abgewiesen. */
+export const onRefused = (fn) => { refuse = fn }
 export const pageKnown = (id) => { if (pageById(id)) ready(id) }
 export const changed = () => { setDirty(isDirty()); listener() }
 export const pages = () => allPages(state.parts)
@@ -32,10 +34,16 @@ export const canUndo = () => past.length > 0
 export const canRedo = () => future.length > 0
 export const markSaved = () => { saved = snapshot(); changed() }
 
+/** Schreibgeschützte PDFs liegen immer allein auf dem Tisch, deshalb genügt die erste Seite. */
+export const isLocked = () => !!sources[pages()[0]?.src]?.locked
+
+/** Liefert false, wenn das PDF schreibgeschützt ist. Schließen geht immer. */
 export function commit(change) {
+  if (isLocked() && change.parts?.length !== 0) { refuse(); return false }
   past = [...past.slice(-99), snapshot()]
   future = []
   apply(change)
+  return true
 }
 export function undo() {
   if (!past.length) return

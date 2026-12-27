@@ -55,8 +55,16 @@ export const onSignature = (fn) => { if (isMacApp) window.runtime.EventsOn('unte
 export function onSignRequest(fn) {
   if (!isMacApp) return
   window.runtime.EventsOn('unterschreiben', (files) => fn(files.map(file)))
+}
+/** Dateien, die per Doppelklick oder „Öffnen mit“ kommen. Meldet zugleich, dass die Oberfläche zuhört, muss also als Letztes kommen. */
+export function onOpened(fn) {
+  if (!go()) return
+  window.runtime.EventsOn('geoeffnet', (files) => fn(files.map(file)))
   go().Ready()
 }
+/** Ist PaperSkip das Standardprogramm für PDFs? Im Browser null, unter Windows immer false. */
+export const isDefault = async () => (go() ? go().IsDefault() : null)
+export const makeDefault = () => go().MakeDefault()
 /** Befehle aus dem Mac-Menü „Ablage“. */
 export const onCommand = (fn) => { if (isMacApp) window.runtime.EventsOn('befehl', fn) }
 export const setMenu = (open, document) => { if (isMacApp) go().SetMenu(open, document) }

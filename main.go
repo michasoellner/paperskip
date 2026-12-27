@@ -20,6 +20,11 @@ var assets embed.FS
 
 func main() {
 	app := &App{}
+	if runtime.GOOS == "windows" { // Doppelklick und „Öffnen mit“, macOS meldet Dateien über OnFileOpen
+		for _, path := range os.Args[1:] {
+			app.open(path)
+		}
+	}
 
 	// Browserdaten gehören auf Terminalservern nicht ins wandernde Benutzerprofil.
 	cache, err := os.UserCacheDir()
@@ -46,7 +51,7 @@ func main() {
 		OnBeforeClose:    app.beforeClose,
 		Bind:             []any{app},
 		Menu:             appMenu,
-		Mac:              &mac.Options{TitleBar: mac.TitleBarHiddenInset()},
+		Mac:              &mac.Options{TitleBar: mac.TitleBarHiddenInset(), OnFileOpen: app.open},
 		Windows: &windows.Options{
 			WebviewUserDataPath: filepath.Join(cache, "PaperSkip"),
 			Theme:               windows.SystemDefault,

@@ -53,25 +53,25 @@
                 </array>
             </dict>
         </array>
-        {{if .Info.FileAssociations}}
         <key>CFBundleDocumentTypes</key>
         <array>
-          {{range .Info.FileAssociations}}
-          <dict>
-            <key>CFBundleTypeExtensions</key>
-            <array>
-              <string>{{.Ext}}</string>
-            </array>
-            <key>CFBundleTypeName</key>
-            <string>{{.Name}}</string>
-            <key>CFBundleTypeRole</key>
-            <string>{{.Role}}</string>
-            <key>CFBundleTypeIconFile</key>
-            <string>{{.IconName}}</string>
-          </dict>
-          {{end}}
+            <dict>
+                <key>CFBundleTypeName</key>
+                <string>Dokument</string>
+                <key>CFBundleTypeRole</key>
+                <string>Editor</string>
+                <key>LSHandlerRank</key>
+                <string>Alternate</string><!-- „Öffnen mit“ ja, von selbst zum Standardprogramm werden nein -->
+                <key>LSItemContentTypes</key>
+                <array>
+                    <string>com.adobe.pdf</string>
+                    <string>org.openxmlformats.wordprocessingml.document</string>
+                    <string>org.openxmlformats.wordprocessingml.document.macroenabled</string>
+                    <string>org.openxmlformats.spreadsheetml.sheet</string>
+                    <string>org.openxmlformats.spreadsheetml.sheet.macroenabled</string>
+                </array>
+            </dict>
         </array>
-        {{end}}
         {{if .Info.Protocols}}
         <key>CFBundleURLTypes</key>
         <array>

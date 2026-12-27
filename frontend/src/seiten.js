@@ -4,7 +4,7 @@ import { removePages, shiftPages } from './table.js'
 
 export function remove(ids, message) {
   if (!ids.size) return
-  commit({ parts: removePages(state.parts, ids) })
+  if (!commit({ parts: removePages(state.parts, ids) })) return
   toast(message ?? (ids.size === 1 ? 'Seite entfernt.' : `${ids.size} Seiten entfernt.`), { label: 'Rückgängig', run: undo })
 }
 export function shift(ids, step) {

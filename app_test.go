@@ -204,3 +204,16 @@ func TestFileMenuMatchesInterface(t *testing.T) {
 		}
 	}
 }
+
+// Vor dem Start der Oberfläche und in schneller Folge gemeldete Dateien kommen zusammen und nur einmal an.
+func TestFilesFromSystemArriveTogether(t *testing.T) {
+	app := &App{}
+	app.open("a.pdf")
+	app.open("b.pdf")
+	if got := strings.Join(app.collect(), " "); got != "a.pdf b.pdf" {
+		t.Fatalf("angekommen: %q", got)
+	}
+	if got := app.collect(); len(got) != 0 {
+		t.Fatalf("doppelt angekommen: %q", got)
+	}
+}

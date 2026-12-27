@@ -2,11 +2,11 @@ import { $, button, emblem, h, keyOf, swap } from './dom.js'
 import { isSaved, pickFiles } from './dateien.js'
 import { dropFlag, fill, goOn, pickedItem, spotNow, spotState, taking, writingNow } from './editor.js'
 import { libraryState, listOf } from './library.js'
-import { closeTool, formular, fromDevice, hint, passwort, properties, signatures, stamps, startText, waiting } from './panels.js'
+import { closeTool, formular, fromDevice, hint, passwort, properties, readOnly, signatures, stamps, startText, waiting } from './panels.js'
 import { chosenButtons, cutButtons } from './register.js'
 import { sentence } from './satz.js'
 import { blankPages, remove, removeBlank } from './seiten.js'
-import { changed, facts, pages, state } from './store.js'
+import { changed, facts, isLocked, pages, state } from './store.js'
 
 // Gestaltung „Aufgeräumter Tisch“: unten eine feste Leiste. Links steht neben dem Icon der nächste Schritt, rechts liegen
 // die Werkzeuge oder der Inhalt des geöffneten. Die Inhalte sind dieselben Abschnitte wie im Schreibzeug.
@@ -32,11 +32,11 @@ export function renderDesk() {
   renderWords()
   renderAside()
   const tool = openTool(), chosen = [...state.selected].join()
-  const key = [tool, state.hand, state.writes, state.spot, state.password, state.busy, hint, libraryState(), chosen, !state.open, state.parts]
+  const key = [isLocked(), tool, state.hand, state.writes, state.spot, state.password, state.busy, hint, libraryState(), chosen, !state.open, state.parts]
   if (drawn?.length === key.length && key.every((v, i) => v === drawn[i])) return
   drawn = key
   document.body.classList.toggle('schneidet', tool === 'cut')
-  swap(tray, tool ? [contents[tool](), h('span', { class: 'dehner' }), button('x', 'Werkzeug schließen', (e) => close(e.detail === 0), { only: true, class: 'zu' })]
+  swap(tray, isLocked() ? readOnly() : tool ? [contents[tool](), h('span', { class: 'dehner' }), button('x', 'Werkzeug schließen', (e) => close(e.detail === 0), { only: true, class: 'zu' })]
     : state.selected.size ? h('section', { class: 'auswahl' }, chosenButtons()) : groups())
 }
 
@@ -98,7 +98,7 @@ export function renderWords() {
   if (!state.desk || !words.isConnected) return
   const list = pages(), next = spotNow(), pageOf = (page) => list.indexOf(page) + 1, saved = isSaved(), { left, filled } = spotState()
   const [text, ...names] = sentence({
-    busy: state.busy, writing: writingNow(), writes: state.writes, hand: state.hand && (state.hand.field ? 'field' : state.hand.kind),
+    busy: state.busy, locked: isLocked(), writing: writingNow(), writes: state.writes, hand: state.hand && (state.hand.field ? 'field' : state.hand.kind),
     tool: openTool(), hint: hint?.[0], waiting: !!waiting(), signs: listOf('sign').length, chosen: state.selected.size, picked: pickedItem()?.type, saved,
     open: list.findIndex((p) => p.id === state.open) + 1, count: list.length, blank: blankPages().filter((p) => !facts.get(p.id).kept).map(pageOf),
     spot: next && { page: pageOf(next.page), name: next.spot.name, sign: next.spot.field === 'sign' }, left, filled,

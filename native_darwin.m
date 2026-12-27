@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import <Quartz/Quartz.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <dlfcn.h>
 #import <objc/message.h>
 #import "native_darwin.h"
@@ -25,6 +26,25 @@ void setMenu(bool open, bool document) {
 		NSArray<NSMenuItem *> *items = [NSApp.mainMenu itemWithTitle:@"Ablage"].submenu.itemArray;
 		for (NSMenuItem *item in items) item.enabled = item == items.firstObject ? open : document;
 	});
+}
+
+// ---------- Standardprogramm für PDFs ----------
+
+bool isDefault(void) {
+	NSURL *app = [NSWorkspace.sharedWorkspace URLForApplicationToOpenContentType:UTTypePDF];
+	return app && [[NSBundle bundleWithURL:app].bundleIdentifier isEqual:NSBundle.mainBundle.bundleIdentifier];
+}
+
+/// Wartet auf die Antwort von macOS, darf also nicht im Hauptthread laufen.
+bool makeDefault(void) {
+	__block bool done = false;
+	dispatch_semaphore_t answered = dispatch_semaphore_create(0);
+	[NSWorkspace.sharedWorkspace setDefaultApplicationAtURL:NSBundle.mainBundle.bundleURL toOpenContentType:UTTypePDF completionHandler:^(NSError *error) {
+		done = !error;
+		dispatch_semaphore_signal(answered);
+	}];
+	dispatch_semaphore_wait(answered, DISPATCH_TIME_FOREVER);
+	return done;
 }
 
 // ---------- Unterschrift von iPhone oder iPad ----------

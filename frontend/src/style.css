@@ -169,9 +169,14 @@ body:not(.uebersicht) .teil > header { display: grid; gap: var(--a2); margin: 0 
 body:not(.uebersicht) .teil > header button { order: -1; justify-self: start; }
 body:not(.uebersicht) .mehr { display: contents; }
 
+.nur-lesen :is(.schere, .haken, .weg) { visibility: hidden; } /* der Abstand bleibt */
+.nur-lesen :is(.ordnen, .dazu) { display: none !important; }
+.nur-lesen .papier { touch-action: auto; }
+
 /* Übersicht */
 /* Maße hier stehen auch in register.js, cardWidth. Der Rollbalken ist fest eingeplant, sonst bricht unter Windows die Zeile um. */
 .uebersicht #register { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: var(--a5); overflow-y: scroll; padding: 0 var(--a5) var(--a6); background: var(--grund); }
+.nur-lesen.uebersicht #register { padding-top: var(--a5); } /* ohne die Leiste darüber */
 .seitenleiste { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2); flex: 1 0 100%; padding: var(--a3) 0; background: var(--grund); }
 .seitenleiste strong { padding-right: var(--a3); }
 .seitenleiste button { text-align: left; white-space: normal; } /* bricht erst um, wenn einer allein breiter ist als die Übersicht */

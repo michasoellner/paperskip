@@ -59,5 +59,5 @@ export function openIntro() {
   next.focus()
 }
 
-/** Wer mitten in der Einführung eine Datei ablegt, will anfangen. */
-export const leaveIntro = () => { if ($('#frage .einfuehrung')) $('#frage').close() }
+/** Wer mitten in der Einführung oder in den Einstellungen eine Datei öffnet, will anfangen. */
+export const leaveIntro = () => { if ($('#frage').open && $('#frage :is(.einfuehrung, .reiter)')) $('#frage').close() }

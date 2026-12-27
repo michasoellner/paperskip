@@ -11,6 +11,7 @@ test('was gerade läuft, geht allem anderen vor', () => {
   assert.deepEqual(say({ hand: 'sign', tool: 'sign', spot, left: 2 }), ['Klick auf die Linie, an der du unterschreibst.'])
   assert.deepEqual(say({ tool: 'sign', hint: 'Sucht …', signs: 2 }), ['Sucht …'])
   assert.match(say({ tool: 'sign', waiting: true, signs: 0 })[0], /landet gleich/)
+  assert.match(say({ locked: true, blank: [3], tool: 'sign' })[0], /Nur zum Lesen/)
 })
 test('jedes Werkzeug und alles in der Hand hat einen Satz', () => {
   for (const tool of ['sign', 'stamp', 'cut', 'form', 'lock']) assert.ok(say({ tool })[0])

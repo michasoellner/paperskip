@@ -5,7 +5,7 @@ import { fitPages, pageWidth } from './geometry.js'
 import { itemElement, placeImage } from './items.js'
 import { blankPages, remove, removeBlank, shift } from './seiten.js'
 import { openSpots, spotStyle } from './stellen.js'
-import { changed, commit, facts, pages, sources, state, titleOf } from './store.js'
+import { changed, commit, facts, isLocked, pages, sources, state, titleOf } from './store.js'
 import { cutBefore, cutEverywhere, joinWithPrevious, movePages, updatePage } from './table.js'
 
 // Die Seiten als Karten: neben der Mappe eine schmale Spalte, in der Übersicht über die ganze Breite.
@@ -138,7 +138,7 @@ export function renderRegister(still = false) {
   let index = 0
   if (over) renderBar()
   swap(root, [
-    over && !state.desk && bar,
+    over && !state.desk && !isLocked() && bar,
     ...state.parts.map((part, i) => h('section', { class: `teil${many ? ' einzeln' : ''}` },
       many && h('header', {},
         h('input', {
@@ -181,6 +181,7 @@ function animate(before) {
 }
 
 function toggle(id) {
+  if (isLocked()) return // Auswählen dient nur dem Ändern
   state.tool = null // auf dem Tisch macht das Werkzeug den Knöpfen für die Auswahl Platz
   state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id)
   changed()
@@ -248,7 +249,7 @@ function across(id, step) {
 // ---------- Seiten ziehen ----------
 
 function startDrag(e, id) {
-  if (e.button || state.hand) return
+  if (e.button || state.hand || isLocked()) return
   const from = { x: e.clientX, y: e.clientY }, column = !isOverview()
   let ghost, target, scroller, edge = 0
   const ids = state.selected.has(id) ? new Set(state.selected) : new Set([id])

@@ -5,7 +5,7 @@ import { finishText, openEditor } from './editor.js'
 import { initLibrary } from './library.js'
 import { signNow } from './panels.js'
 import { findSpots, openPdf, preview, readPage } from './render.js'
-import { base, changed, commit, facts, fileOf, isDirty, marksOf, markSaved, newNameOf, officeKind, pageKnown, pages, setFile, sources, state, titleOf, undo } from './store.js'
+import { base, changed, commit, facts, fileOf, isDirty, isLocked, marksOf, markSaved, newNameOf, officeKind, pageKnown, pages, setFile, sources, state, titleOf, undo } from './store.js'
 import { isPlain, pictureOf } from './text.js'
 import { uid } from './table.js'
 
@@ -23,13 +23,14 @@ $('#dateien').addEventListener('change', (e) => { addFiles([...e.target.files]);
 export async function addFiles(files) {
   if (!files.length || state.busy) return
   leaveIntro()
+  if (isLocked() && !(await unlock())) return // dazulegen ist auch eine Änderung
   state.busy = 'Öffnet …'
   changed()
   const notes = [], wasEmpty = !state.parts.length, known = new Set(pages().map((p) => p.id))
   for (const file of files) {
     progress(`Öffnet „${file.name}“ …`)
     try {
-      const note = await addFile(file)
+      const note = await addFile(file, wasEmpty && files.length === 1)
       if (note) notes.push(note)
     } catch (error) {
       console.error(error)
@@ -45,7 +46,7 @@ export async function addFiles(files) {
   if (notes.length) problem(notes.join('\n'))
 }
 
-async function addFile(file) {
+async function addFile(file, alone) {
   const old = /\.(doc|xls)$/i.exec(file.name)?.[1].toLowerCase()
   if (old) throw new Error(`„${file.name}“ ist im alten Office-Format. Bitte in ${old === 'doc' ? 'Word' : 'Excel'} als .${old}x sichern.`)
   const kind = officeKind(file.name)
@@ -55,8 +56,9 @@ async function addFile(file) {
   let bytes = original, fields = [], spots
   if (kind === 'word') ({ pdf: bytes, fields, spots } = await (await import('./word.js')).docxToPdf(original))
   if (kind === 'excel') ({ pdf: bytes, fields, spots } = await (await import('./excel.js')).xlsxToPdf(original))
-  const opened = await openPdf(file.name, bytes)
+  const opened = await openPdf(file.name, bytes, alone)
   if (!opened) return null
+  const { locked, noPrint, noCopy } = opened
 
   const src = uid()
   const added = []
@@ -71,7 +73,7 @@ async function addFile(file) {
   // Das steht in digital signierten Dateien immer im Klartext.
   const signed = new TextDecoder('latin1').decode(original).includes(kind ? '_xmlsignatures/' : '/ByteRange')
   const office = kind && { kind, bytes: original, spots, items: added.map((p) => p.items) }
-  sources[src] = { bytes, password: opened.password, name: file.name, path: file.path, stamp: file.stamp, office, signed, color: tape[Object.keys(sources).length % tape.length] }
+  sources[src] = { bytes, password: opened.password, name: file.name, path: file.path, stamp: file.stamp, office, signed, locked, noPrint, noCopy, color: tape[Object.keys(sources).length % tape.length] }
 
   const parts = state.parts.length
     ? state.parts.map((p, i) => (i === state.parts.length - 1 ? { ...p, pages: [...p.pages, ...added] } : p))
@@ -79,12 +81,27 @@ async function addFile(file) {
   const keeps = opened.password && !opened.restricted
   commit({ parts, password: state.password ?? (keeps ? opened.password : null) })
   for (const page of added) preview(facts.get(page.id)).then(() => pageKnown(page.id), console.error)
-  for (const page of added) findSpots(facts.get(page.id), page.items).catch(console.error).then(() => pageKnown(page.id))
+  if (locked) { for (const page of added) facts.get(page.id).spots = []; return } // das Schreibzeug sagt, was los ist
+  searchSpots(added)
 
   if (signed) return `„${file.name}“ ist digital signiert. In der gesicherten Datei gilt diese Signatur nicht mehr.`
   if (kind) return `Unterschrift, Stempel und Text sichert PaperSkip in die ${kind === 'word' ? 'Word' : 'Excel'}-Datei, alles andere als PDF.`
   if (opened.restricted) return 'Der Änderungsschutz ist aufgehoben und fehlt in der gesicherten Datei.'
   if (keeps) return 'Das Passwort bleibt erhalten. Entfernen geht unter „Passwort“.'
+}
+
+const searchSpots = (list) => { for (const page of list) findSpots(facts.get(page.id), page.items).catch(console.error).then(() => pageKnown(page.id)) }
+
+/** Gibt ein schreibgeschütztes PDF zum Bearbeiten frei. Liefert false, wenn das Besitzer-Passwort fehlt. */
+export async function unlock() {
+  const source = sources[pages()[0].src], opened = await openPdf(source.name, source.bytes)
+  if (!opened) return false
+  opened.doc.loadingTask.destroy() // gebraucht wird nur das Passwort, die Seiten sind schon da
+  Object.assign(source, { password: opened.password, locked: false, noPrint: false, noCopy: false })
+  searchSpots(pages())
+  changed()
+  problem('Du kannst das PDF jetzt bearbeiten. In der gesicherten Datei fehlt der Änderungsschutz.')
+  return true
 }
 
 // ---------- Sichern, drucken, verschicken ----------
@@ -108,6 +125,7 @@ async function working(label, failure, job) {
 }
 
 async function build(list, password = state.password) {
+  if (isLocked()) return sources[list[0].src].bytes // unverändert weitergeben
   const { buildPdf } = await import('./build.js')
   const drawn = (item, f) => (item.type === 'text' && !isPlain(item.text) ? pictureOf(item, f) : item)
   return buildPdf({ sources, password, pages: list.map((p) => {
@@ -131,6 +149,7 @@ function saved(message) {
 export async function save(ask) {
   finishText()
   if (!state.parts.length || state.busy) return
+  if (isLocked()) return toast('Hier gibt es nichts zu sichern, das PDF ist nur zum Lesen offen.')
   if (state.parts.length > 1) return working('Sichert …', 'Sichern hat nicht geklappt', async () => {
     const dir = await pickFolder()
     if (!dir) return
@@ -185,12 +204,12 @@ export async function save(ask) {
   })
 }
 
-export const print = () => working('Druckt …', 'Drucken hat nicht geklappt', async () => {
+export const print = () => (sources[pages()[0]?.src]?.noPrint ? problem('In diesem PDF ist das Drucken gesperrt. Mit dem Besitzer-Passwort geht es.') : working('Druckt …', 'Drucken hat nicht geklappt', async () => {
   const bytes = await build(pages(), null)
   if (isMacApp) return printNative(titleOf(state.parts[0]), bytes)
   const { printInBrowser } = await import('./print.js')
   await printInBrowser(bytes)
-})
+}))
 
 export const mail = () => working('Hängt an …', 'Die E-Mail ließ sich nicht öffnen', async () => {
   const files = []
@@ -217,18 +236,33 @@ export async function goHome() {
   if (await clearTable('Für die Startseite wird das Dokument geschlossen.')) toast('Dokument geschlossen.', { label: 'Wieder öffnen', run: undo })
 }
 
-// ---------- „Mit PaperSkip unterschreiben“ aus dem Finder ----------
+// ---------- Dateien vom System ----------
+
+/** Macht Platz für eine Datei, die von außen kommt. `again` sagt, was nachher noch einmal zu tun ist, wenn es gerade nicht geht. */
+async function makeRoom(file, again) {
+  if (!file) return problem('Die Datei ist nicht mehr da.')
+  leaveIntro()
+  if (state.busy || $('#frage').open) return problem(`Hier ist noch etwas offen. Schließ es ab und ${again}.`)
+  return clearTable(`Für „${file.name}“ wird das offene Dokument geschlossen.`)
+}
+
+/** Doppelklick oder „Öffnen mit“: gleich zum Lesen aufschlagen. */
+export async function openFromSystem(files) {
+  if (!(await makeRoom(files[0], 'öffne die Datei dann noch einmal'))) return
+  await addFiles(files)
+  if (pages().length) openEditor(pages()[0].id)
+}
+
+// „Mit PaperSkip unterschreiben“ aus dem Finder
 
 const libraryReady = initLibrary().catch((error) => { console.error(error); problem('Die hinterlegten Stempel ließen sich nicht laden.') }).finally(changed)
 
 export async function signFile([file, ...more]) {
-  if (!file) return problem('Die Datei ist nicht mehr da.')
-  leaveIntro()
-  if (state.busy || $('#frage').open) return problem('Hier ist noch etwas offen. Schließ es ab und wähl im Finder noch einmal „Mit PaperSkip unterschreiben“.')
-  if (!(await clearTable(`Für „${file.name}“ wird das offene Dokument geschlossen.`))) return
+  if (!(await makeRoom(file, 'wähl im Finder noch einmal „Mit PaperSkip unterschreiben“'))) return
   await libraryReady
   await addFiles([file])
   if (!pages().length) return // den Grund hat addFiles schon gemeldet
+  if (isLocked() && !(await unlock())) return
   signNow()
   if (more.length) problem(`Bitte eine Datei nach der anderen. Geöffnet ist „${file.name}“.`)
 }

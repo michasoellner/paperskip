@@ -1,3 +1,4 @@
+import { isDefault, isMacApp, makeDefault } from './backend.js'
 import { $, button, emblem, h, openSheet } from './dom.js'
 import { openIntro } from './einfuehrung.js'
 import { changes, faq, info } from './hilfe.js'
@@ -24,6 +25,32 @@ const designs = [
   ['tisch', 'Aufgeräumter Tisch', 'Alle Seiten im Blick, die Werkzeuge unten. Unten links steht der nächste Schritt.'],
 ]
 
+/** PDFs per Doppelklick öffnen. Im Browser bleibt der Abschnitt weg. */
+function opening() {
+  const box = h('section', { hidden: true })
+  const show = async (focus) => {
+    const already = await isDefault()
+    if (already === null) return
+    const failed = h('p', { class: 'fehler', role: 'alert' })
+    box.replaceChildren(h('p', { class: 'hinweis' }, 'PDFs per Doppelklick öffnen'), ...(already ? [
+      h('p', {}, 'PaperSkip ist dein Standardprogramm für PDFs. Ändern kannst du das im Finder: Datei anklicken, „Ablage“, „Informationen“, „Öffnen mit“.'),
+    ] : [
+      h('p', {}, isMacApp ? 'Im Finder steht PaperSkip schon unter „Öffnen mit“. Als Standardprogramm öffnet es PDFs auch per Doppelklick.'
+        : 'Ein Klick meldet PaperSkip bei Windows an und öffnet die Windows-Einstellungen. Wähl es dort für .pdf aus. Liegt PaperSkip.exe später in einem anderen Ordner, klick hier noch einmal.'),
+      button(null, 'Als Standardprogramm festlegen', async () => {
+        try { await makeDefault() } catch (error) { failed.textContent = error?.message ?? error; return }
+        if (isMacApp) show(true)
+      }, { class: 'ruhig' }), failed,
+    ]))
+    box.hidden = false
+    if (focus) $('#bereich').focus() // der gedrückte Knopf ist weg
+  }
+  show()
+  return box
+}
+
+const general = () => [design(), opening()]
+
 function design() {
   const now = state.desk ? 'tisch' : 'mappe'
   return h('fieldset', { class: 'gestaltungen' }, h('legend', {}, 'So sieht PaperSkip aus'), designs.map(([name, title, text]) => {
@@ -34,7 +61,7 @@ function design() {
   }))
 }
 
-const areas = [['Gestaltung', design], ['FAQ', faq], ['Änderungen', changes], ['Info', info]]
+const areas = [['Allgemein', general], ['FAQ', faq], ['Änderungen', changes], ['Info', info]]
 
 export function openSettings() {
   const panel = h('div', { class: 'bereich', id: 'bereich', role: 'tabpanel', tabIndex: 0 })

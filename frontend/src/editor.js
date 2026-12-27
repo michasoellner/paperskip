@@ -8,7 +8,7 @@ import { detect, drawLarge } from './render.js'
 import { blankPages, remove, removeBlank } from './seiten.js'
 import { isFilled, isMain, nextOpen, openSpots, signBox, spotStyle } from './stellen.js'
 import { boxOf, newText } from './text.js'
-import { changed, commit, facts, pageById, pages, state, undo } from './store.js'
+import { changed, commit, facts, isLocked, pageById, pages, state, undo } from './store.js'
 import { uid, updatePage } from './table.js'
 
 // Größe neuer Felder in Punkten, wenn man nur klickt statt zu ziehen
@@ -288,7 +288,7 @@ function sheetOf(id) {
 function renderSheet(page, index, count) {
   const s = sheetOf(page.id), f = facts.get(page.id), scale = scaleFor(f)
   if (grabbing) return
-  const folded = !state.desk && !!f.blank && !f.kept && !page.items.length && count > 1 && writing?.page !== page.id
+  const locked = isLocked(), folded = !locked && !state.desk && !!f.blank && !f.kept && !page.items.length && count > 1 && writing?.page !== page.id
   if (s.scale !== scale || s.folded !== folded) {
     s.scale = scale
     s.folded = folded
@@ -298,7 +298,7 @@ function renderSheet(page, index, count) {
   }
   if (f.thumb && s.thumb !== f.thumb) { s.thumb = f.thumb; s.el.style.backgroundImage = `url(${f.thumb})` }
   const pick = page.items.find((i) => i.id === picked)
-  const key = [page.items, scale, folded, pick, writing?.page === page.id && writing.item.id, f.spots, index, count, folded && blankPages().length, state.desk]
+  const key = [page.items, scale, folded, pick, writing?.page === page.id && writing.item.id, f.spots, index, count, folded && blankPages().length, state.desk, locked]
   if (s.key && key.every((v, i) => v === s.key[i])) return
   s.key = key
   s.el.setAttribute('role', 'group')
@@ -312,6 +312,7 @@ function renderSheet(page, index, count) {
       button(null, 'Beschreiben', () => { f.kept = true; changed() }))
   }
   s.layer.hidden = s.flags.hidden = folded
+  s.layer.inert = locked
   // Die Leiste folgt im Dokument direkt auf ihr Element, damit Tab von dort hineinführt. Felder haben alles in den Eigenschaften.
   swap(s.layer, page.items.filter((i) => i.id !== writing?.item.id).map((item) => [interactive(item, scale, f), item === pick && item.type !== 'field' && handles(item, s, f)]))
   if (f.spots) { s.flags.classList.toggle('neu', !s.flagged); s.flagged = true } // nur beim ersten Mal stecken sie sich hinein

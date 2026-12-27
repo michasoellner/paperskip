@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/menu/keys"
@@ -23,6 +24,8 @@ type App struct {
 	dirty   atomic.Bool
 	mu      sync.Mutex
 	granted []string
+	waiting []string // vom System übergeben, aber noch nicht bei der Oberfläche
+	ready   bool     // die Oberfläche hört zu
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -34,7 +37,10 @@ func (a *App) startup(ctx context.Context) {
 }
 
 // Ready ruft die Oberfläche, sobald sie zuhört. Wails' eigenes OnDomReady kommt früher, dann gingen Aufträge aus dem Finder beim Start verloren.
-func (a *App) Ready() { setupNative(a) }
+func (a *App) Ready() {
+	setupNative(a)
+	time.AfterFunc(gather, a.handOver)
+}
 
 // fileCommands sind die Einträge im Mac-Menü „Ablage“. Den Befehl führt die Oberfläche aus, siehe commands in main.js.
 var fileCommands = []struct {

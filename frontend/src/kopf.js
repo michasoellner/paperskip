@@ -4,7 +4,7 @@ import { openSettings } from './einstellungen.js'
 import { finishText, goOn, openEditor, spotState } from './editor.js'
 import { fitInput } from './register.js'
 import { renderWords } from './tisch.js'
-import { canRedo, canUndo, changed, commit, facts, fileOf, pageById, pages, redo, state, titleOf, undo } from './store.js'
+import { canRedo, canUndo, changed, commit, facts, fileOf, isLocked, pageById, pages, redo, state, titleOf, undo } from './store.js'
 
 let lastOpen = null
 function toggleOverview() {
@@ -18,7 +18,7 @@ function toggleOverview() {
 export function renderHead() {
   const any = pages().length > 0, many = state.parts.length > 1, disabled = !!state.busy
   const settings = button('settings', 'Einstellungen', openSettings, { only: true, title: `Einstellungen (${keyOf(',')})` })
-  $('#stand').hidden = $('#sichern').hidden = !any
+  $('#stand').hidden = $('#sichern').hidden = !any || isLocked()
   renderStand()
   if (!any) { swap($('#tun'), settings); return swap($('#datei'), h('strong', {}, 'PaperSkip')) }
   const [part] = state.parts
@@ -26,7 +26,7 @@ export function renderHead() {
     button('home', 'Startseite', goHome, { class: 'knapp', title: `Zurück zur Startseite (${keyOf('W')})`, 'aria-label': 'Startseite', disabled }),
     button('grid', 'Übersicht', toggleOverview, { class: 'knapp', title: state.open ? 'Alle Seiten nebeneinander' : 'Zurück zur Seite', 'aria-label': 'Übersicht', 'aria-pressed': String(!state.open) }),
     many ? h('span', { class: 'titel' }, `${state.parts.length} Dateien`) : fitInput(h('input', {
-      class: 'titel', id: 'dateiname', value: titleOf(part), title: titleOf(part), 'aria-label': 'Dateiname', spellcheck: false,
+      class: 'titel', id: 'dateiname', value: titleOf(part), title: titleOf(part), 'aria-label': 'Dateiname', spellcheck: false, readOnly: isLocked(),
       onchange: (e) => commit({ parts: [{ ...part, title: e.target.value.trim() }] }),
       onkeydown: (e) => { if (e.key === 'Enter') e.target.blur() },
     })),

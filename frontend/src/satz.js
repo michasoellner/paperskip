@@ -1,7 +1,8 @@
 /** Der Satz in der Leiste auf dem Tisch: [Satz, ...Namen der Knöpfe dazu]. Erst was gerade läuft, dann was als Nächstes kommt.
  *  open, blank und spot.page sind Seitenzahlen ab 1, open ist 0 in der Übersicht. */
-export function sentence({ busy, writing, writes, hand, tool, hint, waiting, signs, chosen, picked, saved, open, count, blank, spot, left, filled }) {
+export function sentence({ busy, locked, writing, writes, hand, tool, hint, waiting, signs, chosen, picked, saved, open, count, blank, spot, left, filled }) {
   if (busy) return [busy]
+  if (locked) return ['Nur zum Lesen offen. Zum Bearbeiten brauchst du das Besitzer-Passwort.']
   if (writing) return [writing === 'spot' ? 'Die Eingabetaste führt zur nächsten Stelle.' : 'Die Eingabetaste übernimmt den Text.']
   if (writes) return ['Klick dorthin, wo der Text beginnen soll.']
   if (hand) return [{ field: 'Auf die Seite klicken oder aufziehen. Esc beendet.', sign: 'Klick auf die Linie, an der du unterschreibst.', stamp: 'Klick dorthin, wo der Stempel hin soll.' }[hand]]

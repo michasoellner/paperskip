@@ -2,7 +2,7 @@ package main
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework Cocoa -framework Quartz
+#cgo LDFLAGS: -framework Cocoa -framework Quartz -framework UniformTypeIdentifiers
 #include <stdlib.h>
 #include "native_darwin.h"
 */
@@ -11,6 +11,7 @@ import "C"
 import (
 	"encoding/base64"
 	"errors"
+	"os"
 	"os/exec"
 	"strings"
 	"unsafe"
@@ -31,6 +32,19 @@ func wakeDevices()       { C.wakeDevices() }
 func deviceChoices() int { return int(C.deviceChoices()) }
 func showDevices()       { C.showDevices() }
 func startSketch() bool  { return bool(C.startSketch()) }
+
+func isDefault() bool { return bool(C.isDefault()) }
+
+func makeDefault() error {
+	// Vom Abbild oder frisch aus „Downloads“ gestartet liegt die App an einem Ort, den es später nicht mehr gibt.
+	if exe, _ := os.Executable(); strings.HasPrefix(exe, "/Volumes/") || strings.Contains(exe, "/AppTranslocation/") {
+		return errors.New("Zieh PaperSkip zuerst in den Ordner „Programme“ und starte es von dort.")
+	}
+	if !C.makeDefault() {
+		return errors.New("macOS hat die Änderung nicht übernommen.")
+	}
+	return nil
+}
 
 //export signatureArrived
 func signatureArrived(png *C.char) {

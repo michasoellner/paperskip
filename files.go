@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -29,6 +30,40 @@ func (a *App) OpenFiles() ([]File, error) {
 	})
 	return a.grant(paths), err
 }
+
+const gather = 200 * time.Millisecond
+
+// open nimmt eine Datei an, die per Doppelklick oder „Öffnen mit“ kommt. macOS meldet mehrere einzeln, sie sollen zusammen ankommen.
+func (a *App) open(path string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.waiting = append(a.waiting, path)
+	if a.ready && len(a.waiting) == 1 {
+		time.AfterFunc(gather, a.handOver)
+	}
+}
+
+// collect liefert, was seit dem letzten Mal gekommen ist.
+func (a *App) collect() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	paths := a.waiting
+	a.waiting, a.ready = nil, true
+	return paths
+}
+
+func (a *App) handOver() {
+	if paths := a.collect(); len(paths) > 0 {
+		runtime.WindowUnminimise(a.ctx)
+		runtime.EventsEmit(a.ctx, "geoeffnet", a.grant(paths))
+	}
+}
+
+// IsDefault meldet, ob PDFs per Doppelklick schon in PaperSkip aufgehen. Unter Windows immer false, dort zeigen es die Einstellungen von Windows.
+func (a *App) IsDefault() bool { return isDefault() }
+
+// MakeDefault macht PaperSkip zum Standardprogramm für PDFs. Unter Windows entscheidet das der Benutzer in den Einstellungen, die dafür aufgehen.
+func (a *App) MakeDefault() error { return makeDefault() }
 
 // grant gibt Dateien frei: Nur sie darf die Oberfläche lesen und überschreiben.
 func (a *App) grant(paths []string) []File {
