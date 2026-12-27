@@ -79,6 +79,12 @@ async function look(facts, taken) {
 }
 export const detect = (facts, taken) => oneByOne(() => look(facts, taken))
 
+/** Was auf der Seite gedruckt ist, in Punkten: `spots` Linien und Kästen zum Ausfüllen, `texts` Beschriftungen. Bleibt als `facts.paper` liegen. */
+export const printed = (facts) => (facts.seen ??= oneByOne(() => look(facts, [])).then(async (spots) => {
+  const { page, width, height } = facts
+  facts.paper = { spots: spots.map((s) => ({ ...s, x: s.x * width, y: s.y * height, w: s.w * width, h: s.h * height })), texts: readTexts(await page.getTextContent(), page.getViewport({ scale: 1 })) }
+}))
+
 /** Legt den Text der Seite unsichtbar in `container`, damit man ihn markieren kann. Liefert die Elemente zu den Textstücken. */
 export async function layText(page, content, container, scale) {
   const layer = new pdfjs.TextLayer({ textContentSource: content, container, viewport: page.getViewport({ scale }) })

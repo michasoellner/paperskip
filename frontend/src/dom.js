@@ -49,11 +49,15 @@ import camera from '../node_modules/@tabler/icons/icons/outline/camera.svg?raw'
 import list from '../node_modules/@tabler/icons/icons/outline/list-tree.svg?raw'
 import full from '../node_modules/@tabler/icons/icons/outline/maximize.svg?raw'
 import small from '../node_modules/@tabler/icons/icons/outline/minimize.svg?raw'
+import align from '../node_modules/@tabler/icons/icons/outline/layout-align-left.svg?raw'
+import order from '../node_modules/@tabler/icons/icons/outline/list-numbers.svg?raw'
+import rows from '../node_modules/@tabler/icons/icons/outline/layout-rows.svg?raw'
+import columns from '../node_modules/@tabler/icons/icons/outline/layout-columns.svg?raw'
 
 const icons = {
   plus, scissors, fileOff, forms, signature, stamp, lock, x, check, undo, redo, left, right, zoomIn, zoomOut, trash,
   wand, text, checkbox, select, photo, pencil, typography, letter, copy, grid, link, eye,
-  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info, save, camera, list, full, small,
+  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide, look, file, help, history, info, save, camera, list, full, small, align, order, rows, columns,
 }
 
 export const $ = (selector) => document.querySelector(selector)

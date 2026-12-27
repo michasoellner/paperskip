@@ -7,6 +7,7 @@ export const state = {
   open: null, // aufgeschlagene Seite, null zeigt die Übersicht
   hand: null, // Stempel oder Feldwerkzeug, das auf eine Seite gesetzt werden will
   writes: false, // der nächste Klick auf eine Seite beginnt einen Text
+  order: false, // die Reihenfolge der Formularfelder ist zu sehen und lässt sich anklicken
   busy: false,
   reading: false, // Leseansicht: nur die Seite, ohne Leisten
   desk: false, // Gestaltung „Aufgeräumter Tisch“ statt „Unterschriftsmappe“

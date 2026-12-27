@@ -83,6 +83,7 @@ input[aria-invalid] { border-color: var(--gefahr); }
 .schalter { display: flex; align-items: center; gap: var(--a3); min-height: var(--knopf-klein); }
 .schalter input { appearance: none; flex: none; display: grid; place-items: center; width: 1.125rem; height: 1.125rem; margin: 0; border: var(--strich) solid var(--kante); border-radius: var(--r1); }
 .schalter input:checked { border-color: var(--auswahl); background: var(--auswahl); }
+.schalter input:indeterminate { border-color: var(--auswahl); background: linear-gradient(var(--auswahl), var(--auswahl)) center / 60% 2px no-repeat; }
 .schalter input:checked::before { content: ''; width: 0.3125rem; height: 0.625rem; margin-top: -0.125rem; border: solid var(--auf-auswahl); border-width: 0 2px 2px 0; rotate: 45deg; }
 .klein { font-size: var(--stufe-1); color: var(--text-2); }
 .sprung { position: absolute; z-index: 30; left: var(--a3); top: var(--a3); background: var(--auswahl); color: var(--auf-auswahl); }
@@ -290,13 +291,16 @@ body:not(.uebersicht) .mehr { display: contents; }
 .element img { display: block; width: 100%; height: 100%; }
 .feld { display: flex; align-items: center; overflow: hidden; border: var(--strich) solid var(--feld); border-radius: var(--r1); background: var(--feld-flaeche); color: var(--auf-papier); line-height: 1.2; }
 .feld.pflicht { border-color: var(--pflicht); }
-.feld.text { align-items: flex-start; }
+.feld.mehrzeilig { align-items: flex-start; }
 .feld:is(.check, .sign, .radio) { justify-content: center; }
 .feld.radio { border-radius: var(--rund); }
 .feld .icon { color: var(--feld); }
 .feld .icon, .feld .icon svg { width: 100%; height: 100%; max-height: 2.5rem; }
 .feld.sign .icon { max-width: 1.75rem; opacity: 0.7; }
-.wert { padding: 0.15em 0.3em; white-space: pre-wrap; }
+.wert { padding: 0 0.2em; line-height: 1; white-space: pre; }
+.mehrzeilig .wert { padding: 0.15em 0.2em; line-height: 1.15; white-space: pre-wrap; }
+.probe { visibility: hidden; color: var(--auf-papier-2); }
+.grossblatt :is(.gewaehlt, .entwurf) .probe, .richtet-ein .grossblatt .probe { visibility: visible; }
 /* Gleiche Schrift wie später im PDF */
 .schrift, .schreibfeld { font-family: Arial, Helvetica, sans-serif; font-weight: 400; font-kerning: none; font-variant-numeric: normal; line-height: 1.2; letter-spacing: 0; white-space: pre; color: var(--auf-papier); }
 .fett { font-weight: 700; }
@@ -311,6 +315,20 @@ textarea.schreibfeld { position: absolute; z-index: 6; min-height: 0; padding: 0
 .grossblatt .feld .wert { overflow: hidden; max-height: 100%; }
 .grossblatt .element.gewaehlt { outline: 2px solid var(--feld); outline-offset: 1px; z-index: 2; }
 .entwurf { border-style: dashed; }
+/* Mehrere Felder: Rahmen zum Markieren, Hilfslinien beim Einrasten */
+.auswahlrahmen { position: absolute; z-index: 4; border: var(--strich) dashed var(--feld); background: var(--feld-flaeche); pointer-events: none !important; }
+.hilfslinie { position: absolute; z-index: 4; background: var(--pflicht); pointer-events: none !important; }
+.hilfslinie.hoch { top: 0; bottom: 0; width: var(--strich); }
+.hilfslinie.quer { left: 0; right: 0; height: var(--strich); }
+/* Reihenfolge: Nummern an den Feldern, dazwischen der Weg der Tabulatortaste */
+.sprunglinie { position: absolute; inset: 0; z-index: 3; pointer-events: none !important; }
+.sprunglinie svg { display: block; width: 100%; height: 100%; }
+.sprunglinie path { fill: none; stroke: var(--feld); stroke-width: var(--strich-2); stroke-dasharray: 5 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.nummer { --hoch: clamp(1.125rem, 100% + 0.25rem, var(--knopf-klein)); position: absolute; z-index: 4; left: 0; top: 50%; display: grid; place-items: center; min-width: 1.5rem; height: var(--hoch); padding: 0 var(--a2); border: var(--strich-2) solid var(--feld); border-radius: var(--knopf-klein); background: var(--feld); color: var(--papier); font: var(--fett) var(--stufe-3)/1 var(--form); transform: translate(-50%, -50%); }
+:is(.check, .radio) > .nummer { --hoch: var(--knopf-klein); }
+.nummer.offen { background: var(--papier); color: var(--feld); }
+.ordnet .probe { visibility: hidden !important; }
+.ordnet .grossblatt .element { cursor: pointer; }
 .griff { position: absolute; width: 0.75rem; height: 0.75rem; border: 2px solid var(--feld); border-radius: var(--rund); background: var(--papier); }
 .griff::after { content: ''; position: absolute; inset: -8px; }
 .griff.nw { left: -8px; top: -8px; cursor: nwse-resize; }
@@ -363,7 +381,13 @@ summary { min-height: var(--knopf); padding: var(--a2) 0; border-radius: var(--r
 details[open] > :not(summary) { margin-top: var(--a2); }
 .zeile { display: grid; gap: var(--a2); }
 .zeile label { color: var(--text-2); font-size: var(--stufe-1); }
-.gruppe { display: grid; gap: var(--a3); }
+.gruppe, .feldtafel { display: grid; gap: var(--a3); }
+.feldtafel p { line-height: 1.4; }
+.feldtafel h3 { margin: 0; font: var(--fett) var(--stufe-3)/1.3 var(--form); }
+#zeug details .feldtafel { margin-top: var(--a5); padding-top: var(--a4); border-top: var(--strich) solid var(--trenner); }
+.zu-zweit, .wahl { display: flex; flex-wrap: wrap; gap: var(--a2); }
+#zeug :is(.zu-zweit, .wahl) > button, .eigenschaften :is(.zu-zweit, .wahl) > button { flex: 1 1 auto; width: auto; justify-content: center; gap: var(--a2); padding: 0 var(--a2); }
+.jetzt { min-width: 4.5rem; text-align: center; }
 .kopfzeile { display: flex; align-items: center; justify-content: space-between; }
 #zeug .kopfzeile .ruhig { width: auto; }
 #zeug .kopfzeile .nur-icon { width: var(--knopf); }

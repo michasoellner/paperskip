@@ -91,7 +91,8 @@ test('gleich breit endet vor dem Nachbarn und vor gedrucktem Text', () => {
 
 test('eine Schriftgröße für alle, die auch ins niedrigste Feld passt', () => {
   assert.equal(fitSize(11, [F('a', 0, 0, 10, 14), F('b', 0, 0, 10, 19)]), 11)
-  assert.equal(fitSize(12, [F('a', 0, 0, 10, 13), F('b', 0, 0, 10, 60, { multiline: true })]), 10)
+  assert.equal(fitSize(12, [F('a', 0, 0, 10, 13), F('b', 0, 0, 10, 60, { multiline: true })]), 11)
+  assert.equal(fitSize(11, [F('a', 0, 0, 10, 10)]), 8)
   assert.equal(fitSize(11, [F('a', 0, 0, 10, 6)]), 8)
   assert.deepEqual(commonStyle([{ ...F('a', 0, 0), size: 12 }, { ...F('b', 0, 0), size: 9, font: 'maschine' }, { ...F('c', 0, 0), size: 9, font: 'maschine' }]), { size: 9, font: 'maschine' })
   assert.deepEqual(commonStyle([{ ...F('a', 0, 0), size: 0 }]), { size: 11, font: 'klar' })
@@ -106,4 +107,10 @@ test('einrasten: an Kante und Zeile der Nachbarn, aber nur in der Nähe', () => 
   assert.deepEqual(snap(F('neu', 120, 200), others, near).guides, [])
   const wider = snap(F('neu', 150, 183, 153), others, near, 'se')
   assert.deepEqual([wider.x, wider.w], [150, 150])
+})
+
+test('zweimal aufräumen ändert nichts mehr', () => {
+  const list = [F('a', 130, 66, 250, 26), F('b', 138, 113, 228, 20), F('c', 126, 151, 262, 32), F('d', 133, 203, 58, 22), F('e', 240, 197, 150, 28)], spots = [{ field: 'text', x: 128, y: 70, w: 240, h: 14, line: true }]
+  const once = tidy(list, { spots, size: 14 }), twice = tidy(list.map((i, n) => ({ ...i, ...once[n] })), { spots, size: 14 })
+  assert.deepEqual(twice.map(shape), once.map(shape))
 })

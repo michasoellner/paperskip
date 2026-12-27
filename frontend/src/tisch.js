@@ -1,9 +1,9 @@
 import { $, button, emblem, h, keyOf, swap } from './dom.js'
 import { pickFiles } from './dateien.js'
-import { isWriting, pickedItem, taking } from './editor.js'
+import { isWriting, taking } from './editor.js'
 import { deviceButton } from './geraet.js'
 import { libraryState, listOf } from './library.js'
-import { closeTool, formular, fromDevice, hint, passwort, properties, readOnly, signatures, stamps, startText } from './panels.js'
+import { allFields, closeTool, fieldView, formular, fromDevice, hint, passwort, properties, readOnly, signatures, stamps, startText } from './panels.js'
 import { chosenButtons, cutButtons } from './register.js'
 import { sentence } from './satz.js'
 import { blankPages, removeBlank } from './seiten.js'
@@ -19,11 +19,11 @@ const tray = h('div', {
   class: 'werkzeug',
   onkeydown: (e) => { if (e.key === 'Escape' && openTool()) { e.stopPropagation(); close(true) } },
 })
-const aside = h('div', { class: 'eigenschaften', hidden: true }) // Eigenschaften eines Formularfelds, schwebt rechts über dem Tisch
-let drawn = null, said = null, shown = null // zuletzt Gezeichnetes: Leiste, Satz, Formularfeld
+const aside = h('div', { class: 'eigenschaften', hidden: true }) // Eigenschaften der Formularfelder, schwebt rechts über dem Tisch
+let drawn = null, said = null, shown = null // zuletzt Gezeichnetes: Leiste, Satz, Formularfelder
 
 const openTool = () => {
-  if (state.hand?.field) return 'form'
+  if (state.hand?.field || state.order) return 'form'
   return state.hand?.kind ?? (state.tool === 'cut' && state.open ? null : state.tool)
 }
 
@@ -74,17 +74,19 @@ const groups = () => {
 }
 
 function renderAside() {
-  const item = pickedItem(), field = item?.type === 'field' ? item : null
-  if (field === shown || (field && taking)) return
-  shown = field
-  aside.hidden = !field
-  field ? swap(aside, properties(field)) : aside.replaceChildren()
+  const view = isLocked() ? null : fieldView() ?? (openTool() === 'form' && state.open ? ['all', state.parts] : null)
+  if (view && shown && view.length === shown.length && view.every((v, i) => v === shown[i])) return
+  if (view?.[0] === 'field' && taking) return
+  shown = view
+  const content = view && (view[0] === 'all' ? allFields() : properties(...view))
+  aside.hidden = !content
+  content ? swap(aside, content) : aside.replaceChildren()
 }
 
 /** Neuer Satz nur, wenn sich etwas ändert, denn Screenreader lesen ihn vor. */
 function renderWords() {
   const tool = openTool(), text = sentence({
-    busy: state.busy, locked: isLocked(), writing: isWriting(), writes: state.writes, hand: state.hand && (state.hand.field ? 'field' : state.hand.kind),
+    busy: state.busy, locked: isLocked(), order: state.order, writing: isWriting(), writes: state.writes, hand: state.hand && (state.hand.field ? 'field' : state.hand.kind),
     tool, hint: hint?.[0], stock: listOf(tool).length,
   })
   if (text !== said) words.textContent = said = text

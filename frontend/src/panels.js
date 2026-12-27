@@ -1,11 +1,12 @@
 import { isMacApp, startDevice } from './backend.js'
 import { unlock } from './dateien.js'
 import { $, button, foot, h, keyOf, openSheet, palette, passwordField, pickImage, problem, swap, toast } from './dom.js'
-import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pickedItem, placeCentered, writeAt } from './editor.js'
+import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pickedGroup, pickedItem, placeCentered, startOrder, writeAt } from './editor.js'
 import { openSettings } from './einstellungen.js'
+import { alignFields, chosen, fieldsOf, flagRow, fontRows, nextNumber, removeFields, sameHeight, sameWidth, setNextNumber, sortFields, tidyUp } from './felder.js'
 import { addEntry, imageOf, importImage, inks, keepEntry, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
 import { renderDesk } from './tisch.js'
-import { changed, commit, isLocked, pages, state } from './store.js'
+import { changed, commit, isLocked, pageById, pages, state } from './store.js'
 
 // Das Schreibzeug rechts: immer offen, damit die Seite beim Werkzeugwechsel nie ihre Größe ändert.
 // Auf dem Tisch liegen dieselben Abschnitte einzeln in der Leiste unten, siehe tisch.js.
@@ -17,24 +18,68 @@ let editing = false, scrolled = 0 // Eigenschaften zu sehen, und wohin das Schre
 
 export function renderTools() {
   root.hidden = !pages().length
+  showNames()
   if (root.hidden) state.tool = null
   if (root.hidden || state.desk) { drawn = null; editing = false }
   if (root.hidden) return
   if (state.desk) return renderDesk()
-  const item = pickedItem(), field = item?.type === 'field' && item
+  const field = fieldView()
   // Eingaben nicht wegräumen, während sich nur die Seiten ändern.
-  const key = isLocked() ? ['nur lesen'] : field ? [field, state.hand] : [state.hand, state.writes, state.password, state.busy, hint, libraryState()]
+  const key = isLocked() ? ['nur lesen'] : field ? [...field, state.hand] : [state.hand, state.writes, state.password, state.busy, hint, libraryState(), stylesOf()]
   if (drawn?.length === key.length && key.every((v, i) => v === drawn[i])) return
   drawn = key
   if (field && taking) return
-  root.setAttribute('aria-label', field ? 'Formularfeld' : 'Schreibzeug')
+  root.setAttribute('aria-label', field ? 'Formularfelder' : 'Schreibzeug')
   if (field && !editing) scrolled = root.scrollTop
-  swap(root, ...(field ? [properties(field)] : isLocked() ? [readOnly()] : [signatures(), text(), stamps(), formular(), passwort()]))
+  const fresh = !editing && !field && !root.querySelector('.feldtafel') && unfolded.has('formular')
+  swap(root, ...(field ? [properties(...field)] : isLocked() ? [readOnly()] : [signatures(), text(), stamps(), formular(), passwort()]))
   if (!!field !== editing) root.scrollTop = field ? 0 : scrolled
+  if (fresh) root.querySelector('.feldtafel')?.scrollIntoView({ block: 'nearest' }) // gerade gibt es die ersten Felder
   editing = !!field
 }
 
-export const properties = (field) => h('section', { onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); finishField() } } }, inspector(field))
+/** Was die Eigenschaften gerade zeigen: die Reihenfolge, mehrere markierte Felder oder ein einzelnes. Null: nichts davon. */
+export function fieldView() {
+  const item = pickedItem(), several = pickedGroup()
+  if (state.order) return ['order', pageById(state.open).items, nextNumber(pageById(state.open)), state.open]
+  return several ? ['group', several.ids, state.parts] : item?.type === 'field' ? ['field', item] : null
+}
+export const properties = (view, item) => h('section', { onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); finishField() } } },
+  view === 'order' ? orderPanel(pageById(state.open)) : view === 'group' ? groupPanel(pickedGroup()) : inspector(item))
+
+// ---------- Mehrere Formularfelder und ihre Reihenfolge ----------
+
+const count = (n) => `${n} ${n === 1 ? 'Feld' : 'Felder'}`
+const headed = (title) => h('div', { class: 'kopfzeile' }, h('h2', {}, title), button('check', 'Fertig', finishField, { class: 'ruhig' }))
+const sizeKnobs = (ids, main) => h('div', { class: 'zu-zweit' },
+  button(null, 'Gleich breit', () => sameWidth(ids, main), { class: 'ruhig' }), button(null, 'Gleich hoch', () => sameHeight(ids, main), { class: 'ruhig' }))
+
+const groupPanel = ({ ids, main }) => h('div', { class: 'feldtafel' }, headed(`${count(ids.size)} markiert`),
+  ids.size > 1 ? button('align', 'Ausrichten', () => alignFields(ids, main), { class: 'ruhig' }) : h('p', { class: 'hinweis' }, 'Geh mit der Tabulatortaste weiter und nimm mit der Leertaste weitere dazu.'),
+  ids.size > 1 && sizeKnobs(ids, main), ...fontRows(ids), flagRow(ids, 'Pflichtfeld', 'required'), flagRow(ids, 'Rahmen zeigen', 'frame'),
+  button('trash', 'Felder entfernen', () => { removeFields(ids); root.focus() }, { class: 'gefahr' }))
+
+/** Was sich an den Feldern zeigt, solange keines markiert ist. */
+const stylesOf = () => { const list = chosen(); return `${list.length} ${[...new Set(list.map((i) => `${i.size} ${i.font}`))].sort()}` }
+/** Ohne Auswahl gilt alles für alle Felder. */
+export function allFields() {
+  const n = chosen().length
+  return n > 1 && h('div', { class: 'feldtafel' }, h('h3', {}, `Alle ${n} Felder`),
+    button('align', 'Alles aufräumen', tidyUp, { class: 'ruhig' }), sizeKnobs(null), ...fontRows(null), button('order', 'Reihenfolge', startOrder, { class: 'ruhig' }))
+}
+
+function orderPanel(page) {
+  const n = fieldsOf(page).length, next = nextNumber(page)
+  return h('div', { class: 'feldtafel' }, headed('Reihenfolge'),
+    n ? [
+      h('p', {}, 'So springt die Tabulatortaste von Feld zu Feld.'),
+      h('div', { class: 'zeile', role: 'group', 'aria-label': 'Von selbst sortieren' }, h('span', { class: 'klein' }, 'Von selbst sortieren'),
+        button('rows', 'Zeile für Zeile', () => sortFields(page, 'rows'), { class: 'ruhig' }), button('columns', 'Spalte für Spalte', () => sortFields(page, 'columns'), { class: 'ruhig' })),
+      h('p', {}, h('strong', {}, 'Oder selbst:'), ' Klick die Felder der Reihe nach an.'),
+      h('div', { class: 'zeile' }, h('label', { htmlFor: 'naechste' }, 'Das nächste angeklickte Feld bekommt Nummer'),
+        h('input', { id: 'naechste', type: 'number', min: 1, max: n, value: next, onchange: ({ target }) => setNextNumber(page, target.valueAsNumber) })),
+    ].flat() : h('p', {}, 'Auf dieser Seite gibt es keine Felder.'))
+}
 
 // Auf dem Tisch steht der Satz aus satz.js in der Leiste, Hinweise im Abschnitt entfallen dort.
 const say = (message) => !state.desk && h('p', { class: 'hinweis', role: 'status' }, message)
@@ -48,6 +93,7 @@ const fold = (name, title, ...children) => (state.desk ? h('section', {}, h('h2'
   open: unfolded.has(name), ontoggle: ({ target }) => {
     if (target.open && !unfolded.has(name)) target.scrollIntoView({ block: 'nearest' }) // sonst klappt es unterhalb des Fensters auf
     target.open ? unfolded.add(name) : unfolded.delete(name)
+    showNames()
   },
 }, h('summary', { 'data-k': title }, title), ...children)))
 const put = 'Klick jetzt auf die Stelle im Dokument. Esc beendet.'
@@ -259,6 +305,9 @@ function drawPad() {
 
 // ---------- Formular ----------
 
+/** Wer Formularfelder einrichtet, sieht in den leeren ihren Namen, in ihrer Schrift und Größe. */
+export const showNames = () => document.body.classList.toggle('richtet-ein', state.desk ? state.tool === 'form' || !!state.hand?.field : unfolded.has('formular'))
+
 export function formular() {
   if (state.hand?.field) unfolded.add('formular')
   return fold('formular', 'Ausfüllbar machen',
@@ -271,7 +320,8 @@ export function formular() {
         state.hand = off ? null : { field }
         state.writes = false
         changed()
-      }, { class: 'breit', 'aria-pressed': String(state.hand?.field === field) }))))
+      }, { class: 'breit', 'aria-pressed': String(state.hand?.field === field) }))),
+    !state.desk && allFields())
 }
 
 // ---------- Passwort ----------
@@ -295,6 +345,6 @@ export function passwort() {
 /** Auf dem Tisch: legt das Werkzeug weg, die Leiste zeigt wieder alle. */
 export function closeTool() {
   hint = state.tool = state.hand = null
-  state.writes = false
+  state.writes = state.order = false
   changed()
 }

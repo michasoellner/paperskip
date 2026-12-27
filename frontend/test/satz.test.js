@@ -12,6 +12,7 @@ test('was gerade läuft, geht allem anderen vor', () => {
   assert.equal(sentence({ tool: 'sign', hint: 'Sucht …', stock: 2 }), 'Sucht …')
   assert.match(sentence({ tool: 'stamp', hint: 'Sucht …', stock: 2 }), /^Welcher Stempel/) // der Rat zum iPhone gehört nur zur Unterschrift
   assert.match(sentence({ locked: true, tool: 'sign' }), /Nur zum Lesen/)
+  assert.match(sentence({ order: true, tool: 'form' }), /der Reihe nach/)
 })
 test('jedes Werkzeug und alles in der Hand hat einen Satz', () => {
   for (const stock of [0, 1]) for (const tool of ['sign', 'stamp', 'cut', 'form', 'lock']) assert.ok(sentence({ tool, stock }))

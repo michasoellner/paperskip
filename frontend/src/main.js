@@ -1,7 +1,7 @@
 import { isMacApp, onCommand, onFiles, onOpened, onPages, onSignature, onSignRequest, setMenu } from './backend.js'
 import { $, button, emblem, h, keyOf, slogan, toast } from './dom.js'
 import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFile, unlock } from './dateien.js'
-import { pageReady, renderEditor, unpick } from './editor.js'
+import { finishField, pageReady, pickAllFields, pickedItem, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
 import { addFromDevice, deviceButton, receivePages } from './geraet.js'
 import { openSettings } from './einstellungen.js'
@@ -87,12 +87,13 @@ addEventListener('keydown', (e) => {
   if (mod && key === '0') return does(() => resizeText(0))
   if (mod && key === 'g') return does(() => searchAgain(e.shiftKey ? -1 : 1))
   if (typing) return
-  if (mod && key === 'a' && state.open) return does(selectPage)
+  if (mod && key === 'a' && state.open) return does(pickedItem()?.type === 'field' ? pickAllFields : selectPage)
   if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) return does(redo)
   if (mod && key === 'z') return does(undo)
   if (mod && key === 'a' && !state.open && !isLocked()) return does(() => { state.selected = new Set(pages().map((p) => p.id)); changed() })
   if (key !== 'escape') return
   if (state.hand || state.writes) { state.hand = null; state.writes = false; return changed() }
+  if (state.order) return finishField()
   if (unpick()) return
   if (state.tool) return closeTool()
   if (closeSearch()) return

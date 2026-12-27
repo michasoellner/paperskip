@@ -2,6 +2,8 @@ import { isMacApp, mailPdfs, openFiles, overwrite, pickFolder, printNative, save
 import { $, choose, problem, progress, toast } from './dom.js'
 import { leaveIntro } from './einfuehrung.js'
 import { finishText, openEditor } from './editor.js'
+import { dressNew, withFields } from './felder.js'
+import { inTabOrder } from './fields.js'
 import { initLibrary } from './library.js'
 import { signNow } from './panels.js'
 import { openPdf, preview, readPage } from './render.js'
@@ -69,9 +71,14 @@ async function addFile(file, alone) {
     const page = { id: uid(), src, index }
     const fact = await readPage(opened.doc, index)
     facts.set(page.id, { ...fact, number: index + 1 })
-    page.items = [...fact.widgets, ...(fields[index] ?? [])].map((w) => ({ ...w, id: uid() }))
     added.push(page)
     if (opened.doc.numPages > 9) progress(`Öffnet „${file.name}“ …`, `${index + 1} von ${opened.doc.numPages}`)
+  }
+  await sortWidgets(added, { bytes, password: opened.password })
+  const drawn = dressNew(new Map(added.map((page) => [page.id, (fields[page.index] ?? []).map((w) => ({ ...w, id: uid() }))])))
+  for (const page of added) {
+    page.items = facts.get(page.id).widgets.map((w) => ({ ...w, id: uid() }))
+    page.items = withFields(page, drawn.get(page.id))
   }
   // Das steht in digital signierten Dateien immer im Klartext.
   const signed = new TextDecoder('latin1').decode(original).includes(kind ? '_xmlsignatures/' : '/ByteRange')
@@ -91,6 +98,21 @@ async function addFile(file, alone) {
   if (kind) return `Unterschrift, Stempel und Text sichert PaperSkip in die ${kind === 'word' ? 'Word' : 'Excel'}-Datei, alles andere als PDF.`
   if (opened.restricted) return 'Der Änderungsschutz ist aufgehoben und fehlt in der gesicherten Datei.'
   if (keeps) return 'Das Passwort bleibt erhalten. Entfernen geht unter „Passwort“.'
+}
+
+/** Bringt vorgefundene Felder in die Reihenfolge, in der die Tabulatortaste springt. Je nach Vorgabe der Seite ist das nicht die in der Datei. */
+async function sortWidgets(list, source) {
+  const several = list.filter((p) => facts.get(p.id).widgets.length > 1)
+  if (!several.length) return
+  try {
+    const tabs = await (await import('./build.js')).tabsOf(source)
+    for (const { id, index } of several) {
+      const fact = facts.get(id)
+      fact.widgets = inTabOrder(fact.widgets, tabs[index], fact, tabs[index] === 'S' && await fact.page.getStructTree())
+    }
+  } catch (error) {
+    console.error(error) // dann gilt die Reihenfolge in der Datei
+  }
 }
 
 /** Gibt ein schreibgeschütztes PDF zum Bearbeiten frei. Liefert false, wenn das Besitzer-Passwort fehlt. */

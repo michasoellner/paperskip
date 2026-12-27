@@ -6,7 +6,7 @@ export const fonts = {
   klassisch: { label: 'Klassisch', css: '"Times New Roman", Times, serif', pdf: 'Times-Roman' },
   maschine: { label: 'Maschine', css: '"Courier New", Courier, monospace', pdf: 'Courier' },
 }
-const usual = { size: 11, font: 'klar' }, least = 8, room = 1.2 // Zeilenhöhe je Schriftgröße
+const usual = { size: 11, font: 'klar' }, least = 8
 /** So groß steht die Schrift in Feldern, die keine feste Größe haben, weil sie sich dem Feld anpassen soll. */
 export const autoSize = (height) => Math.round(Math.min(12, Math.max(6, height * 0.65)))
 
@@ -19,6 +19,14 @@ const mostly = (list) => { const count = new Map(); for (const v of list) count.
 const sameRow = (a, b) => { const inside = (r, o) => middle(r) > o.y && middle(r) < o.y + o.h; return inside(a, b) || inside(b, a) }
 const collide = (a, b) => shared(a.x, right(a), b.x, right(b)) > 0.5 && shared(a.y, a.y + a.h, b.y, b.y + b.h) > 0.5
 
+/** Vom Anteil an der Seite in Punkte und zurück. Zurück bleibt der Rahmen auf der Seite. */
+export const inPoints = (i, { width, height }) => ({ ...i, x: i.x * width, y: i.y * height, w: i.w * width, h: i.h * height })
+export function inShares(change, { width, height }) {
+  if (!('w' in change)) return change
+  const w = Math.min(1, change.w / width), h = Math.min(1, change.h / height), clamp = (v, length) => Math.max(0, Math.min(1 - length, v))
+  return { ...change, x: clamp(change.x / width, w), y: clamp(change.y / height, h), w, h }
+}
+
 // ---------- Schrift ----------
 
 /** Die Schrift, die das Formular schon hat. */
@@ -27,9 +35,9 @@ export const commonStyle = (list) => {
   return { size: mostly(texts.map((i) => i.size).filter(Boolean)) ?? usual.size, font: mostly(texts.map((i) => i.font).filter(Boolean)) ?? usual.font }
 }
 /** Diese Größe, aber höchstens so groß, dass sie auch in das niedrigste einzeilige Feld passt. */
-export const fitSize = (size, list) => Math.max(least, Math.min(size, ...list.filter((i) => hasText(i) && !i.multiline).map((i) => Math.floor(i.h / room + 0.01))))
+export const fitSize = (size, list) => Math.max(least, Math.min(size, ...list.filter((i) => hasText(i) && !i.multiline).map((i) => Math.floor((i.h - 2) / 0.93 + 0.01))))
 /** So hoch muss ein Feld für diese Schriftgröße mindestens sein. */
-export const heightFor = (size) => size * room
+export const heightFor = (size) => size * 0.93 + 2 // Ober- und Unterlänge, dazu ringsum ein Punkt Luft
 
 // ---------- Reihenfolge ----------
 
@@ -88,6 +96,10 @@ function clusters(list, value, span) {
   return groups
 }
 
+const SPAN = 16 // so weit dürfen Kanten auseinanderliegen, die dieselbe sein sollen
+/** Felder, die an derselben linken Kante beginnen. */
+export const edges = (list) => clusters(list, (r) => r.x, SPAN)
+
 /** Der gedruckte Kasten oder die Linie, zu der ein Feld gehört. `whole`: Das Feld füllt sie aus, statt nur ein Stück davon zu nutzen. */
 function spotFor(r, spots, all) {
   const covers = (o, s) => shared(o.x, right(o), s.x, right(s)) >= 0.75 * Math.min(o.w, isTick(o) ? s.w : o.w) && shared(o.y, o.y + o.h, s.y, s.y + s.h) >= 0.4 * Math.min(o.h, s.h)
@@ -127,7 +139,7 @@ export function tidy(list, { spots = [], texts = [], size = 0 } = {}) {
     }
   }
   const ends = new Map(all.map((r) => [r, right(r)]))
-  line((r) => r.x, 16, (r, to) => { if (isTick(r)) r.x = to; else { r.w = ends.get(r) - to; r.x = to } })
+  line((r) => r.x, SPAN, (r, to) => { if (isTick(r)) r.x = to; else { r.w = ends.get(r) - to; r.x = to } })
   line(right, 24, (r, to) => { if (!isTick(r)) r.w = to - r.x })
 
   // Zeilen: am Gedruckten, sonst an der Beschriftung links davon, sonst in gleichen Abständen
