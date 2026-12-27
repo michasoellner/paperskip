@@ -66,8 +66,10 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 /* ---------- Schmales Fenster, große Schrift ---------- */
 .eng .werkzeug .gruppe + .gruppe { margin-left: var(--a3); }
 .eng .werkzeug h2 { display: none; } /* steht als Satz darüber */
-.schmal .werkzeug .gruppe:not(form) span:not(.icon) { display: none; }
-.schmal .werkzeug .gruppe:not(form) button { min-height: var(--knopf); }
+/* Erst rücken die Knöpfe zusammen, dann bleiben nur die Symbole. */
+.enger .werkzeug .gruppe:not(form) button { min-width: 0; }
+.symbole .werkzeug .gruppe:not(form) span:not(.icon) { display: none; }
+.symbole .werkzeug .gruppe:not(form) button { min-width: min(2.5rem, (100vw - 6rem) / 10); min-height: var(--knopf); padding-inline: 0; } /* zehn Knöpfe, auch bei 200 % Schrift */
 /* Hier passt kein Werkzeug mehr ganz hinein, deshalb rollt der Inhalt, und das Kreuz bleibt stehen. */
 .mit-leiste.schmal #zeug .werkzeug section { flex: 1; overflow-x: auto; padding: var(--a2); }
 .schmal .werkzeug :is(section > *, .auswahl > *) { flex: none; }

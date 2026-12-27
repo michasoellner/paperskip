@@ -46,8 +46,7 @@ const sizes = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2]
 let size = sizes.includes(+localStorage.groesse) ? +localStorage.groesse : 1
 function fitWindow() {
   document.documentElement.style.fontSize = `${size * 100}%`
-  document.body.classList.toggle('eng', innerWidth / size < 1080)
-  document.body.classList.toggle('schmal', innerWidth / size < 620)
+  for (const [name, below] of [['eng', 1080], ['enger', 815], ['symbole', 755], ['schmal', 620]]) document.body.classList.toggle(name, innerWidth / size < below)
 }
 function resizeText(step) {
   size = step ? sizes[Math.max(0, Math.min(sizes.length - 1, sizes.indexOf(size) + step))] : 1
