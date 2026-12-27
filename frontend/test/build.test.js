@@ -281,6 +281,15 @@ test('vorhandene Felder bekommen eine gemeinsame Schrift, auch ohne eigene Vorga
   assert.equal(first.fieldValue, 'Wert')
 })
 
+test('Schrift und Größe stehen in einer Zeile am Feld selbst, sonst nimmt Apples Vorschau eigene', async () => {
+  const lines = async (bytes) => (await PDFDocument.load(bytes)).getForm().getFields().flatMap((f) => f.acroField.getWidgets().map((w) => w.dict.lookup(N('DA'))?.decodeText()))
+  const field = (more) => ({ id: 'n', type: 'field', field: 'text', name: 'A', value: '', frame: true, required: false, multiline: false, x: 0.1, y: 0.1, w: 0.5, h: 0.05, size: 11, font: 'klassisch', ...more })
+  const source = await sample(['A']), out = await buildOne(source, [field(), field({ name: 'B', field: 'choice', options: ['x'], font: 'maschine' }), field({ name: 'C', value: 'Łódź', font: 'klar' })])
+  assert.deepEqual((await lines(out)).map((l) => /^\/(\S+) (\d+) Tf [^\n]*$/.exec(l)?.slice(1)), [['Times-Roman', '11'], ['Courier', '11'], ['Helvetica', '11']])
+  const widgets = await fields(await open(out)), again = await buildOne({ bytes: out }, widgets.map((w) => ({ ...w, size: 9 })), widgets)
+  for (const line of await lines(again)) assert.match(line, /^\/\S+ 9 Tf [^\n]*$/)
+})
+
 /** Fremdes Formular: Felder liegen anders in der Datei als auf der Seite, dazwischen ein Link und eine Schaltfläche. */
 const jumbled = (tabs) => sample(['A'], (doc) => {
   const page = doc.getPage(0), form = doc.getForm()

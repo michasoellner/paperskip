@@ -172,6 +172,16 @@ function refresh(doc, field, font) {
     for (const widget of field.acroField.getWidgets()) widget.dict.delete(N('AP'))
     form.acroForm.dict.set(N('NeedAppearances'), PDFBool.True)
   }
+  if (hasFont(field)) for (const { dict } of field.acroField.getWidgets()) inOneLine(doc, field, dict)
+}
+const hasFont = (field) => field instanceof PDFTextField || field instanceof PDFDropdown || field instanceof PDFOptionList
+
+/** Schreibt Schrift, Größe und Farbe in einer Zeile direkt ans Feld. Nur so liest sie Apples Vorschau, sonst nimmt sie Helvetica in wechselnder Größe. */
+function inOneLine(doc, field, dict, wanted) {
+  const given = doc.context.lookup(dict.get(N('DA')) ?? field.acroField.getInheritableAttribute(N('DA')) ?? acroForm(doc).get(N('DA')))?.decodeText?.() ?? ''
+  const type = /\/\S+\s+-?[\d.]+\s+Tf/g, look = wanted ?? given.match(type)?.at(-1)
+  const rest = given.replace(type, '').trim() || '0 g' // Farbe und alles andere bleibt
+  if (look) dict.set(N('DA'), PDFString.of(`${look} ${rest}`.replace(/\s+/g, ' ')))
 }
 
 /** Schriften, die das Formular kennt. */
@@ -235,13 +245,9 @@ async function changeWidget(doc, before, now, box, rotate, face) {
     if (props.includes('value') && now.value) field.acroField.setValue(mine)
     else if (props.includes('value') && field.acroField.getValue() === mine) field.clear()
   }
-  if (field instanceof PDFTextField || field instanceof PDFDropdown || field instanceof PDFOptionList) {
+  if (hasFont(field)) {
     const font = await face(fonts[now.font ?? 'klar'].pdf)
-    if (props.includes('size') || props.includes('font')) {
-      const given = context.lookup(dict.get(N('DA')) ?? field.acroField.getInheritableAttribute(N('DA')) ?? acroForm(doc).get(N('DA')))
-      const rest = (given?.decodeText?.() ?? '').replace(/\/\S+\s+-?[\d.]+\s+Tf/g, '').trim() || '0 g' // Farbe und alles andere bleibt
-      dict.set(N('DA'), PDFString.of(`/${font.name} ${now.size} Tf ${rest}`))
-    }
+    if (props.includes('size') || props.includes('font')) inOneLine(doc, field, dict, `/${font.name} ${now.size} Tf`)
     refresh(doc, field, font)
   }
 }
