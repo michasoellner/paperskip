@@ -65,7 +65,12 @@ export function onOpened(fn) {
 /** Ist PaperSkip das Standardprogramm für PDFs? Im Browser null, unter Windows immer false. */
 export const isDefault = async () => (go() ? go().IsDefault() : null)
 export const makeDefault = () => go().MakeDefault()
-/** Befehle aus dem Mac-Menü „Ablage“. */
+/** Öffnet einen Link im Browser oder Mailprogramm. Wails lehnt manche erlaubten Zeichen ab, in Prozentschreibweise gehen sie durch. */
+export function openLink(url) {
+  const safe = url.replace(/[;|`$\\<>*{}[\]()~!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+  go() ? window.runtime.BrowserOpenURL(safe) : window.open(safe, '_blank', 'noopener')
+}
+/** Befehle aus dem Mac-Menü. */
 export const onCommand = (fn) => { if (isMacApp) window.runtime.EventsOn('befehl', fn) }
 export const setMenu = (open, document) => { if (isMacApp) go().SetMenu(open, document) }
 export const setDirty = (dirty) => go()?.SetDirty(dirty)

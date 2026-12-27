@@ -15,8 +15,8 @@ body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) a
 .tisch.uebersicht .schere:is(:hover, :focus-visible)::before, .schneidet .schere::before { opacity: 1; }
 .schneidet .schere { color: var(--text); }
 
-/* ---------- Eine Seite groß ---------- */
-.tisch #mappe { display: grid; place-content: safe center; padding: var(--a5) 0; }
+/* ---------- Die Seiten groß, untereinander ---------- */
+.tisch #mappe { display: grid; place-content: safe center; justify-items: center; gap: var(--a6); padding: var(--a6) 0; }
 .tisch .grossblatt { margin: 0; }
 .leuchte { position: absolute; min-height: 0; padding: 0; border-radius: var(--r1); background: color-mix(in oklab, var(--fehlt) 60%, transparent); box-shadow: 0 var(--strich-2) var(--auf-papier); mix-blend-mode: multiply; scale: none; }
 .leuchte::after { content: ''; position: absolute; inset: 50% 0 auto; height: max(100%, var(--knopf-klein)); translate: 0 -50%; }
@@ -26,8 +26,6 @@ body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) a
 .blaettern:hover { background: color-mix(in oklab, var(--text) 10%, var(--flaeche)); }
 .blaettern.weiter { left: auto; right: var(--a4); }
 .blaettern[aria-disabled='true'] { opacity: 0.4; }
-.seite-von { display: none; }
-.tisch .seite-von { display: block; padding: 0 var(--a3) 0 var(--a4); line-height: var(--knopf); font-weight: var(--fest); }
 
 /* ---------- Die Leiste unten ---------- */
 /* Feste Höhe: Beim Werkzeugwechsel darf keine Seite rutschen. */

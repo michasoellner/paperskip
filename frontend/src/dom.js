@@ -36,12 +36,14 @@ import up from '../node_modules/@tabler/icons/icons/outline/chevron-up.svg?raw'
 import tools from '../node_modules/@tabler/icons/icons/outline/writing.svg?raw'
 import settings from '../node_modules/@tabler/icons/icons/outline/settings.svg?raw'
 import sign from '../../PaperSkip.svg'
+import search from '../node_modules/@tabler/icons/icons/outline/search.svg?raw'
+import wide from '../node_modules/@tabler/icons/icons/outline/arrow-autofit-width.svg?raw'
 import tablet from '../node_modules/@tabler/icons/icons/outline/device-ipad.svg?raw'
 
 const icons = {
   plus, scissors, fileOff, forms, signature, stamp, lock, x, check, undo, redo, left, right, zoomIn, zoomOut, trash,
   wand, text, checkbox, select, photo, pencil, typography, letter, copy, grid, link, eye,
-  home, print, mail, up, down, minus, tablet, rotate, tools, settings,
+  home, print, mail, up, down, minus, tablet, rotate, tools, settings, search, wide,
 }
 
 export const $ = (selector) => document.querySelector(selector)

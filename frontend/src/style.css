@@ -225,12 +225,49 @@ body:not(.uebersicht) .mehr { display: contents; }
 #mappe { position: absolute; inset: 0; overflow: auto; padding: var(--a6) 0 5.5rem; overscroll-behavior: contain; }
 .grossblatt { position: relative; margin: 0 auto var(--a6); background: var(--papier) center / 100% 100% no-repeat; border-radius: var(--r1); box-shadow: var(--tiefe-2); }
 .grossblatt canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; background: var(--papier); }
-.grossblatt .ebene { overflow: visible; }
+.grossblatt .ebene { overflow: visible; pointer-events: none; } /* dazwischen liegt der Text zum Markieren frei */
+.grossblatt .ebene > * { pointer-events: auto; }
 .fahnen { position: absolute; inset: 0; pointer-events: none; }
 .fahnen > * { pointer-events: auto; }
 .gefaltet { background: none !important; border: var(--strich-2) dashed var(--text); box-shadow: none; }
 .leer-hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--a2) var(--a3); min-height: 4rem; padding: var(--a3); }
-#zoom { position: absolute; right: var(--a5); bottom: var(--a5); z-index: 6; display: flex; border-radius: var(--r2); background: var(--flaeche); box-shadow: var(--tiefe-1); }
+
+/* ---------- Leseleiste und Suche ---------- */
+#zoom, #suche { position: absolute; right: var(--a5); z-index: 6; display: flex; align-items: center; border-radius: var(--r2); background: var(--flaeche); box-shadow: var(--tiefe-1); }
+#zoom { bottom: var(--a5); }
+.seite-von { display: flex; align-items: center; gap: var(--a2); padding: 0 var(--a3) 0 var(--a2); white-space: nowrap; }
+.seite-von input:not([type='checkbox'], [type='radio']) { min-height: var(--knopf-klein); padding: 0 var(--a2); text-align: center; }
+#suche:not([hidden]) ~ #mappe { top: calc(var(--knopf) + 2 * var(--a4) + 2 * var(--a2)); } /* sonst läge das Suchfeld über den ersten Zeilen */
+#suche { top: var(--a4); padding: var(--a2); gap: var(--a1); box-shadow: var(--tiefe-2); }
+#suche input { width: 14rem; min-width: 5rem; }
+/* Große Schrift in schmalem Fenster: Suchfeld in eigener Zeile, die Leseleiste ohne das Wort „Seite“ */
+.schmal .seite-von > :first-child { display: none; }
+.schmal:not(.tisch) #suche { left: var(--a5); flex-wrap: wrap; justify-content: flex-end; }
+.schmal:not(.tisch) #suche input { flex: 1 0 100%; }
+.schmal:not(.tisch) #suche:not([hidden]) ~ #mappe { top: calc(2 * var(--knopf) + 2 * var(--a4) + 3 * var(--a2)); }
+#suche span[role='status'] { min-width: 4.5rem; padding: 0 var(--a3); text-align: center; white-space: nowrap; }
+
+/* ---------- Text zum Markieren, Links und Treffer ---------- */
+.lesen, .treffer { position: absolute; inset: 0; }
+.lesen { overflow: clip; border-radius: inherit; }
+.lesen > .text { position: absolute; left: 0; top: 0; overflow: clip; transform-origin: 0 0; font-weight: var(--normal); font-variant-numeric: normal; line-height: 1; }
+.lesen > .text[data-main-rotation='90'] { transform: rotate(90deg) translateY(-100%); }
+.lesen > .text[data-main-rotation='180'] { transform: rotate(180deg) translate(-100%, -100%); }
+.lesen > .text[data-main-rotation='270'] { transform: rotate(270deg) translateX(-100%); }
+/* Die Werte in den Variablen setzt pdf.js je Textstück. */
+.lesen :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; -webkit-user-select: text; user-select: text; }
+.lesen span { font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height, 0px)); transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(calc(1 / var(--min-font-size))); }
+.lesen ::selection { background: var(--markiert); color: transparent; }
+.lesen br::selection { background: transparent; }
+.ende { position: absolute; inset: 100% 0 0; cursor: default; }
+.markiert .ende { top: 0; }
+.nicht-kopieren :is(span, br) { cursor: default; -webkit-user-select: none; user-select: none; }
+:is(.traegt, .zeichnet, .schreibt) .lesen { pointer-events: none; }
+.link { position: absolute; min-height: 0; padding: 0; border-radius: var(--r1); cursor: pointer; scale: none; }
+.link:is(:hover, :active) { background: var(--feld-flaeche); }
+.treffer { mix-blend-mode: multiply; }
+.treffer i { position: absolute; border-radius: var(--r1); background: var(--feld-flaeche-2); }
+.treffer .jetzt { background: var(--markiert); outline: 2px solid var(--feld); outline-offset: 1px; }
 
 .traegt :is(.uebersicht .papier, .grossblatt, .grossblatt :not(button, button *)) { cursor: none; }
 .schreibt .grossblatt, .schreibt .grossblatt .element { cursor: text; }
@@ -369,9 +406,9 @@ body::after { content: ''; position: fixed; inset: var(--a3); z-index: 40; borde
 
 /* ---------- Meldungen und Dialoge ---------- */
 #meldung { position: fixed; left: 0; right: 0; bottom: var(--a5); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
-body:not(.uebersicht, .leerer-tisch) #meldung { left: var(--register); right: calc(var(--zeug) + var(--a4) + 2 * var(--knopf)); }
+body:not(.uebersicht, .leerer-tisch) #meldung { left: var(--register); right: var(--zeug); bottom: calc(var(--knopf) + var(--a6)); } /* über der Leseleiste */
 .uebersicht #meldung { right: var(--zeug); }
-.schmal:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: var(--zeug); bottom: calc(var(--knopf) + var(--a6)); } /* über den Lupen, daneben bliebe zu wenig Breite */
+.schmal:not(.uebersicht, .leerer-tisch) #meldung { left: 0; }
 .meldung { display: flex; align-items: center; gap: var(--a2); max-width: min(38rem, 100% - var(--a5)); padding: var(--a2) var(--a2) var(--a2) var(--a5); border-radius: var(--r3); background: var(--leiste); color: var(--auf-leiste); box-shadow: var(--tiefe-3); pointer-events: auto; animation: auftauchen var(--mittel) var(--raus); }
 .meldung span:not(.icon) { padding: var(--a2) var(--a3) var(--a2) 0; overflow-wrap: anywhere; white-space: pre-line; text-wrap: balance; } /* mehrere Hinweise stehen untereinander */
 .meldung .nur-icon { flex: none; }

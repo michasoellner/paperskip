@@ -1,6 +1,7 @@
-import { $, button, calm, h, icon, swap, toast } from './dom.js'
+import { $, button, calm, h, icon, keyOf, swap, toast } from './dom.js'
 import { turned } from './geometry.js'
 import { itemElement, placeImage } from './items.js'
+import { dress, openSearch, syncSearch, undress } from './lesen.js'
 import { turnLeft } from './library.js'
 import { setDirty } from './backend.js'
 import { signHere } from './panels.js'
@@ -8,6 +9,7 @@ import { detect, drawLarge } from './render.js'
 import { blankPages, remove, removeBlank } from './seiten.js'
 import { isFilled, isMain, nextOpen, openSpots, signBox, spotStyle } from './stellen.js'
 import { boxOf, newText } from './text.js'
+import { renderWords } from './tisch.js'
 import { changed, commit, facts, isLocked, pageById, pages, state, undo } from './store.js'
 import { uid, updatePage } from './table.js'
 
@@ -21,10 +23,11 @@ export const fieldKinds = {
 const names = { text: 'Textfeld', check: 'Häkchen', choice: 'Auswahl', sign: 'Unterschrift' }
 const nameOf = (item) => (item.type === 'field' ? names[item.field] ?? 'Feld' : item.type === 'text' ? 'Text' : { sign: 'Unterschrift', stamp: 'Stempel' }[item.kind] ?? 'Bild')
 
-const sheets = new Map() // Seite -> {el, layer, flags, strip, scale, near, asked}
+const sheets = new Map() // Seite -> {el, read, layer, flags, strip, scale, near, asked}
 const root = $('#mappe')
 let picked = null // ausgewähltes Element
 let zoom = 1 // 1 = Lesegröße
+let wide = false // so breit wie das Fenster statt Lesegröße
 let thunk = null // zuletzt gesetzter Stempel, bekommt die Stempel-Animation
 let writing = null // Text, der gerade getippt wird: {item, page, area, onward}
 let typeSize = 11 // Schriftgröße für neuen Text, merkt sich die letzte Änderung
@@ -73,17 +76,33 @@ export function openEditor(id, itemId = null) {
   if (!itemId) root.focus({ preventScroll: true })
 }
 
-let aimed = null // {id, y}, wohin gerade gerollt wird: Unterwegs gilt schon diese Seite als aufgeschlagen
+let aimed = null // [Seite, ...], wohin gerade gerollt wird: Unterwegs gilt schon diese Seite als aufgeschlagen
 let arrived = false // Mappe gerade erst aufgegangen: gleich an der Stelle sein statt hinzurollen
-export function showPage(id, y = 0) {
+/** Rollt zu einer Stelle der Seite, `y` und `x` als Anteil. `lead`: so weit unten im Fenster soll sie stehen. */
+export function showPage(id, y = 0, lead = 0.6, x = null) {
   const el = sheets.get(id)?.el
   if (!el) return
-  const top = Math.max(0, el.offsetTop - 24 + (y ? Math.max(0, y * el.offsetHeight - root.clientHeight * 0.6) : 0))
+  const top = Math.max(0, el.offsetTop - 24 + (y ? Math.max(0, y * el.offsetHeight - root.clientHeight * lead) : 0))
+  const left = x === null || el.offsetWidth <= root.clientWidth ? root.scrollLeft : Math.max(0, el.offsetLeft + x * el.offsetWidth - root.clientWidth / 2)
   const far = Math.abs(top - root.scrollTop)
-  if (far < 2) return
-  aimed = { id, y }
-  root.scrollTo({ top, behavior: calm() || arrived || far > 4 * root.clientHeight ? 'auto' : 'smooth' })
+  if (far < 2 && Math.abs(left - root.scrollLeft) < 2) return
+  aimed = [id, y, lead, x]
+  root.scrollTo({ top, left, behavior: calm() || arrived || far > 4 * root.clientHeight ? 'auto' : 'smooth' })
   arrived = false
+}
+/** Blättert zu einer Seite oder einer Stelle darauf. */
+export function goTo(id, ...place) {
+  finishText()
+  picked = null
+  if (state.open !== id) { state.open = id; changed() }
+  showPage(id, ...place)
+}
+/** Beim Rollen oder Anklicken ist eine andere Seite dran. */
+function turnTo(id) {
+  state.open = id
+  markHere()
+  renderPager()
+  renderWords()
 }
 for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) root.addEventListener(type, () => { aimed = null }, { passive: true })
 
@@ -93,10 +112,10 @@ root.addEventListener('scroll', () => {
   resting = setTimeout(() => {
     paintNear()
     if (aimed) { aimed = null; return }
-    if (writing || !state.open || state.desk) return
+    if (writing || !state.open) return
     const middle = root.getBoundingClientRect().top + root.clientHeight / 2
     const here = pages().findLast((p) => sheets.get(p.id)?.el.getBoundingClientRect().top < middle)
-    if (here && here.id !== state.open) { state.open = here.id; markHere() }
+    if (here && here.id !== state.open) turnTo(here.id)
   }, 90)
 })
 
@@ -202,12 +221,13 @@ function tuckIn(s) {
 
 // ---------- Seiten zeichnen ----------
 
-const margin = () => (root.clientWidth < 420 ? 14 : root.clientWidth < 560 ? 34 : 84)
+const margin = () => (wide ? 24 : root.clientWidth < 420 ? 14 : root.clientWidth < 560 ? 34 : 84)
 /** Lesegröße: so breit wie der Platz, höchstens 660 px oder so groß, dass die ganze Seite ins Fenster passt. */
 function scaleFor(f) {
+  if (wide) return ((root.clientWidth - 2 * margin()) / f.width) * zoom
   if (state.desk) { // auf dem Tisch die ganze Seite, seitlich ist Platz zum Blättern
     const side = root.clientWidth < 420 ? 14 : 5 * parseFloat(getComputedStyle(root).fontSize)
-    return Math.max(300 / f.height, Math.min((root.clientWidth - 2 * side) / f.width, (root.clientHeight - 32) / f.height)) * zoom
+    return Math.max(300 / f.height, Math.min((root.clientWidth - 2 * side) / f.width, (root.clientHeight - 48) / f.height)) * zoom
   }
   const roomy = Math.max(660 / 595, Math.min(1.6, (root.clientHeight - 48) / f.height))
   return Math.max(0.2, Math.min((root.clientWidth - 2 * margin()) / f.width, roomy)) * zoom
@@ -216,24 +236,24 @@ function scaleFor(f) {
 export function renderEditor() {
   const list = pages(), wasHidden = root.hidden
   root.hidden = $('#zoom').hidden = !state.open
-  if (!list.length) { sheets.clear(); picked = null; root.replaceChildren(); return renderPager(list) }
+  syncSearch()
+  if (!list.length) { for (const id of sheets.keys()) undress(id); sheets.clear(); picked = null; root.replaceChildren(); return renderPager() }
   if (picked && !pageWith(picked)) picked = null
-  if (!state.open) return renderPager(list)
+  if (!state.open) return renderPager()
   if (wasHidden) arrived = true
 
   // Was man gerade liest, bleibt stehen, auch wenn darüber eine leere Seite zusammenklappt.
   const anchor = sheets.get(state.open)?.el, before = !wasHidden && anchor?.isConnected ? anchor.getBoundingClientRect().top : null
   const alive = new Set(list.map((p) => p.id))
-  for (const id of sheets.keys()) if (!alive.has(id)) sheets.delete(id)
-  const shown = state.desk ? list.filter((p) => p.id === state.open) : list // auf dem Tisch liegt immer eine Seite groß da
-  const els = shown.map((p) => sheetOf(p.id).el)
+  for (const id of sheets.keys()) if (!alive.has(id)) { undress(id); sheets.delete(id) }
+  const els = list.map((p) => sheetOf(p.id).el)
   if (els.length !== root.children.length || els.some((el, i) => el !== root.children[i])) root.replaceChildren(...els)
-  list.forEach((page, i) => { if (shown.includes(page)) renderSheet(page, i, list.length) })
-  renderPager(list)
+  list.forEach((page, i) => renderSheet(page, i, list.length))
+  renderPager()
   const moved = before === null ? 0 : anchor.getBoundingClientRect().top - before
   if (Math.abs(moved) > 0.5) { // Jede Zuweisung bricht ein laufendes Rollen ab, deshalb nur, wenn nötig.
     root.scrollTop += moved
-    if (aimed) showPage(aimed.id, aimed.y)
+    if (aimed) showPage(...aimed)
   }
   if (writing) fitArea()
   paintNear()
@@ -244,43 +264,54 @@ export function renderEditor() {
 export const pageReady = (id) => { if (state.open && pageById(id)) renderEditor() }
 new ResizeObserver(() => { if (state.open) renderEditor() }).observe(root)
 
+// ---------- Leseleiste ----------
+
+const total = h('span')
+const pageField = h('input', {
+  type: 'text', inputMode: 'numeric', autocomplete: 'off', 'aria-label': 'Gehe zu Seite', title: 'Gehe zu Seite', onfocus: () => pageField.select(),
+  onkeydown: (e) => { if (e.key === 'Enter') root.focus({ preventScroll: true }) }, // übernimmt die Eingabe
+  onchange: () => { const n = parseInt(pageField.value, 10), list = pages(); if (n) goTo(list[Math.max(1, Math.min(list.length, n)) - 1].id) },
+  onblur: () => setTimeout(renderPager),
+})
+const pageOf = h('label', { class: 'seite-von' }, h('span', {}, 'Seite'), pageField, total)
+const wideKnob = button('wide', 'Breite anpassen', () => { wide = !wide; zoom = 1; renderEditor() }, { only: true })
 $('#zoom').append(
-  h('span', { class: 'seite-von' }),
+  button('search', 'Suchen', openSearch, { only: true, title: `Suchen (${keyOf('F')})` }), pageOf,
   button('zoomOut', 'Seite kleiner', () => { zoom = Math.max(0.4, zoom / 1.2); renderEditor() }, { only: true }),
-  button('zoomIn', 'Seite größer', () => { zoom = Math.min(5, zoom * 1.2); renderEditor() }, { only: true }))
+  button('zoomIn', 'Seite größer', () => { zoom = Math.min(5, zoom * 1.2); renderEditor() }, { only: true }), wideKnob)
 
 // ---------- Auf dem Tisch: von Seite zu Seite blättern ----------
 
 function leaf(step) {
   const list = pages(), next = list[list.findIndex((p) => p.id === state.open) + step]
-  if (!next) return
-  finishText()
-  picked = null
-  state.open = next.id
-  root.scrollTop = 0
-  changed()
+  if (next) goTo(next.id)
 }
 const pager = [button('left', 'Vorige Seite', () => leaf(-1), { only: true, class: 'blaettern' }), button('right', 'Nächste Seite', () => leaf(1), { only: true, class: 'blaettern weiter' })]
 $('#zoom').before(...pager)
-function renderPager(list) {
-  const at = list.findIndex((p) => p.id === state.open)
+function renderPager() {
+  const list = pages(), at = list.findIndex((p) => p.id === state.open)
   // Der Knopf bleibt anfahrbar, sonst verlöre er auf der letzten Seite den Tastaturfokus.
   pager.forEach((knob, i) => { knob.hidden = !state.desk || !state.open || list.length < 2; knob.setAttribute('aria-disabled', String(i ? at === list.length - 1 : !at)) })
-  $('.seite-von').textContent = `Seite ${at + 1} von ${list.length}`
+  pageOf.hidden = list.length < 2
+  total.textContent = `von ${list.length}`
+  pageField.style.width = `calc(${String(list.length).length}ch + 1.25rem)`
+  if (document.activeElement !== pageField) pageField.value = at + 1
+  wideKnob.setAttribute('aria-pressed', String(wide))
 }
 root.addEventListener('keydown', (e) => {
-  if (!state.desk || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.nodeName === 'TEXTAREA') return
+  // Ist nur ein Teil der Seite zu sehen, rollen die Tasten wie gewohnt.
+  if (!state.desk || wide || zoom > 1 || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.nodeName === 'TEXTAREA') return
   const step = { PageUp: -1, PageDown: 1, ...(e.target === root && { ArrowLeft: -1, ArrowRight: 1 }) }[e.key]
   if (step) { e.preventDefault(); leaf(step) }
 })
 
 function sheetOf(id) {
   if (sheets.has(id)) return sheets.get(id)
-  const s = { layer: h('div', { class: 'ebene' }), flags: h('div', { class: 'fahnen' }), strip: h('div', { class: 'leer-hinweis', hidden: true }) }
-  s.el = h('div', { class: 'grossblatt', onpointerdown: (e) => startOnSheet(e, id) }, s.layer, s.flags, s.strip)
+  const s = { read: h('div', { class: 'lesen' }), layer: h('div', { class: 'ebene' }), flags: h('div', { class: 'fahnen' }), strip: h('div', { class: 'leer-hinweis', hidden: true }) }
+  s.el = h('div', { class: 'grossblatt', onpointerdown: (e) => startOnSheet(e, id) }, s.read, s.layer, s.flags, s.strip)
   s.el.dataset.id = id
   // Wer hier klickt oder hierher tabbt, arbeitet auf dieser Seite. Hilfstechnik löst oft nur den Klick aus, ohne Zeiger und Fokus.
-  for (const type of ['pointerdown', 'focusin', 'click']) s.el.addEventListener(type, () => { if (state.open && state.open !== id) { state.open = id; markHere() } }, true)
+  for (const type of ['pointerdown', 'focusin', 'click']) s.el.addEventListener(type, () => { if (state.open && state.open !== id) turnTo(id) }, true)
   sheets.set(id, s)
   return s
 }
@@ -293,6 +324,7 @@ function renderSheet(page, index, count) {
     s.scale = scale
     s.folded = folded
     s.el.classList.toggle('gefaltet', folded)
+    s.el.style.setProperty('--total-scale-factor', scale) // so heißt es bei pdf.js, danach richtet sich der Text zum Markieren
     s.el.style.width = `${f.width * scale}px`
     s.el.style.height = folded ? '' : `${f.height * scale}px`
   }
@@ -311,7 +343,7 @@ function renderSheet(page, index, count) {
       blank > 1 && blank < count && button(null, `Alle ${blank} leeren entfernen`, removeBlank),
       button(null, 'Beschreiben', () => { f.kept = true; changed() }))
   }
-  s.layer.hidden = s.flags.hidden = folded
+  s.read.hidden = s.layer.hidden = s.flags.hidden = folded
   s.layer.inert = locked
   // Die Leiste folgt im Dokument direkt auf ihr Element, damit Tab von dort hineinführt. Felder haben alles in den Eigenschaften.
   swap(s.layer, page.items.filter((i) => i.id !== writing?.item.id).map((item) => [interactive(item, scale, f), item === pick && item.type !== 'field' && handles(item, s, f)]))
@@ -327,7 +359,11 @@ function paintNear() {
     const r = s.el.getBoundingClientRect()
     s.near = s.el.isConnected && !s.folded && r.bottom > box.top - 500 && r.top < box.bottom + 500
     if (s.near) paint(id, s)
-    else if (!s.el.isConnected || r.bottom < box.top - 4000 || r.top > box.bottom + 4000) { s.canvas?.remove(); s.canvas = s.asked = null }
+    else if (!s.el.isConnected || r.bottom < box.top - 4000 || r.top > box.bottom + 4000) {
+      s.canvas?.remove()
+      s.canvas = s.asked = null
+      if (getSelection().isCollapsed) undress(id) // sonst verlöre eine lange Markierung ihren Anfang
+    }
   }
 }
 let painting = Promise.resolve()
@@ -343,6 +379,7 @@ function paint(id, s) {
     if (s.asked !== scale) return
     s.canvas?.remove()
     s.el.prepend(s.canvas = canvas)
+    if (!s.read.childElementCount) await dress(id, s.read, scale)
   }).catch((error) => { s.asked = null; console.error(error) })
 }
 

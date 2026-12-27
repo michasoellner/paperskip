@@ -37,6 +37,7 @@
   --feld: oklch(49.1% 0.186 263);
   --feld-flaeche: oklch(49.1% 0.186 263 / 0.13);
   --feld-flaeche-2: oklch(49.1% 0.186 263 / 0.22);
+  --markiert: oklch(49.1% 0.186 263 / 0.36);
   --pflicht: oklch(50.1% 0.178 29);
 
   /* Dunkle Leisten, die über allem liegen */

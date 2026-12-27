@@ -91,4 +91,10 @@ export const findSpots = (facts, items) => oneByOne(async () => {
     .sort((a, b) => row(a) - row(b) || a.x - b.x).map((f) => ({ ...f, id: uid() }))
 })
 
+/** Legt den Text der Seite unsichtbar in `container`, damit man ihn markieren kann. Liefert die Elemente zu den Textstücken. */
+export async function layText(page, content, container, scale) {
+  const layer = new pdfjs.TextLayer({ textContentSource: content, container, viewport: page.getViewport({ scale }) })
+  await layer.render()
+  return layer.textDivs
+}
 export const drawLarge = (facts, scale, canvas) => draw(facts.page, scale, canvas)

@@ -12,9 +12,9 @@ export const state = {
   desk: false, // Gestaltung „Aufgeräumter Tisch“ statt „Unterschriftsmappe“
   tool: null, // auf dem Tisch: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
 }
-/** Dateien: {bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
+/** Dateien: {doc, bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
 export const sources = {}
-/** Unveränderliches je Seite: {page, width, height, widgets, blank, thumb, number}, dazu `spots` (offene Stellen, fehlt bis zur Suche) und `kept` (leere Seite soll offen bleiben) */
+/** Unveränderliches je Seite: {page, width, height, widgets, blank, thumb, number}, dazu `spots` (offene Stellen, fehlt bis zur Suche), `words` (Text, erst wenn ihn jemand liest oder sucht) und `kept` (leere Seite soll offen bleiben) */
 export const facts = new Map()
 
 let past = [], future = [], saved = {}, listener = () => {}, ready = () => {}, refuse = () => {}

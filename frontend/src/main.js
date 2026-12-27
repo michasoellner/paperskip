@@ -4,6 +4,7 @@ import { addFiles, goHome, mail, openFromSystem, pickFiles, print, save, signFil
 import { pageReady, renderEditor, unpick } from './editor.js'
 import { openIntro } from './einfuehrung.js'
 import { openSettings } from './einstellungen.js'
+import { closeSearch, openSearch, searchAgain, selectPage } from './lesen.js'
 import { renderHead, renderStand } from './kopf.js'
 import { closeTool, receiveSignature, renderTools } from './panels.js'
 import { cardReady, renderRegister } from './register.js'
@@ -55,7 +56,7 @@ addEventListener('resize', () => { const was = document.body.className; fitWindo
 
 // ---------- Befehle aus Tastatur und Menü „Ablage“ ----------
 
-const commands = { open: pickFiles, close: goHome, save: () => save(), saveAs: () => save(true), mail, print, settings: openSettings }
+const commands = { open: pickFiles, close: goHome, save: () => save(), saveAs: () => save(true), mail, print, find: openSearch, settings: openSettings }
 function run(command) {
   if ($('#frage').open) return
   if (document.activeElement.matches('input, textarea')) document.activeElement.blur() // übernimmt, was gerade getippt wird
@@ -73,12 +74,14 @@ addEventListener('keydown', (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.nodeName) && e.target.type !== 'checkbox'
   const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase()
   const does = (fn) => { e.preventDefault(); fn() }
-  const command = mod && (key === 's' && e.shiftKey ? 'saveAs' : { o: 'open', w: 'close', s: 'save', p: 'print', ',': 'settings' }[key])
+  const command = mod && (key === 's' && e.shiftKey ? 'saveAs' : { o: 'open', w: 'close', s: 'save', p: 'print', f: 'find', ',': 'settings' }[key])
   if (command) return does(() => run(command))
   if (mod && (key === '+' || key === '=')) return does(() => resizeText(1))
   if (mod && key === '-') return does(() => resizeText(-1))
   if (mod && key === '0') return does(() => resizeText(0))
+  if (mod && key === 'g') return does(() => searchAgain(e.shiftKey ? -1 : 1))
   if (typing) return
+  if (mod && key === 'a' && state.open) return does(selectPage)
   if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) return does(redo)
   if (mod && key === 'z') return does(undo)
   if (mod && key === 'a' && !state.open && !isLocked()) return does(() => { state.selected = new Set(pages().map((p) => p.id)); changed() })
@@ -86,6 +89,7 @@ addEventListener('keydown', (e) => {
   if (state.hand || state.writes || state.spot) { state.hand = state.spot = null; state.writes = false; return changed() }
   if (unpick()) return
   if (state.tool) return closeTool()
+  if (closeSearch()) return
   if (!state.selected.size) return
   state.selected.clear()
   changed()

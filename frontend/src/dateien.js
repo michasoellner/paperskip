@@ -73,7 +73,7 @@ async function addFile(file, alone) {
   // Das steht in digital signierten Dateien immer im Klartext.
   const signed = new TextDecoder('latin1').decode(original).includes(kind ? '_xmlsignatures/' : '/ByteRange')
   const office = kind && { kind, bytes: original, spots, items: added.map((p) => p.items) }
-  sources[src] = { bytes, password: opened.password, name: file.name, path: file.path, stamp: file.stamp, office, signed, locked, noPrint, noCopy, color: tape[Object.keys(sources).length % tape.length] }
+  sources[src] = { doc: opened.doc, bytes, password: opened.password, name: file.name, path: file.path, stamp: file.stamp, office, signed, locked, noPrint, noCopy, color: tape[Object.keys(sources).length % tape.length] }
 
   const parts = state.parts.length
     ? state.parts.map((p, i) => (i === state.parts.length - 1 ? { ...p, pages: [...p.pages, ...added] } : p))
