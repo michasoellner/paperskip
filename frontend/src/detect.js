@@ -271,7 +271,7 @@ export function findFields(image, scale, texts = [], taken = []) {
   function labelInside(c) { return near(c, pt(c.y0), pt(c.ink.y1) + 3) }
 }
 
-const isSignature = (name) => /unterschrift|unterzeichn|signatur|signed\b|\bsign (here|below)/i.test(name) // „signatur“ steckt auch in „signature“
+const isSignature = (name) => /unterschrift|unterzeichn|signatur|signed\b|\bsign (here|below)|[iİ]mza|podpis|подпис|підпис|semnătur|nënshkrim|îmze|توقيع/i.test(name) // „signatur“ steckt auch in „signature“
 
 export function overlap(a, b) {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)

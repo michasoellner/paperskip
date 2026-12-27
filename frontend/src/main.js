@@ -151,7 +151,7 @@ onChange(() => {
 })
 onReady((id) => { cardReady(id); pageReady(id) })
 onRefused(() => toast(t`Dieses PDF ist gegen Änderungen geschützt.`, { label: t`Bearbeiten …`, run: unlock }))
-if (isMacApp) document.body.classList.add('mac')
+if (isMacApp) document.body.classList.add('mac', ...(/^ar\b/.test(navigator.language) ? ['ampel-rechts'] : [])) // auf Arabisch gestartet, sitzen die Fensterknöpfe rechts
 fitWindow()
 onSignature(receiveSignature)
 onPages(receivePages)

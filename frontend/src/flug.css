@@ -15,8 +15,8 @@ body.flug.mit-leiste, body.flug.leerer-tisch { grid-template: auto minmax(0, 1fr
 .flug .sprecher:has(.spruch:empty) { display: none; }
 .flug .spruch { padding: var(--a2) var(--a5); border-radius: var(--r3); background: var(--leiste); color: var(--auf-leiste); box-shadow: var(--tiefe-2); animation: auftauchen var(--lang) var(--gleiten); }
 .flug .werkzeug { max-width: 100%; min-height: 4.5rem; padding: var(--a2) var(--a3); border-radius: calc(var(--r3) + var(--a2)); background: var(--flaeche); box-shadow: var(--tiefe-2); }
-.flug .werkzeug .gruppe + .gruppe { position: relative; margin-left: var(--a5); }
-.flug .werkzeug .gruppe + .gruppe::before { content: ''; position: absolute; inset: 22% auto 22% calc(-1 * var(--a3) - 1px); border-left: var(--strich) solid var(--trenner); }
+.flug .werkzeug .gruppe + .gruppe { position: relative; margin-inline-start: var(--a5); }
+.flug .werkzeug .gruppe + .gruppe::before { content: ''; position: absolute; inset-block: 22%; inset-inline-start: calc(-1 * var(--a3) - 1px); border-left: var(--strich) solid var(--trenner); }
 .flug .werkzeug .gruppe svg { transition: transform var(--mittel) var(--gleiten); }
 .flug .werkzeug .gruppe button:hover svg { transform: translateY(-3px) rotate(-6deg); }
 .flug.eng.mit-leiste #zeug { padding: 0 var(--a3) var(--a3); }
@@ -24,7 +24,7 @@ body.flug.mit-leiste, body.flug.leerer-tisch { grid-template: auto minmax(0, 1fr
 .flug.eng.mit-leiste:not(.schmal) .sprecher { align-self: flex-start; max-width: calc(100% - 19rem); }
 .flug.eng.mit-leiste:not(.schmal) #zoom { bottom: calc(4.5rem + 2 * var(--a3)); }
 .flug .eigenschaften { bottom: calc(var(--fuss) + var(--a5)); max-height: calc(100vh - var(--kopf) - var(--fuss) - 3 * var(--a5)); }
-body.flug.mit-leiste:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a7) + var(--a3)); justify-items: center; }
+body.flug.mit-leiste:not(.leerer-tisch) #meldung { inset-inline: var(--a5); bottom: calc(var(--fuss) + var(--a7) + var(--a3)); justify-items: center; }
 
 /* ---------- Die Seiten auf dem Rad ---------- */
 .flug.mit-leiste #mappe { padding: calc(var(--kopf) + var(--a4)) 0 calc(var(--fuss) + var(--a7) + var(--a2)); }
@@ -82,7 +82,7 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 .datei-karte .sorte + span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font: var(--fett) max(0.875rem, var(--karte) * 0.088)/1.12 var(--form); hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .datei-karte .klein { overflow: hidden; color: var(--auf-papier-2); text-overflow: ellipsis; white-space: nowrap; font-weight: var(--normal); }
 .zuletzt-flug { position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--hoch) * 0.88 - var(--karte) * 0.66 - 2.25rem); color: var(--text-2); font-size: var(--stufe-3); text-align: center; pointer-events: none; }
-.weiter-unten { position: absolute; z-index: 5; right: var(--a5); bottom: var(--a5); min-height: calc(var(--knopf) + var(--a3)); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-2); }
+.weiter-unten { position: absolute; z-index: 5; inset-inline-end: var(--a5); bottom: var(--a5); min-height: calc(var(--knopf) + var(--a3)); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-2); }
 .weiter-unten:hover { background: var(--flaeche-2); }
 .weiter-unten .icon { order: 2; animation: nicken 2.4s infinite var(--gleiten); }
 @keyframes nicken { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(4px); } }
@@ -122,6 +122,7 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 .getippt { white-space: pre; }
 .abdruck rect { fill: none; stroke: var(--stempelrot); stroke-width: 5; }
 .abdruck text { fill: var(--stempelrot); font: 700 34px var(--druckschrift); letter-spacing: 0.02em; text-anchor: middle; }
+[dir='rtl'] :is(.kopfdruck, .zeilendruck) { transform: translateX(320px) scaleX(-1); }
 .formfeld { fill: var(--feld-flaeche); stroke: var(--feld); stroke-width: 2; transform-box: fill-box; transform-origin: 0 50%; }
 .hakenfeld { fill: none; stroke: var(--feld); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
 .suchlauf rect { fill: var(--feld-flaeche); }
@@ -146,7 +147,7 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 .seitenbild.vergroessert { inset: auto; left: calc(50% - var(--blatt) * 0.95); top: calc(50% - var(--blatt) * 1.246875); width: calc(var(--blatt) * 1.9); }
 .zeiger { width: calc(var(--blatt) * 0.17); }
 .zeiger path { fill: var(--auf-papier); stroke: var(--blattweiss); stroke-width: 1.6; stroke-linejoin: round; }
-.handgriff-name { position: absolute; left: var(--a7); bottom: var(--a7); display: grid; font-size: var(--stufe-3); opacity: 0; transition: opacity var(--lang); }
+.handgriff-name { position: absolute; inset-inline-start: var(--a7); bottom: var(--a7); display: grid; font-size: var(--stufe-3); opacity: 0; transition: opacity var(--lang); }
 .handgriff-name b { font: var(--fett) var(--stufe-4)/1.3 var(--form); }
 .da > .handgriff-name { opacity: 1; transition-delay: 0.2s; }
 .himmelswort { position: absolute; font: var(--fett) var(--wort)/1.02 var(--form); letter-spacing: -0.02em; text-wrap: balance; }
@@ -154,8 +155,8 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 .himmelswort .wort { transition-duration: 0.3s; transition-delay: 0s; }
 .da > .himmelswort .wort { transition-duration: 0.6s; transition-delay: calc(var(--i) * 0.08s); }
 .szenentext > .himmelsbuehne { display: none; } /* Standbild, nur ohne Bewegung */
-.himmelswort.oben { left: var(--a7); top: calc(var(--kopf) + var(--a7)); max-width: 5.4em; }
-.himmelswort.unten { right: var(--a7); bottom: var(--a7); max-width: 5.6em; text-align: right; }
+.himmelswort.oben { inset-inline-start: var(--a7); top: calc(var(--kopf) + var(--a7)); max-width: 5.4em; }
+.himmelswort.unten { inset-inline-end: var(--a7); bottom: var(--a7); max-width: 5.6em; text-align: end; }
 .ablage :is(.himmelsbuehne, .szenentext) { display: none; }
 .loslassen { position: absolute; inset: 0; display: none; place-content: center; font: var(--fett) var(--wort)/1 var(--form); letter-spacing: -0.02em; }
 .ablage .loslassen { display: grid; padding-bottom: 4%; }

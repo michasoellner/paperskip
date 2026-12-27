@@ -1,25 +1,38 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"sync/atomic"
 )
 
-//go:embed frontend/src/sprachen/en.json
-var english []byte
+//go:embed frontend/src/sprachen/*.json
+var wordLists embed.FS
 
-// words sind die Wortlisten der Oberfläche, die deutschen Texte sind der Schlüssel. Jede weitere Sprache ist hier eine Zeile, dazu eine in sprache.js.
-var words = map[string]map[string]string{"de": {}, "en": wordList(english)}
+// words sind die Wortlisten der Oberfläche, die deutschen Texte sind der Schlüssel.
+var words = readWords()
 
-func wordList(content []byte) map[string]string {
-	list := map[string]string{}
-	if err := json.Unmarshal(content, &list); err != nil {
-		panic(err)
+func readWords() map[string]map[string]string {
+	const dir = "frontend/src/sprachen"
+	all := map[string]map[string]string{"de": {}}
+	files, _ := wordLists.ReadDir(dir)
+	for _, file := range files {
+		content, _ := wordLists.ReadFile(dir + "/" + file.Name())
+		var list map[string]any
+		if err := json.Unmarshal(content, &list); err != nil {
+			panic(err)
+		}
+		plain := map[string]string{}
+		for key, word := range list {
+			if text, ok := word.(string); ok { // Formen nach der Zahl braucht nur die Oberfläche
+				plain[key] = text
+			}
+		}
+		all[strings.TrimSuffix(file.Name(), ".json")] = plain
 	}
-	return list
+	return all
 }
 
 // Bis sich die Oberfläche meldet, gilt die Sprache des Systems. Das betrifft das erste Bild der Menüleiste und die Meldungen zu WebView2.

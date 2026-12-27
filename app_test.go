@@ -273,8 +273,10 @@ func TestWordsAndMenuInEveryLanguage(t *testing.T) {
 	for _, name := range sources {
 		source, _ := os.ReadFile(name)
 		for _, match := range regexp.MustCompile(`\btr\("([^"]+)"`).FindAllStringSubmatch(string(source), -1) {
-			if words["en"][match[1]] == "" && !strings.HasSuffix(name, "_test.go") {
-				t.Errorf("%s: „%s“ ist nicht übersetzt", name, match[1])
+			for language, list := range words {
+				if language != "de" && list[match[1]] == "" && !strings.HasSuffix(name, "_test.go") {
+					t.Errorf("%s: „%s“ ist nicht übersetzt: %s", name, match[1], language)
+				}
 			}
 		}
 	}
@@ -285,12 +287,15 @@ func TestWordsAndMenuInEveryLanguage(t *testing.T) {
 	}
 	setLanguage("de-DE")
 	german := menuWords()
-	setLanguage("en-US")
-	for title, now := range menuWords() {
-		if back := german[now]; back != german[title] {
-			t.Errorf("„%s“ wird „%s“ und zurück „%s“ statt „%s“", title, now, back, german[title])
+	for language := range words {
+		setLanguage(language)
+		for title, now := range menuWords() {
+			if back := german[now]; back != german[title] {
+				t.Errorf("%s: „%s“ wird „%s“ und zurück „%s“ statt „%s“", language, title, now, back, german[title])
+			}
 		}
 	}
+	setLanguage("en-US")
 	if got := menuWords()["Ablage"] + german["Copy"] + german["File"]; got != "FileKopierenAblage" {
 		t.Error(got)
 	}

@@ -55,7 +55,7 @@ import rows from '../node_modules/@tabler/icons/icons/outline/layout-rows.svg?ra
 import fit from '../node_modules/@tabler/icons/icons/outline/arrows-maximize.svg?raw'
 import columns from '../node_modules/@tabler/icons/icons/outline/layout-columns.svg?raw'
 import language from '../node_modules/@tabler/icons/icons/outline/language.svg?raw'
-import { onLanguage, t } from './sprache.js'
+import { fromRight, onLanguage, t } from './sprache.js'
 
 const icons = {
   plus, scissors, fileOff, forms, signature, stamp, lock, x, check, undo, redo, left, right, zoomIn, zoomOut, trash,
@@ -65,7 +65,10 @@ const icons = {
 
 export const $ = (selector) => document.querySelector(selector)
 /** Tastenkürzel, wie das System sie schreibt. */
-export const keyOf = (key, shift) => (/Mac/.test(navigator.userAgent) ? `${shift ? '⇧' : ''}⌘${key}` : `${t`Strg`}+${shift ? `${t`Umschalt`}+` : ''}${key}`)
+export const keyOf = (key, shift) => {
+  const keys = /Mac/.test(navigator.userAgent) ? `${shift ? '⇧' : ''}⌘${key}` : `${t`Strg`}+${shift ? `${t`Umschalt`}+` : ''}${key}`
+  return fromRight() ? `\u2066${keys}\u2069` : keys // die Tasten bleiben auch im arabischen Satz in ihrer Reihenfolge
+}
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Für alles, was nur einmal gebaut wird: `put` läuft jetzt und nach jedem Wechsel der Sprache. */

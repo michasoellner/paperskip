@@ -7,7 +7,7 @@ import { readTexts } from '../src/fields.js'
 import { open, pdfjs, render, scanned } from './helpers.js'
 
 /** Zeichnet mit y von oben, wie man es sieht. */
-async function detect(draw, { withText = true } = {}) {
+async function detect(draw, { withText = true, signature } = {}) {
   const doc = await PDFDocument.create()
   const page = doc.addPage([595, 842])
   await doc.embedFont(StandardFonts.Helvetica)
@@ -18,6 +18,7 @@ async function detect(draw, { withText = true } = {}) {
   })
   const p = await (await open(await doc.save())).getPage(1)
   const texts = withText ? readTexts(await p.getTextContent(), p.getViewport({ scale: 1 })) : []
+  if (signature) for (const one of texts) if (one.str === 'Unterschrift') one.str = signature // die Schrift der Testseite kennt nur lateinische Buchstaben
   return findFields(await render(p, 2), 2, texts)
 }
 const brief = (list) => list.map((f) => `${f.field}:${f.name}`)
@@ -47,6 +48,13 @@ test('Unterschriftszeile wird Unterschriftsfeld, auch mit Beschriftung darunter'
     line(320, 520, 700); text('Unterschrift', 320, 712, 8)
   })
   assert.deepEqual(brief(found), ['text:Ort, Datum', 'sign:Unterschrift'])
+})
+
+test('Unterschriftszeile wird in jeder Sprache der App erkannt', async () => {
+  for (const signature of ['Signed', 'İmza', 'Podpis', 'Подпись', 'Підпис', 'Semnătura', 'Nënshkrimi', 'Îmze', 'التوقيع']) {
+    const found = await detect(({ text, line }) => { line(320, 520, 700); text('Unterschrift', 320, 712, 8) }, { signature })
+    assert.deepEqual(brief(found), [`sign:${signature}`])
+  }
 })
 
 test('Beschriftung und Unterstriche in einem Textstück, auch mit vielen schmalen Buchstaben', async () => {

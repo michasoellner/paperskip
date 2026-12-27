@@ -41,9 +41,10 @@ export function pictureOf(item, f) {
   ctx.canvas.height = Math.ceil(item.h * f.height * zoom)
   prepare(ctx, size, item)
   item.text.split('\n').forEach((line, i) => {
-    const y = (BASE + i * LINE) * size
-    ctx.fillText(line, 0, y)
-    if (item.underline) ctx.fillRect(0, y + (RULE.down - RULE.thick / 2) * size, ctx.measureText(line).width, RULE.thick * size)
+    const y = (BASE + i * LINE) * size, left = !/^\P{L}*[\p{sc=Arab}\p{sc=Hebr}]/u.test(line), x = left ? 0 : item.w * f.width * zoom, wide = ctx.measureText(line).width
+    Object.assign(ctx, left ? { direction: 'ltr', textAlign: 'left' } : { direction: 'rtl', textAlign: 'right' })
+    ctx.fillText(line, x, y)
+    if (item.underline) ctx.fillRect(left ? 0 : x - wide, y + (RULE.down - RULE.thick / 2) * size, wide, RULE.thick * size)
   })
   return { ...item, w, type: 'image', data: ctx.canvas.toDataURL('image/png') }
 }

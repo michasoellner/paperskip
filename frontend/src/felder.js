@@ -1,7 +1,7 @@
 import { button, h, toast } from './dom.js'
 import { align, byColumn, byRow, commonStyle, edges, fitSize, fonts, hasText, heightFor, inPoints, inShares, insertInOrder, isTick, limitWidth, tidy } from './ordnung.js'
 import { printed } from './render.js'
-import { language, t } from './sprache.js'
+import { number, t } from './sprache.js'
 import { changed, commit, facts, pages, state, undo } from './store.js'
 import { updatePage } from './table.js'
 
@@ -98,7 +98,7 @@ export function fontRows(ids) {
   const texts = chosen(ids).filter(hasText)
   if (!texts.length) return []
   const faces = new Set(texts.map((i) => i.font)), sizes = new Set(texts.map((i) => i.size || 0)), [one] = sizes
-  const now = sizes.size > 1 ? t`gemischt` : one ? t`${one.toLocaleString(language())} Punkt` : t`automatisch`
+  const now = sizes.size > 1 ? t`gemischt` : one ? t`${number(one)} Punkt` : t`automatisch`
   const step = (by, label, look) => {
     const knob = button(null, label, () => stepSize(ids, by), { only: true, class: 'buchstabe', 'data-k': label, 'aria-label': t`${label}, jetzt ${now}` })
     knob.append(h('span', { class: look, 'aria-hidden': 'true' }, 'A'))

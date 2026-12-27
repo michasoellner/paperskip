@@ -22,7 +22,7 @@
 /* ---------- Leseansicht: nur die Seite ---------- */
 body.vollbild:not(.uebersicht, .leerer-tisch) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .vollbild :is(#kopf, #register, #zeug) { display: none; }
-body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
+body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { inset-inline: 0; }
 .vollbild :is(#zoom, .blaettern) { transition: opacity var(--mittel); }
 .ruht #zoom:not(:hover, :has(:focus-visible)), .ruht .blaettern:not(:hover, :focus-visible) { opacity: 0; }
 .ruht #mappe { cursor: none; }
@@ -32,7 +32,7 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 .spruch { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-weight: var(--fest); line-height: 1.3; text-wrap: balance; }
 .werkzeug { display: flex; align-items: center; justify-content: center; gap: var(--a3); min-width: 0; }
 .werkzeug .gruppe { display: flex; gap: var(--a1); }
-.werkzeug .gruppe + .gruppe { margin-left: var(--a5); }
+.werkzeug .gruppe + .gruppe { margin-inline-start: var(--a5); }
 .werkzeug .gruppe button { flex-direction: column; gap: var(--a2); min-width: var(--werkzeug); min-height: 3.875rem; padding: var(--a2); font-size: var(--stufe-1); }
 .werkzeug .gruppe svg { width: 1.5rem; height: 1.5rem; stroke-width: 1.7; }
 
@@ -50,7 +50,7 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 .werkzeug .vorlage > button:first-child { width: 8.25rem; height: 3.75rem; padding: var(--a3); }
 .werkzeug .stamp .vorlage > button:first-child { width: 6.25rem; }
 .werkzeug .vorlage.lang > button:first-child { width: 9.5rem; }
-.werkzeug ol { display: flex; gap: var(--a6); margin: 0; padding-left: var(--a5); }
+.werkzeug ol { display: flex; gap: var(--a6); margin: 0; padding-inline-start: var(--a5); }
 .werkzeug .gruppe:is(form) { align-items: end; gap: var(--a3); }
 .werkzeug form .zeile { width: 16rem; }
 .mit-leiste #zeug .werkzeug form button.ruhig { min-width: 0; min-height: var(--knopf); padding: 0 var(--a4); font-size: inherit; flex-direction: row; }
@@ -60,11 +60,11 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 .werkzeug .hinweis:empty { display: none; }
 
 /* Eigenschaften eines Formularfelds: schwebt neben der Seite */
-.eigenschaften { position: absolute; right: var(--a5); bottom: calc(100% + var(--a5)); width: 16.5rem; max-height: calc(100vh - var(--kopf) - var(--fuss) - 2 * var(--a5)); overflow: auto; padding: var(--a5); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-3); }
+.eigenschaften { position: absolute; inset-inline-end: var(--a5); bottom: calc(100% + var(--a5)); width: 16.5rem; max-height: calc(100vh - var(--kopf) - var(--fuss) - 2 * var(--a5)); overflow: auto; padding: var(--a5); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-3); }
 
 
 /* ---------- Schmales Fenster, große Schrift ---------- */
-.eng .werkzeug .gruppe + .gruppe { margin-left: var(--a3); }
+.eng .werkzeug .gruppe + .gruppe { margin-inline-start: var(--a3); }
 .eng .werkzeug h2 { display: none; } /* steht als Satz darüber */
 /* Erst rücken die Knöpfe zusammen, dann bleiben nur die Symbole. */
 .enger .werkzeug .gruppe:not(form) button { min-width: 0; }
@@ -90,7 +90,20 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 .gestaltungen label:has(:focus-visible) { box-shadow: 0 0 0 2px var(--flaeche), 0 0 0 calc(2px + var(--fokus)) var(--auswahl); }
 .gestaltungen input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 .sprachwahl { display: grid; gap: var(--a5); }
-.sprachwahl .gestaltungen legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* steht schon in der Überschrift */
+dialog:has(.sprachwahl) { overflow: visible; } /* die Liste darf über den Dialog hinausragen */
+#sprache-name { font-weight: var(--fest); }
+.sprachmenue { position: relative; width: min(20rem, 100%); }
+.sprachwahl .sprachmenue { width: 100%; }
+#sprache, #sprachliste li { display: flex; align-items: center; justify-content: flex-start; gap: var(--a4); width: 100%; padding: var(--a2) var(--a4); font-weight: var(--fest); }
+#sprache { min-height: calc(var(--knopf) + var(--a3)); border: var(--strich) solid var(--kante); background: var(--flaeche); }
+#sprache .icon { margin-inline-start: auto; }
+#sprachliste { position: absolute; z-index: 9; inset-inline: 0; margin: 0; padding: var(--a2); overflow: auto; border-radius: var(--r2); background: var(--flaeche); box-shadow: var(--tiefe-3); outline: var(--strich) solid var(--kante); list-style: none; }
+#sprachliste li { min-height: var(--knopf); border-radius: calc(var(--r2) - var(--a2)); cursor: default; }
+#sprachliste [aria-selected='true'] { background: var(--auswahl); color: var(--auf-auswahl); }
+.flagge { position: relative; flex: none; width: 1.75rem; border-radius: var(--r1); overflow: hidden; }
+.flagge svg { display: block; width: 100%; height: auto; }
+.flagge::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 var(--strich) var(--flaggenrand); }
+.sprachwahl #sprache-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* steht schon in der Überschrift */
 .gestaltungen strong { font: var(--fett) var(--stufe-3)/1.3 var(--form); }
 .bildchen { margin-bottom: var(--a2); overflow: hidden; border-radius: var(--r2); background: var(--grund); box-shadow: 0 0 0 var(--strich) var(--kante); }
 .bildchen svg { display: block; width: 100%; }
@@ -122,7 +135,7 @@ dialog:has(.einstellungen) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); wid
 .einstellungen { display: grid; grid-template: auto minmax(0, 1fr) / var(--punkte) minmax(0, 1fr) auto; align-items: center; background: linear-gradient(90deg, var(--grund) var(--punkte), transparent 0); }
 .einstellungen > h2 { padding: var(--a5) var(--a5) var(--a5) var(--a6); }
 .einstellungen > h3 { grid-area: 1 / 2; margin: 0; padding: var(--a5) var(--a6); font: var(--fett) var(--stufe-4)/1.2 var(--form); }
-.einstellungen > .nur-icon { grid-area: 1 / 3; margin-right: var(--a4); }
+.einstellungen > .nur-icon { grid-area: 1 / 3; margin-inline-end: var(--a4); }
 .punkte { grid-area: 2 / 1; display: grid; gap: var(--a1); align-self: start; max-height: 100%; padding: var(--a1) var(--a4) var(--a4); overflow: auto; }
 .punkte button { justify-content: flex-start; min-height: calc(var(--knopf) + var(--a2)); padding: 0 var(--a4); }
 .punkte button:nth-last-child(3) { position: relative; margin-top: var(--a5); }
@@ -136,9 +149,10 @@ dialog:has(.einstellungen) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); wid
 .bereich h4 { margin: 0; font: var(--fett) var(--stufe-3)/1.2 var(--form); }
 .bereich > h4 { margin-top: var(--a6); }
 .bereich section { display: grid; justify-items: start; gap: var(--a3); }
-.bereich ul { display: grid; gap: var(--a2); margin: 0; padding-left: var(--a5); }
+.bereich ul { display: grid; gap: var(--a2); margin: 0; padding-inline-start: var(--a5); }
+[dir='rtl'] .einstellungen { background: linear-gradient(-90deg, var(--grund) var(--punkte), transparent 0); }
 @container (max-width: 34rem) {
-  .einstellungen { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; background: none; }
+  .einstellungen, [dir='rtl'] .einstellungen { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; background: none; }
   .einstellungen > h2 { padding: var(--a4) var(--a5) var(--a3); }
   .einstellungen > h3 { display: none; } /* steht als gewählter Punkt darüber */
   .einstellungen > .nur-icon { grid-area: 1 / 2; }
@@ -152,7 +166,7 @@ dialog:has(.einstellungen) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); wid
 /* Stempel */
 .stempel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); gap: var(--a4); }
 /* Links ist so viel Platz wie rechts der Knopf braucht, so steht der Stempel in der Mitte. */
-.karton { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 5.5rem; padding: var(--a3) var(--a2) var(--a3) calc(var(--knopf) + var(--a2)); border-radius: var(--r2); background: var(--papier); color: var(--auf-papier-2); box-shadow: var(--tiefe-1); }
+.karton { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 5.5rem; padding-block: var(--a3); padding-inline: calc(var(--knopf) + var(--a2)) var(--a2); border-radius: var(--r2); background: var(--papier); color: var(--auf-papier-2); box-shadow: var(--tiefe-1); }
 .karton img { justify-self: center; max-width: 100%; max-height: 3.5rem; }
 .karton button { --auswahl: var(--feld); }
 .karton button:hover { color: var(--pflicht); }
@@ -161,7 +175,7 @@ dialog:has(.einstellungen) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); wid
 .neuer-stempel { grid-template: repeat(3, auto) 1fr / minmax(0, 12rem) minmax(0, 1fr); gap: var(--a4) var(--a5); }
 .neuer-stempel > * { grid-column: 2; }
 .neuer-stempel .vorschau { grid-area: 1 / 1 / -1 / 2; height: auto; min-height: 7rem; }
-.neuer-stempel .farben { margin-left: calc(-1 * var(--a3)); }
+.neuer-stempel .farben { margin-inline-start: calc(-1 * var(--a3)); }
 @container (max-width: 44rem) {
   .neuer-stempel { grid-template: none / minmax(0, 1fr); }
   .neuer-stempel > *, .neuer-stempel .vorschau { grid-area: auto; }

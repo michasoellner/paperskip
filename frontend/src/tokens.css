@@ -5,6 +5,13 @@
   font-display: swap;
   src: url('../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2') format('woff2');
 }
+@font-face { /* dieselbe Schrift, die übrigen lateinischen Buchstaben: ğ ł ș ê */
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF;
+}
 
 :root {
   color-scheme: light;
@@ -72,6 +79,7 @@
   /* Linien */
   --strich: 1px;
   --strich-2: 1.5px;
+  --flaggenrand: rgb(31 36 48 / 0.22); /* hält Weiß auf Weiß zusammen */
   --fokus: 2.5px;
 
   /* Tiefe: liegt auf, liegt auf der Mappe, schwebt */

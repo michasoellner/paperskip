@@ -2,11 +2,13 @@
 
 ## 1.6 (December 27, 2026)
 
-- PaperSkip now speaks English: all screens, menus, messages, the help and the tour.
-- When it starts, PaperSkip asks for your language. If “Remember my language” is checked, it won’t ask again. If it isn’t, it asks every time.
+- PaperSkip now speaks ten languages: German, English, Turkish, Russian, Arabic, Polish, Ukrainian, Romanian, Albanian and Kurdish (Kurmanji). All screens, menus, messages, the help and the tour are translated.
+- When it starts, PaperSkip asks for your language, the list shows a flag for each one. If “Remember my language” is checked, it asks only once. If it isn’t, it asks every time.
 - You can switch in Settings under “Language”, even while a document is open.
+- In Arabic, the interface runs from right to left. Your pages stay as they are.
 - The stamps that come with PaperSkip change with the language. Your own stamps stay as they are.
-- Excel files look like they do in an English Excel when you use English. Decimal point, date and currency follow the region of your computer.
+- In Excel files, months and weekdays appear in the language you chose. Decimal point, date and currency follow the region of your computer.
+- Fixed: a signature beside or below the print area of an Excel file was missing when printing and after reopening the file. PaperSkip now extends the print area up to the signature.
 
 ## 1.5 (December 27, 2026)
 

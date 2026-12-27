@@ -1,14 +1,13 @@
 // Die Bereiche „FAQ“, „Änderungen“ und „Info“ der Einstellungen.
 import changelog from '../../CHANGELOG.md?raw'
-import changelogEn from '../../CHANGELOG.en.md?raw'
 import { isMacApp } from './backend.js'
 import { parseChangelog } from './changelog.js'
 import { button, emblem, h, keyOf, slogan } from './dom.js'
 import { openIntro } from './einfuehrung.js'
 import { language, t } from './sprache.js'
 
-const lists = { de: parseChangelog(changelog), en: parseChangelog(changelogEn) }
-const versions = () => lists[language()] ?? lists.en
+const lists = import.meta.glob('./sprachen/*.md', { query: '?raw', import: 'default', eager: true })
+const versions = () => parseChangelog(lists[`./sprachen/${language()}.md`] ?? changelog)
 const paragraphs = (lines) => lines.map((line) => h('p', {}, line))
 
 const questions = () => [

@@ -2,11 +2,13 @@
 
 ## 1.6 (27. Dezember 2026)
 
-- PaperSkip spricht jetzt auch Englisch: alle Ansichten, Menüs, Meldungen, die Hilfe und die Einführung.
-- Beim Start fragt PaperSkip nach der Sprache. Mit dem Haken bei „Sprache dauerhaft speichern“ nur einmal, ohne ihn jedes Mal.
+- PaperSkip spricht jetzt zehn Sprachen: Deutsch, Englisch, Türkisch, Russisch, Arabisch, Polnisch, Ukrainisch, Rumänisch, Albanisch und Kurdisch (Kurmandschi). Übersetzt sind alle Ansichten, Menüs, Meldungen, die Hilfe und die Einführung.
+- Beim Start fragt PaperSkip nach der Sprache, die Auswahlliste zeigt zu jeder eine Flagge. Mit dem Haken bei „Sprache dauerhaft speichern“ fragt es nur einmal, ohne ihn jedes Mal.
 - Umstellen geht in den Einstellungen unter „Sprache“, auch mit offenem Dokument.
+- Auf Arabisch läuft die Oberfläche von rechts nach links. Deine Seiten bleiben dabei, wie sie sind.
 - Die mitgelieferten Stempel wechseln mit der Sprache. Deine eigenen bleiben, wie sie sind.
-- Auf Englisch sehen Excel-Dateien aus wie in einem englischen Excel. Komma, Datum und Währung richten sich nach dem Land, das am Computer eingestellt ist.
+- In Excel-Dateien stehen Monate und Wochentage in der gewählten Sprache. Komma, Datum und Währung richten sich nach dem Land, das am Computer eingestellt ist.
+- Behoben: Eine Unterschrift neben oder unter dem Druckbereich einer Excel-Datei fehlte beim Drucken und nach dem erneuten Öffnen. PaperSkip erweitert den Druckbereich jetzt bis zur Unterschrift.
 
 ## 1.5 (27. Dezember 2026)
 

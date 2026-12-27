@@ -20,8 +20,8 @@ const builtin = (land) => {
 export const formatCode = (id, custom, where = place()) => custom ?? builtin(where.slice(3))[id] ?? 'General'
 
 const colors = { black: '#000000', red: '#FF0000', blue: '#0000FF', green: '#00FF00', white: '#FFFFFF', yellow: '#FFFF00', cyan: '#00FFFF', magenta: '#FF00FF' }
-/** Komma und Punkt, wie das Land sie setzt */
-const known = {}, signs = (where) => (known[where] ??= Object.fromEntries(new Intl.NumberFormat(where).formatToParts(1234567.8).map(({ type, value }) => [type, value])))
+/** Komma und Punkt, wie das Land sie setzt, gleich in welcher Sprache PaperSkip spricht */
+const known = {}, signs = (where) => (known[where] ??= Object.fromEntries(new Intl.NumberFormat(`${new Intl.Locale(`und-${where.slice(3)}`).maximize()}-u-nu-latn`).formatToParts(1234567.8).map(({ type, value }) => [type, value])))
 const TOKEN = /"([^"]*)"|\\(.)|_(.)|\*(.)|\[([^\]]*)\]|(General)|(AM\/PM|A\/P)|(y+|m+|d+|h+|s+(?:\.0+)?)|([0#?][0#?,]*(?:\.[0#?]*)?(?:E[+-]0+)?|\.[0#?]+)|(.)/gis
 
 const sections = (code) => code.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/) // Semikolons in Anführungszeichen zählen nicht

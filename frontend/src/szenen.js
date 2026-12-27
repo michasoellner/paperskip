@@ -1,7 +1,7 @@
 import { clamp, part, track } from './bogen.js'
 import { stuecke, unterschrift } from './bilder.js'
 import { h, icon } from './dom.js'
-import { language, later, t } from './sprache.js'
+import { fromRight, later, number, t } from './sprache.js'
 
 // Die Szenen am Himmel der Startseite: Dieselben Blätter wandern von einer Funktion zur nächsten. Alles hängt nur von der Zeit `u` ab,
 // deshalb läuft es beim Zurückrollen rückwärts. Szene i spielt von u = i bis i + 1, Szene 0 ist die Unterschrift.
@@ -32,37 +32,47 @@ const four = (i) => (i - 1.5) * 0.62, six = (i) => (i - 2.5) * 0.5 // Plätze in
 const draw = (inner, cls = '') => { const el = h('div', { class: `seitenbild ${cls}` }); el.innerHTML = `<svg viewBox="0 0 320 420">${inner}</svg>`; return el } // eigene, mitgelieferte Zeichnung
 const head = (wide, color = 'var(--auf-papier)') => `<path class="kopfdruck" d="M34 52h${wide}" style="stroke:${color}"/>`
 const lines = (list) => `<path class="zeilendruck" d="${list.map(([y, w, x = 34]) => `M${x} ${y}h${w}`).join('')}"/>`
-const text = (x, y, words, size = 13, cls = '') => `<text class="${cls}" x="${x}" y="${y}" font-size="${size}">${words}</text>`
+/** Von rechts nach links gelesen, beginnt der Text am rechten Rand. */
+const at = (x) => (fromRight() ? 320 - x : x)
+const text = (x, y, words, size = 13, cls = '') => `<text class="${cls}" x="${at(x)}" y="${y}" font-size="${size}">${words}</text>`
 const name = (move = '') => `<g transform="${move}"><path class="zug" pathLength="1" d="${unterschrift.zug}"/><circle class="punkt" cx="${unterschrift.punkt[0]}" cy="${unterschrift.punkt[1]}" r="3.4"/></g>`
 
 const contract = `${head(120)}${lines([[92, 240], [110, 252], [128, 220], [146, 246], [164, 90]])}<path class="linie" d="M34 330h252"/>${name('translate(0 86)')}`
 const bill = `${head(96, 'var(--stempelrot)')}${[108, 140, 172, 204, 236].map((y, i) => lines([[y, [130, 96, 148, 110, 84][i]], [y, 40, 246]])).join('')}<path class="linie" d="M34 268h252"/><path class="kopfdruck" d="M34 298h60M222 298h64"/>${lines([[346, 180], [364, 120]])}`
 const photo = `${head(150)}<image href="${stuecke.foto}" x="34" y="84" width="252" height="150"/>${lines([[268, 252], [286, 236], [304, 246], [322, 210], [340, 120]])}`
-const letter = () => `${head(140)}${lines([[92, 246], [110, 252], [128, 214], [146, 240]])}<text class="getippt gross" x="34" y="254"></text><path class="linie" d="M34 336h170"/><text class="getippt" x="36" y="328" font-size="21"></text>${text(34, 354, t`Ort, Datum`, 11, 'blass')}
+const letter = () => `${head(140)}${lines([[92, 246], [110, 252], [128, 214], [146, 240]])}<text class="getippt gross" x="${at(34)}" y="254"></text><path class="linie" d="M${at(34)} 336h${fromRight() ? -170 : 170}"/><text class="getippt" x="${at(36)}" y="328" font-size="21"></text>${text(34, 354, t`Ort, Datum`, 11, 'blass')}
   <g class="abdruck" transform="translate(206 118) rotate(-9)"><rect x="-98" y="-28" width="196" height="56" rx="7"/><text y="12" font-size="34">${t`ERLEDIGT`}</text></g>`
 const empty = () => `<rect class="leerrand" x="7" y="7" width="306" height="406" rx="4"/>${text(160, 222, t`Leer`, 34, 'blass mittig')}`
 
+const boxAt = () => (fromRight() ? 266 : 34)
 const answers = [[112, later`Name`, later`Alex Beispiel`], [170, later`Straße`, later`Gartenweg 14`], [228, later`Ort`, later`Apolda`]], ticks = [[290, later`Ich komme`], [326, later`Ich bringe Kuchen mit`]]
 const form = () => `<g class="klartext">${text(34, 62, t`Anmeldung Sommerfest`, 22, 'stark')}
-  ${answers.map(([y, label, value]) => `${text(34, y - 7, t(label), 12, 'blass')}<path class="linie" d="M34 ${y + 31}h252"/><rect class="formfeld" x="34" y="${y}" width="252" height="31" rx="3"/><text class="wertfeld" x="42" y="${y + 21}" font-size="16">${t(value)}</text>`).join('')}
-  ${ticks.map(([y, label]) => `<rect class="linie" fill="none" x="34" y="${y}" width="20" height="20"/><rect class="formfeld" x="34" y="${y}" width="20" height="20" rx="3"/><path class="hakenfeld" pathLength="1" d="M38.500 ${y + 10.5}l4 4.500 7.500 -9.500"/>${text(64, y + 15, t(label), 14)}`).join('')}
+  ${answers.map(([y, label, value]) => `${text(34, y - 7, t(label), 12, 'blass')}<path class="linie" d="M34 ${y + 31}h252"/><rect class="formfeld" x="34" y="${y}" width="252" height="31" rx="3"/><text class="wertfeld" x="${at(42)}" y="${y + 21}" font-size="16">${t(value)}</text>`).join('')}
+  ${ticks.map(([y, label]) => `<rect class="linie" fill="none" x="${boxAt()}" y="${y}" width="20" height="20"/><rect class="formfeld" x="${boxAt()}" y="${y}" width="20" height="20" rx="3"/><path class="hakenfeld" pathLength="1" d="M${boxAt() + 4.5} ${y + 10.5}l4 4.500 7.500 -9.500"/>${text(64, y + 15, t(label), 14)}`).join('')}
   <g class="suchlauf"><rect x="14" y="-44" width="292" height="44"/><path d="M14 0h292"/></g></g>
   <path class="wirr" d="${[62, 104, 130, 162, 188, 220, 246, 278, 304, 336].map((y, i) => `M34 ${y}h${[190, 252, 210, 252, 150, 236, 252, 120, 224, 176][i]}`).join('')}"/>`
 
 const story = [later`Der Verein mietet den Festplatz für den`, later`Zeitraum vom 12. bis zum 14. Juni.`, '', later`Die Frist für eine Absage beträgt vier`, later`Wochen. Danach gilt die Miete als`, later`vereinbart.`, '', later`Strom und Wasser sind enthalten. Der`, later`Platz wird sauber übergeben.`]
-const word = () => `${text(34, 62, t`Vereinbarung`, 24, 'stark')}<rect class="fundstelle" x="55" y="152" width="28.5" height="17" rx="2"/>${story.map((one, i) => text(34, 108 + i * 19, one && t(one), 12.5)).join('')}<path class="linie" d="M34 372h150"/>${text(34, 388, t`Unterschrift`, 11, 'blass')}${name('translate(24 276) scale(.42)')}`
-const FOUND = [-0.284, -0.117] // Mitte der Fundstelle
+/** Wo das gesuchte Wort in seiner Zeile steht: [linker Rand, Breite] */
+function found() {
+  const pen = document.createElement('canvas').getContext('2d'), line = t(story[3])
+  pen.font = '12.5px system-ui'
+  const before = pen.measureText(line.slice(0, line.indexOf(t`Frist`))).width, wide = pen.measureText(t`Frist`).width
+  return [fromRight() ? 286 - before - wide : 34 + before, wide]
+}
+const word = ([left, wide] = found()) => `${text(34, 62, t`Vereinbarung`, 24, 'stark')}<rect class="fundstelle" x="${left - 2}" y="152" width="${wide + 4}" height="17" rx="2"/>${story.map((one, i) => text(34, 108 + i * 19, one && t(one), 12.5)).join('')}<path class="linie" d="M34 372h150"/>${text(fromRight() ? 136 : 34, 388, t`Unterschrift`, 11, 'blass')}${name('translate(24 276) scale(.42)')}`
 
-const costs = [[later`Zelt`, 480], [later`Musik`, 350], [later`Strom`, 120], [later`Kuchen`, 0]], money = (sum) => sum.toLocaleString(language(), { minimumFractionDigits: 2 })
+const costs = [[later`Zelt`, 480], [later`Musik`, 350], [later`Strom`, 120], [later`Kuchen`, 0]], money = (sum) => number(sum, { minimumFractionDigits: 2 })
 const sheet = () => `<rect class="tabellenkopf" x="34" y="40" width="252" height="26"/>${text(44, 58, t`Posten`, 13, 'stark')}${text(276, 58, t`Euro`, 13, 'stark rechts')}
   ${costs.map(([what, sum], i) => text(44, 88 + i * 28, t(what)) + text(276, 88 + i * 28, money(sum), 13, 'rechts')).join('')}${text(44, 200, t`Summe`, 13, 'stark')}${text(276, 200, money(950), 13, 'stark rechts')}
-  <path class="linie" fill="none" d="M34 66h252v144h-252zM34 98h252M34 126h252M34 154h252M34 182h252M170 40v170M34 40h252v26M34 40v26"/>
-  ${[[54, 62], [104, 46], [154, 18], [204, 6]].map(([x, tall], i) => `<rect x="${x}" y="${312 - tall}" width="34" height="${tall}" style="fill:${['var(--sorte-excel)', 'var(--sorte-word)', 'var(--sorte-pdf)', 'var(--zettel)'][i]}"/>`).join('')}<path class="linie" d="M34 312h252"/><path class="linie" d="M34 372h150"/>${text(34, 388, t`Unterschrift`, 11, 'blass')}${name('translate(24 276) scale(.42)')}`
+  <path class="linie" fill="none" d="M34 66h252v144h-252zM34 98h252M34 126h252M34 154h252M34 182h252M${at(170)} 40v170M34 40h252v26M34 40v26"/>
+  ${[[54, 62], [104, 46], [154, 18], [204, 6]].map(([x, tall], i) => `<rect x="${x}" y="${312 - tall}" width="34" height="${tall}" style="fill:${['var(--sorte-excel)', 'var(--sorte-word)', 'var(--sorte-pdf)', 'var(--zettel)'][i]}"/>`).join('')}<path class="linie" d="M34 312h252"/><path class="linie" d="M34 372h150"/>${text(fromRight() ? 136 : 34, 388, t`Unterschrift`, 11, 'blass')}${name('translate(24 276) scale(.42)')}`
 
 // ---------- Die Mitspieler ----------
 
 /** Baut die Bühne auf. Liefert {el, show(u, seconds, sheet)}, `sheet` ist die Breite eines Blatts in Pixeln. */
 export function buildStage() {
+  const [left, wide] = found(), FOUND = [(left + wide / 2 - 160) / 320, -0.117], side = fromRight() ? -1 : 1 // Mitte der Fundstelle
   const el = h('div', { class: 'himmelsbuehne', 'aria-hidden': 'true' }), cast = []
   /** `wide`: Breite in Blattbreiten, `swing`: Takt des Schwebens. Was zusammengehört, schwebt im selben Takt. */
   const join = (one, stops, { wide, swing = 0 } = {}) => {
@@ -115,7 +125,7 @@ export function buildStage() {
   join(h('div', { class: 'glas' }, zoomed), glass)
   piece('lupe', 0.9, glass)
   const zeiger = join(draw(''), way([3.08, 1.6, 0.9, 0, 1, 0], [3.3, four(3), 0.08], [3.44, four(3), -0.34], [3.7, four(0), -0.34], [3.84, four(0), 0.08], [3.98, -0.4, 0.9, 0, 1, 0],
-    [5.14, 1.2, 0.9, 0, 1, 0], [[5.36, 5.5], -0.36, 0.38], [[5.55, 5.68], -0.34, 0.13], [5.73, -0.335, -0.03], [5.79, -0.23, -0.03], [5.85, -0.125, -0.03], [[5.91, 5.97], -0.02, -0.03], [6.1, 1.2, 0.9, 0, 1, 0]))
+    ...[[5.14, 1.2, 0.9, 0, 1, 0], [[5.36, 5.5], -0.36, 0.38], [[5.55, 5.68], -0.34, 0.13], [5.73, -0.335, -0.03], [5.79, -0.23, -0.03], [5.85, -0.125, -0.03], [[5.91, 5.97], -0.02, -0.03], [6.1, 1.2, 0.9, 0, 1, 0]].map(([u, x, ...rest]) => [u, x * side, ...rest])))
   zeiger.innerHTML = '<svg viewBox="-24 -24 48 48"><path d="M0 0v22l5.400-4.800 3.700 8.300 4.200-1.900-3.700-8.200h7.200z"/></svg>'
   zeiger.className = 'zeiger mitspieler'
   piece('flieger', 0.8, way([11.1, 0, 0, 0, 0.2, 0], [11.26, 0, 0, -10], [11.46, -1.05, 0.3, 40, 0.9], [11.75, 1.02, -0.74, 0, 0.9]))
@@ -141,7 +151,7 @@ export function buildStage() {
     scan.style.opacity = down > 0 && down < 1 ? 1 : 0
     scan.style.transform = `translateY(${90 + 280 * down}px)`
     fields.forEach((field, i) => { const q = part(u, 7.345 + i * 0.05, 7.42 + i * 0.05); field.style.opacity = q > 0 ? 1 : 0; field.style.transform = `scaleX(${q})` })
-    values.forEach((value, i) => { value.style.clipPath = `inset(-20% ${100 - 100 * part(u, 7.64 + i * 0.06, 7.7 + i * 0.06)}% -20% 0)` })
+    values.forEach((value, i) => { const rest = `${100 - 100 * part(u, 7.64 + i * 0.06, 7.7 + i * 0.06)}%`; value.style.clipPath = fromRight() ? `inset(-20% 0 -20% ${rest})` : `inset(-20% ${rest} -20% 0)` })
     hooks.forEach((hook, i) => { const q = part(u, 7.83 + i * 0.05, 7.88 + i * 0.05); hook.style.opacity = q > 0 ? 1 : 0; hook.style.strokeDashoffset = 1 - q })
     const shut = part(u, 8.6, 8.72)
     plain.style.opacity = 1 - shut
