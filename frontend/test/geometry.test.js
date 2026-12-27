@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fitPages, turned } from '../src/geometry.js'
+import { cropFor, filled, fitPages, laid, pulled, sheetFor, turned, within } from '../src/geometry.js'
 
 const a4 = { width: 600, height: 800 }
 const near = (a, b) => { for (const k of ['x', 'y', 'w', 'h']) assert.ok(Math.abs(a[k] - b[k]) < 1e-9, `${k}: ${a[k]} statt ${b[k]}`) }
@@ -45,4 +45,45 @@ test('mehrere Dateien liegen nebeneinander', () => {
   // Beim Trennen einer langen Datei bleibt es bei vier Spalten
   assert.equal(fitPages([pages(14)], { width: 916, height: 670 }, { ...sizes, least: 172 }), 197)
   assert.equal(fitPages([pages(8), pages(6)], { width: 916, height: 670 }, { ...sizes, least: 172, frame }), 187)
+})
+
+// ---------- Scan auf A4 ----------
+
+const letter = { width: 612, height: 792 }, scan = { x: 56 / 612, y: 33 / 792, w: 500 / 612, h: 726 / 792 } // so kommt ein Scan vom iPhone an: US-Letter mit Rand
+
+test('ein Scan kommt auf A4, hoch oder quer wie er selbst, und liegt zuerst unverzerrt da', () => {
+  const sheet = sheetFor(scan, letter), to = laid(scan, letter, sheet)
+  assert.deepEqual([sheet.width, sheet.height], [595.28, 841.89])
+  assert.equal(sheetFor({ x: 0, y: 0, w: 1, h: 0.5 }, letter).width, 841.89)
+  assert.ok(Math.abs((to.w * sheet.width) / (to.h * sheet.height) - 500 / 726) < 1e-9)
+  assert.ok(to.x > 0 && to.y > 0 && to.x + to.w < 1 && to.y + to.h < 1)
+})
+
+test('„Ganzes A4“ füllt das Blatt, ein Kassenzettel bleibt unverzerrt in der Mitte', () => {
+  near(filled(scan, letter, sheetFor(scan, letter)), { x: 0, y: 0, w: 1, h: 1 })
+  const slip = { x: 0.3, y: 0.05, w: 200 / 612, h: 700 / 792 }, sheet = sheetFor(slip, letter), to = filled(slip, letter, sheet)
+  assert.equal(to.h, 1)
+  assert.ok(Math.abs((to.w * sheet.width) / (to.h * sheet.height) - 200 / 700) < 1e-9 && Math.abs(to.x + to.w / 2 - 0.5) < 1e-9)
+})
+
+test('der Ausschnitt bringt den Scan genau dorthin, wohin er gezogen wurde', () => {
+  near(cropFor(scan, { x: 0, y: 0, w: 1, h: 1 }), scan)
+  for (const to of [{ x: 0.1, y: 0.2, w: 0.5, h: 0.6 }, { x: -0.05, y: 0, w: 1.1, h: 1 }]) near(within(scan, cropFor(scan, to)), to)
+})
+
+test('Kanten rasten am Blattrand ein, erst deutlich darüber hinaus wird abgeschnitten', () => {
+  const r = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, fang = { x: 0.01, y: 0.01 }
+  near(pulled(r, 'nw', -0.095, -0.092, fang), { x: 0, y: 0, w: 0.9, h: 0.9 }) // kurz vor dem Rand
+  near(pulled(r, 'se', 0.12, 0.12, fang), { x: 0.1, y: 0.1, w: 0.9, h: 0.9 }) // etwas darüber hinaus
+  near(pulled(r, 'e', 0.15, 0.5, fang), { x: 0.1, y: 0.1, w: 0.92, h: 0.8 }) // weit darüber hinaus, die andere Richtung zählt nicht
+  near(pulled(pulled(r, 'e', 0.15, 0, fang), 'e', -0.15, 0, fang), r) // und wieder zurück
+  near(pulled(r, 'w', -0.004, 0), { x: 0.096, y: 0.1, w: 0.804, h: 0.8 }) // mit der Tastatur ohne Fang
+})
+
+test('Verschieben ändert die Größe nicht, und ein Rest des Scans bleibt immer auf dem Blatt', () => {
+  const r = { x: 0.1, y: 0.1, w: 0.5, h: 0.5 }
+  near(pulled(r, 'nesw', 0.395, 0, { x: 0.01, y: 0.01 }), { x: 0.5, y: 0.1, w: 0.5, h: 0.5 })
+  const away = pulled(r, 'nesw', 9, -9)
+  assert.ok(away.x <= 0.9 && away.y + away.h >= 0.1 - 1e-9 && away.w === 0.5)
+  for (const sides of ['e', 'w', 'n', 's']) { const tiny = pulled(r, sides, sides === 'e' ? -9 : 9, sides === 's' ? -9 : 9); assert.ok(tiny.w >= 0.1 - 1e-9 && tiny.h >= 0.1 - 1e-9) }
 })

@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { PDFDocument, StandardFonts, rgb } from '@cantoo/pdf-lib'
-import { findFields, isBlank } from '../src/detect.js'
+import { findFields, isBlank, scanIn } from '../src/detect.js'
 import { readTexts } from '../src/fields.js'
-import { open, render } from './helpers.js'
+import { open, pdfjs, render, scanned } from './helpers.js'
 
 /** Zeichnet mit y von oben, wie man es sieht. */
 async function detect(draw, { withText = true } = {}) {
@@ -120,4 +120,30 @@ test('Leerseiten: Staub und Scanrand gelten als leer, eine Seitenzahl nicht', ()
   }), 1, false), true)
   assert.equal(isBlank(scan((c) => { c.font = '11px Helvetica'; c.fillText('3', 300, 800) }), 1, false), false)
   assert.equal(isBlank(scan(() => {}), 1, true), false)
+})
+
+// ---------- Scans ----------
+
+async function scanOn({ bytes }) {
+  const page = await (await open(bytes)).getPage(1), viewport = page.getViewport({ scale: 1 })
+  return scanIn(await page.getOperatorList(), pdfjs.OPS, viewport, readTexts(await page.getTextContent(), viewport))
+}
+const close = (a, b) => { for (const k of ['x', 'y', 'w', 'h']) assert.ok(Math.abs(a[k] - b[k]) < 0.002, `${k}: ${a[k]} statt ${b[k]}`) }
+
+test('ein Scan wird an seinem Bild erkannt, auch auf gedrehten Seiten und mit erkanntem Text darin', async () => {
+  const frame = { x: 56 / 612, y: 33 / 792, w: 500 / 612, h: 726 / 792 }
+  close(await scanOn(await scanned()), frame)
+  close(await scanOn(await scanned(undefined, (doc, page) => page.drawText('Rechnung', { x: 100, y: 600 }))), frame)
+  const { degrees } = await import('@cantoo/pdf-lib')
+  close(await scanOn(await scanned({ x: 50, y: 100, width: 400, height: 600 }, (doc, page) => page.setRotation(degrees(90)))), { x: 100 / 792, y: 50 / 612, w: 600 / 792, h: 400 / 612 })
+  const beyond = await scanOn(await scanned({ x: -50, y: -50, width: 800, height: 900 }))
+  close(beyond, { x: 0, y: 0, w: 1, h: 1 }) // was über die Seite ragt, zählt nicht
+})
+
+test('Seiten mit Text neben dem Bild, kleinen Bildern oder ohne Bild sind keine Scans', async () => {
+  assert.equal(await scanOn(await scanned({ x: 56, y: 300, width: 500, height: 450 }, (doc, page) => page.drawText('Bildunterschrift', { x: 60, y: 200 }))), null)
+  assert.equal(await scanOn(await scanned({ x: 56, y: 600, width: 100, height: 100 })), null)
+  const doc = await PDFDocument.create()
+  doc.addPage([595, 842]).drawText('Nur Text')
+  assert.equal(await scanOn({ bytes: await doc.save() }), null)
 })

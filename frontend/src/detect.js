@@ -60,6 +60,30 @@ export function isBlank(image, scale, hasText) {
   return dust < width * height * 0.003
 }
 
+/** Liegt auf der Seite nichts als ein Scan oder Foto, dann dessen Rahmen als Anteil der Seite, sonst null. Erkannter Text darf darin liegen.
+ *  `ops`: Zeichenbefehle von pdf.js, `OPS`: ihre Namen, `texts`: siehe readTexts */
+export function scanIn({ fnArray, argsArray }, OPS, viewport, texts) {
+  const stack = [], pictures = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject]
+  let m = [1, 0, 0, 1, 0, 0], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+  const turn = ([a, b, c, d, e, f]) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]] }
+  fnArray.forEach((fn, i) => {
+    if (fn === OPS.save || fn === OPS.paintFormXObjectBegin) stack.push(m)
+    if (fn === OPS.restore || fn === OPS.paintFormXObjectEnd) m = stack.pop() ?? m
+    if (fn === OPS.transform) turn(argsArray[i])
+    if (fn === OPS.paintFormXObjectBegin && argsArray[i][0]) turn(argsArray[i][0])
+    if (!pictures.includes(fn)) return
+    for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { // jedes Bild ist im PDF ein Einheitsquadrat
+      const [x, y] = viewport.convertToViewportPoint(m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5])
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y)
+    }
+  })
+  const { width, height } = viewport
+  if (texts.some((t) => t.x < x0 - 2 || t.x > x1 + 2 || t.y < y0 - 2 || t.y > y1 + 2)) return null
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(width, x1); y1 = Math.min(height, y1)
+  if (x1 <= x0 || y1 <= y0 || (x1 - x0) * (y1 - y0) < (width * height) / 4) return null
+  return { x: x0 / width, y: y0 / height, w: (x1 - x0) / width, h: (y1 - y0) / height }
+}
+
 /** @returns {[{type:'field', field, name, multiline, x, y, w, h, line, beside}]} Positionen als Anteil der Seite. `line`: beschriftete Schreiblinie, `beside`: links daneben steht etwas */
 export function findFields(image, scale, texts = [], taken = []) {
   const { width, height } = image

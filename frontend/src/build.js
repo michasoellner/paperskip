@@ -2,7 +2,7 @@ import {
   PDFDocument, PDFObjectCopier, PDFArray, PDFBool, PDFDict, PDFHexString, PDFName, PDFNumber, PDFPageLeaf,
   PDFRef, PDFStream, PDFString, PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown, PDFOptionList, degrees, rgb,
 } from '@cantoo/pdf-lib'
-import { quarter, toPdf, toPdfRect, visibleBox } from './geometry.js'
+import { fromPdfRect, quarter, toPdf, toPdfRect, visibleBox, within } from './geometry.js'
 import { autoSize, fonts } from './ordnung.js'
 import { BASE, LINE, RULE } from './text.js'
 
@@ -371,6 +371,31 @@ function collectGarbage(doc) {
     else if (object instanceof PDFArray) for (const entry of object.asArray()) stack.push(entry)
   }
   for (const [ref] of context.enumerateIndirectObjects()) if (!seen.has(ref)) context.delete(ref)
+}
+
+/** Macht aus Seiten mit einem Scan volle A4-Blätter und lässt alles andere in der Datei, wie es ist.
+ *  `jobs`: Seitennummer → {crop, sheet}, der Ausschnitt der angezeigten Seite, der das Blatt {width, height} füllt. Er darf über die Seite hinausreichen.
+ *  Was außerhalb liegt, ist nicht mehr zu sehen, bleibt aber in der Datei. */
+export async function toA4({ bytes, password }, jobs) {
+  const doc = await PDFDocument.load(bytes, { password, updateMetadata: false }), all = doc.getPages()
+  for (const [index, { crop, sheet }] of jobs) {
+    const page = all[index], rotate = quarter(page.getRotation().angle), box = visibleBox(page.getMediaBox(), page.getCropBox())
+    const [x0, y0, x1, y1] = toPdfRect(box, rotate, crop), [width, height] = rotate % 180 ? [sheet.height, sheet.width] : [sheet.width, sheet.height]
+    page.translateContent(-x0, -y0)
+    page.scaleContent(width / (x1 - x0), height / (y1 - y0))
+    for (const ref of page.node.Annots()?.asArray() ?? []) {
+      const dict = doc.context.lookup(ref), rect = dict instanceof PDFDict && dict.lookupMaybe(N('Rect'), PDFArray)?.asRectangle()
+      if (!rect) continue
+      const seen = fromPdfRect(box, rotate, [rect.x, rect.y, rect.x + rect.width, rect.y + rect.height])
+      dict.set(N('Rect'), doc.context.obj(toPdfRect({ x: 0, y: 0, width, height }, rotate, within(seen, crop))))
+    }
+    for (const key of ['BleedBox', 'TrimBox', 'ArtBox', 'UserUnit']) page.node.delete(N(key))
+    page.setMediaBox(0, 0, width, height)
+    page.setCropBox(0, 0, width, height)
+  }
+  await doc.flush()
+  collectGarbage(doc) // sonst nennt die mitgelesene alte Querverweistabelle noch eine Verschlüsselung
+  return doc.save({ rewrite: true, addDefaultPage: false, updateFieldAppearances: false })
 }
 
 /** Ein Foto als eigene Seite: A4, hoch oder quer wie das Bild. Der schmale Rand bleibt, damit beim Drucken nichts fehlt. */

@@ -1,5 +1,7 @@
 import { createCanvas } from '@napi-rs/canvas'
+import { PDFDocument } from '@cantoo/pdf-lib'
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
+export { pdfjs }
 import { fromAnnotation } from '../src/fields.js'
 
 const root = new URL('../node_modules/pdfjs-dist/', import.meta.url).pathname
@@ -36,4 +38,17 @@ export const text = async (doc) => {
 export async function fields(doc, n = 1) {
   const page = await doc.getPage(n)
   return (await page.getAnnotations()).map((a) => fromAnnotation(a, page.view, page.rotate)).filter(Boolean)
+}
+
+/** Ein Scan, wie er vom iPhone kommt: ein Bild mit Rand auf US-Letter. Grünes Papier, die Ecke links oben ist blau. `at`: {x, y, width, height} in Punkten von unten links */
+export async function scanned(at = { x: 56, y: 33, width: 500, height: 726 }, edit, size = [612, 792]) {
+  const canvas = createCanvas(250, 363), ctx = canvas.getContext('2d'), doc = await PDFDocument.create()
+  ctx.fillStyle = '#0f0'
+  ctx.fillRect(0, 0, 250, 363)
+  ctx.fillStyle = '#00f'
+  ctx.fillRect(0, 0, 50, 50)
+  const page = doc.addPage(size)
+  page.drawImage(await doc.embedJpg(canvas.toBuffer('image/jpeg')), at)
+  await edit?.(doc, page)
+  return { bytes: await doc.save({ updateFieldAppearances: false }) }
 }

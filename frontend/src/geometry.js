@@ -98,3 +98,53 @@ export function fitPages(parts, room, { least, most, gap, foot, frame }) {
     if (height <= room.height) return width
   }
 }
+
+// ---------- Scan auf A4 ----------
+
+const [SHORT, LONG] = [595.28, 841.89], WHOLE = { x: 0, y: 0, w: 1, h: 1 }
+const ratioOf = (r, { width, height }) => (r.w * width) / (r.h * height)
+
+/** Das Blatt für einen Scan: A4, hoch oder quer wie er selbst. `scan`: sein Rahmen auf der Seite `f` */
+export const sheetFor = (scan, f) => (ratioOf(scan, f) > 1 ? { width: LONG, height: SHORT } : { width: SHORT, height: LONG })
+
+/** Der größte Rahmen mit diesem Seitenverhältnis, mittig auf dem Blatt. */
+function centered(ratio) {
+  const w = Math.min(1, ratio), h = Math.min(1, 1 / ratio)
+  return { x: (1 - w) / 2, y: (1 - h) / 2, w, h }
+}
+/** Rechnet einen Rahmen der Seite auf den Ausschnitt `crop` um, der danach das ganze Blatt füllt. */
+export const within = (r, crop) => ({ x: (r.x - crop.x) / crop.w, y: (r.y - crop.y) / crop.h, w: r.w / crop.w, h: r.h / crop.h })
+/** Der Ausschnitt der Seite, der das Blatt füllen muss, damit der Scan bei `to` liegt. */
+export const cropFor = (scan, to) => ({ x: scan.x - (to.x * scan.w) / to.w, y: scan.y - (to.y * scan.h) / to.h, w: scan.w / to.w, h: scan.h / to.h })
+
+/** Wo der Scan liegt, wenn seine Seite unverzerrt aufs Blatt kommt. */
+export function laid(scan, f, sheet) {
+  const page = centered(ratioOf(WHOLE, f) / ratioOf(WHOLE, sheet))
+  return { x: page.x + scan.x * page.w, y: page.y + scan.y * page.h, w: scan.w * page.w, h: scan.h * page.h }
+}
+/** Wo der Scan liegt, wenn er das Blatt füllt. Weicht seine Form um mehr als 6 % von A4 ab, bleibt er unverzerrt und behält an zwei Seiten einen Rand. */
+export function filled(scan, f, sheet) {
+  const ratio = ratioOf(scan, f) / ratioOf(WHOLE, sheet)
+  return Math.abs(Math.log(ratio)) < 0.06 ? WHOLE : centered(ratio)
+}
+
+const LEAST = 0.1 // so viel vom Scan bleibt mindestens auf dem Blatt
+/** Zieht den Scan an den genannten Seiten: „nw“ an der Ecke links oben, „nesw“ verschiebt ihn. `near`: Fang am Blattrand. Erst wer dreimal so weit darüber hinaus zieht, schneidet ab. */
+export function pulled(r, sides, dx, dy, near = { x: 0, y: 0 }) {
+  const [x, w] = pullAlong(r.x, r.w, sides.includes('w'), sides.includes('e'), dx, near.x)
+  const [y, h] = pullAlong(r.y, r.h, sides.includes('n'), sides.includes('s'), dy, near.y)
+  return { x, y, w, h }
+}
+function pullAlong(at, size, low, high, by, near) {
+  if (!by) return [at, size]
+  // Abstand einer Kante vom Blattrand nach innen, vom Mauszeiger aus gesehen und so, wie er dann gilt
+  const pointed = (gap) => (gap < 0 ? gap - 3 * near : gap), held = (gap) => (gap < -3 * near ? gap + 3 * near : gap < 0 || gap < near ? 0 : gap)
+  if (low && high) {
+    const next = Math.max(LEAST - size, Math.min(1 - LEAST, at + by))
+    return [Math.abs(next) < near ? 0 : Math.abs(1 - next - size) < near ? 1 - size : next, size]
+  }
+  const end = at + size
+  if (low) { const next = Math.min(held(pointed(at) + by), Math.min(1, end) - LEAST); return [next, end - next] }
+  if (high) return [at, 1 - Math.min(held(pointed(1 - end) - by), 1 - Math.max(0, at) - LEAST) - at]
+  return [at, size]
+}

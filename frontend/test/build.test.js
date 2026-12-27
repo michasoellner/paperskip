@@ -2,10 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { PDFDocument, PDFName, PDFString, StandardFonts, degrees } from '@cantoo/pdf-lib'
-import { buildPdf, photoToPdf, tabsOf } from '../src/build.js'
+import { buildPdf, photoToPdf, tabsOf, toA4 } from '../src/build.js'
 import { inTabOrder } from '../src/fields.js'
 import { BASE, isPlain, RULE } from '../src/text.js'
-import { bounds, fields, open, render, text } from './helpers.js'
+import { cropFor, sheetFor, within } from '../src/geometry.js'
+import { bounds, fields, open, render, scanned, text } from './helpers.js'
 
 const near = (a, b, tolerance = 0.006) => {
   for (const k of ['x', 'y', 'w', 'h']) assert.ok(Math.abs(a[k] - b[k]) < tolerance, `${k}: ${a[k]} statt ${b[k]}`)
@@ -239,6 +240,49 @@ test('Ein Foto wird eine A4-Seite, hoch oder quer wie das Bild, und bleibt unver
     assert.ok(Math.abs((box.w * image.width) / (box.h * image.height) - w / h) < 0.02, 'verzerrt')
     assert.ok(Math.abs(box.x + box.w / 2 - 0.5) < 0.005 && Math.abs(box.y + box.h / 2 - 0.5) < 0.005 && box.x * image.width > 20 && box.y * image.height > 20, 'nicht mittig oder ohne Rand')
   }
+})
+
+// ---------- Scan auf A4 ----------
+
+const green = (r, g, b) => g > 200 && r < 80 && b < 80, blue = (r, g, b) => b > 200 && r < 80 && g < 80
+const letterScan = { x: 56 / 612, y: 33 / 792, w: 500 / 612, h: 726 / 792 }, full = { x: 0, y: 0, w: 1, h: 1 }
+
+test('ein Scan mit Rand auf US-Letter füllt danach ein ganzes A4-Blatt', async () => {
+  const sheet = sheetFor(letterScan, { width: 612, height: 792 }), source = await scanned()
+  const page = await (await open(await toA4(source, new Map([[0, { crop: cropFor(letterScan, full), sheet }]])))).getPage(1), image = await render(page)
+  assert.deepEqual(page.view.map(Math.round), [0, 0, 595, 842])
+  near(bounds(image, (...c) => green(...c) || blue(...c)), full)
+  near(bounds(image, blue), { x: 0, y: 0, w: 0.2, h: 50 / 363 }, 0.012)
+})
+
+test('auch auf gedrehten Seiten und mit verschobenem Nullpunkt landet der Scan, wohin er gezogen wurde', async () => {
+  const to = { x: 0.1, y: 0.05, w: 0.7, h: 0.8 }
+  for (const angle of [0, 90, 180, 270]) {
+    const source = await scanned({ x: 150, y: 160, width: 400, height: 600 }, (doc, page) => { page.setMediaBox(100, 100, 612, 792); page.setRotation(degrees(angle)) })
+    const before = await (await open(source.bytes)).getPage(1), { width, height } = before.getViewport({ scale: 1 }), scan = bounds(await render(before), (...c) => green(...c) || blue(...c))
+    const sheet = sheetFor(scan, { width, height }), after = await (await open(await toA4(source, new Map([[0, { crop: cropFor(scan, to), sheet }]])))).getPage(1), image = await render(after)
+    assert.ok(Math.abs(image.width - sheet.width) < 2 && Math.abs(image.height - sheet.height) < 2, `${angle}°: ${image.width}×${image.height}`)
+    near(bounds(image, (...c) => green(...c) || blue(...c)), to, 0.008)
+  }
+})
+
+test('Formularfelder auf dem Scan ziehen mit, andere Seiten und Lesezeichen bleiben, auch bei Passwort', async () => {
+  const source = await scanned(undefined, (doc, page) => {
+    const field = doc.getForm().createTextField('Name')
+    field.setText('Muster')
+    field.addToPage(page, { x: 156, y: 233, width: 200, height: 20 })
+    doc.addPage([300, 400]).drawText('Zweite Seite', { x: 40, y: 350 })
+    doc.encrypt({ userPassword: 'geheim', ownerPassword: 'geheim' })
+  })
+  const crop = cropFor(letterScan, full), bytes = await toA4({ ...source, password: 'geheim' }, new Map([[0, { crop, sheet: sheetFor(letterScan, { width: 612, height: 792 }) }]]))
+  const [was] = await fields(await open(source.bytes, 'geheim')), doc = await open(bytes), [now] = await fields(doc)
+  assert.equal(now.ref, was.ref)
+  assert.equal(now.value, 'Muster')
+  near(now, within(was, crop), 1e-4)
+  assert.deepEqual((await (await doc.getPage(2)).getViewport({ scale: 1 })).viewBox, [0, 0, 300, 400])
+  assert.equal((await text(doc))[1], 'Zweite Seite')
+  const again = await open(await buildPdf({ sources: { a: { bytes } }, pages: [{ src: 'a', index: 0, items: [now], widgets: [now] }] }))
+  near((await fields(again))[0], now, 1e-4)
 })
 
 // ---------- Schrift und Reihenfolge der Felder ----------
