@@ -32,10 +32,10 @@ let zoom = 1 // 1 = Lesegröße
 let wide = false // so breit wie das Fenster statt Lesegröße
 let other = [1, false] // zoom und wide der anderen Ansicht: Leseansicht und Bearbeiten merken sich je ihre Größe
 export const otherSize = () => { [[zoom, wide], other] = [other, [zoom, wide]] }
-/** Auf dem Tisch und in der Leseansicht passt die ganze Seite ins Fenster und man blättert. */
-const leafing = () => state.desk || state.reading
+/** Im „Papierflug“ und in der Leseansicht passt die ganze Seite ins Fenster und man blättert. */
+const leafing = () => state.flight || state.reading
 /** Im „Papierflug“ liegen die Seiten dann auf dem Rad. Vergrößert rollt man wie gewohnt. */
-const wheeling = () => state.flight && leafing() && !wide && zoom <= 1
+const wheeling = () => state.flight && !wide && zoom <= 1
 let thunk = null // zuletzt gesetzter Stempel, bekommt die Stempel-Animation
 let writing = null // Text, der gerade getippt wird: {item, was, page, area, bar, el}, `was` ist der Stand davor
 const pen = { size: 11, bold: false, italic: false, underline: false } // so beginnt neuer Text, merkt sich die letzte Änderung
@@ -249,7 +249,7 @@ $('#zoom').append(
   button('zoomOut', 'Seite kleiner', () => { zoom = Math.max(0.4, zoom / 1.2); renderEditor() }, { only: true }),
   button('zoomIn', 'Seite größer', () => { zoom = Math.min(5, zoom * 1.2); renderEditor() }, { only: true }), wideKnob)
 
-// ---------- Auf dem Tisch und in der Leseansicht: von Seite zu Seite blättern ----------
+// ---------- „Papierflug“ und Leseansicht: von Seite zu Seite blättern ----------
 
 function leaf(step) {
   const list = pages(), next = list[list.findIndex((p) => p.id === state.open) + step]

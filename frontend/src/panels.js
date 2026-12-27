@@ -5,11 +5,11 @@ import { detectAll, fieldKinds, finishField, inspector, taking, openEditor, pick
 import { openSettings } from './einstellungen.js'
 import { alignFields, chosen, fieldsOf, flagRow, fontRows, nextNumber, removeFields, sameHeight, sameWidth, setNextNumber, sortFields, tidyUp } from './felder.js'
 import { addEntry, imageOf, importImage, inks, keepEntry, libraryState, listOf, loadImage, removeEntry, trim, turnLeft } from './library.js'
-import { renderDesk } from './tisch.js'
+import { renderToolbar } from './leiste.js'
 import { changed, commit, isLocked, pageById, pages, state } from './store.js'
 
 // Das Schreibzeug rechts: immer offen, damit die Seite beim Werkzeugwechsel nie ihre Größe ändert.
-// Auf dem Tisch liegen dieselben Abschnitte einzeln in der Leiste unten, siehe tisch.js.
+// Im „Papierflug“ liegen dieselben Abschnitte einzeln in der Leiste unten, siehe leiste.js.
 
 const root = $('#zeug')
 const unfolded = new Set() // aufgeklappte Abschnitte
@@ -20,9 +20,9 @@ export function renderTools() {
   root.hidden = !pages().length
   showNames()
   if (root.hidden) state.tool = null
-  if (root.hidden || state.desk) { drawn = null; editing = false }
+  if (root.hidden || state.flight) { drawn = null; editing = false }
   if (root.hidden) return
-  if (state.desk) return renderDesk()
+  if (state.flight) return renderToolbar()
   const field = fieldView()
   // Eingaben nicht wegräumen, während sich nur die Seiten ändern.
   const key = isLocked() ? ['nur lesen'] : field ? [...field, state.hand] : [state.hand, state.writes, state.password, state.busy, hint, libraryState(), stylesOf()]
@@ -80,15 +80,15 @@ function orderPanel(page) {
     ].flat() : h('p', {}, 'Auf dieser Seite gibt es keine Felder.'))
 }
 
-// Auf dem Tisch steht der Satz aus satz.js in der Leiste, Hinweise im Abschnitt entfallen dort.
-const say = (message) => !state.desk && h('p', { class: 'hinweis', role: 'status' }, message)
-const note = (text, props = {}) => !state.desk && h('p', props, text)
+// Im „Papierflug“ steht der Satz aus satz.js über der Leiste, Hinweise im Abschnitt entfallen dort.
+const say = (message) => !state.flight && h('p', { class: 'hinweis', role: 'status' }, message)
+const note = (text, props = {}) => !state.flight && h('p', props, text)
 /** Statt der Werkzeuge, solange ein schreibgeschütztes PDF nur zum Lesen offen ist. */
 export const readOnly = () => h('section', {}, h('h2', {}, 'Nur zum Lesen'), note('Dieses PDF ist gegen Änderungen geschützt. Mit dem Besitzer-Passwort kannst du es ausfüllen und unterschreiben.'),
   button('lock', 'Bearbeiten …', unlock, { class: 'ruhig' }))
 /** Erst worum es geht, dann die Schritte. */
 const steps = ([message, ...list]) => h('div', { role: 'status' }, h('p', { class: 'hinweis' }, message), list.length > 0 && h('ol', {}, list.map((one) => h('li', {}, one))))
-const fold = (name, title, ...children) => (state.desk ? h('section', {}, h('h2', {}, title), ...children) : h('section', {}, h('details', {
+const fold = (name, title, ...children) => (state.flight ? h('section', {}, h('h2', {}, title), ...children) : h('section', { 'data-kind': name }, h('details', {
   open: unfolded.has(name), ontoggle: ({ target }) => {
     if (target.open && !unfolded.has(name)) target.scrollIntoView({ block: 'nearest' }) // sonst klappt es unterhalb des Fensters auf
     target.open ? unfolded.add(name) : unfolded.delete(name)
@@ -155,7 +155,7 @@ export function signatures() {
     h('div', { class: 'paar' },
       fromDevice(look),
       button('pencil', 'Neu zeichnen', drawPad, { class: look }), ...pickImage('Bild laden als Unterschrift', importFile, { class: look, 'data-k': 'bild-sign' })),
-    hint && !state.desk && steps(hint))
+    hint && !state.flight && steps(hint))
 }
 export const fromDevice = (look, label = 'Neu auf dem iPhone') => isMacApp && button('tablet', label, () => askDevice(), { class: look, title: 'Auf iPhone oder iPad unterschreiben', 'aria-disabled': searching ? 'true' : null })
 
@@ -166,7 +166,7 @@ export function startText(e) {
   state.hand = null
   changed()
 }
-const text = () => h('section', {}, h('h2', {}, 'Text'),
+const text = () => h('section', { 'data-kind': 'text' }, h('h2', {}, 'Text'),
   button('letter', 'Text schreiben', startText, { class: 'ruhig', 'aria-pressed': String(state.writes) }),
   state.writes && say('Klick dorthin, wo der Text beginnen soll.'))
 
@@ -305,7 +305,7 @@ function drawPad() {
 // ---------- Formular ----------
 
 /** Wer Formularfelder einrichtet, sieht in den leeren ihren Namen, in ihrer Schrift und Größe. */
-export const showNames = () => document.body.classList.toggle('richtet-ein', state.desk ? state.tool === 'form' || !!state.hand?.field : unfolded.has('formular'))
+export const showNames = () => document.body.classList.toggle('richtet-ein', state.flight ? state.tool === 'form' || !!state.hand?.field : unfolded.has('formular'))
 
 export function formular() {
   if (state.hand?.field) unfolded.add('formular')
@@ -320,7 +320,7 @@ export function formular() {
         state.writes = false
         changed()
       }, { class: 'breit', 'aria-pressed': String(state.hand?.field === field) }))),
-    !state.desk && allFields())
+    !state.flight && allFields())
 }
 
 // ---------- Passwort ----------
@@ -341,7 +341,7 @@ export function passwort() {
       note('Gut merken: Ohne Passwort bleibt die Datei zu, auch für PaperSkip.', { class: 'klein' })))
 }
 
-/** Auf dem Tisch: legt das Werkzeug weg, die Leiste zeigt wieder alle. */
+/** Im „Papierflug“: legt das Werkzeug weg, die Leiste zeigt wieder alle. */
 export function closeTool() {
   hint = state.tool = state.hand = null
   state.writes = state.order = false

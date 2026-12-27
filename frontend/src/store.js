@@ -3,16 +3,15 @@ import { allPages } from './table.js'
 
 export const state = {
   parts: [], password: null, // das, was Rückgängig zurückholt
-  selected: new Set(), // markierte Seiten auf dem Tisch
+  selected: new Set(), // markierte Seiten
   open: null, // aufgeschlagene Seite, null zeigt die Übersicht
   hand: null, // Stempel oder Feldwerkzeug, das auf eine Seite gesetzt werden will
   writes: false, // der nächste Klick auf eine Seite beginnt einen Text
   order: false, // die Reihenfolge der Formularfelder ist zu sehen und lässt sich anklicken
   busy: false,
   reading: false, // Leseansicht: nur die Seite, ohne Leisten
-  desk: false, // Werkzeuge in der Leiste unten: Gestaltungen „Aufgeräumter Tisch“ und „Papierflug“
-  flight: false, // Gestaltung „Papierflug“
-  tool: null, // auf dem Tisch: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
+  flight: false, // Gestaltung „Papierflug“, sonst „Unterschriftsmappe“
+  tool: null, // im „Papierflug“: geöffnetes Werkzeug, 'sign', 'stamp', 'cut', 'form' oder 'lock'
 }
 /** Dateien: {doc, bytes, password, name, path, stamp, color, signed, office, locked, noPrint, noCopy}. `locked`: schreibgeschützt und nur zum Lesen offen. `bytes` ist immer PDF, `office` die Word- oder Excel-Datei dahinter: {kind, bytes, spots, items} */
 export const sources = {}
@@ -62,8 +61,8 @@ function apply(change) {
   Object.assign(state, change)
   const list = pages(), alive = new Set(list.map((p) => p.id))
   state.selected = new Set([...state.selected].filter((id) => alive.has(id)))
-  // Ist die aufgeschlagene Seite weg, kommt ihre Nachbarin. Eine frisch geöffnete Datei liegt gleich aufgeschlagen da, auf dem aufgeräumten Tisch nur, wenn sie eine einzige Seite hat.
-  if (!alive.has(state.open)) state.open = (at >= 0 && list[Math.min(at, list.length - 1)]?.id) || (!before.length && (!state.desk || state.flight || list.length === 1) && list[0]?.id) || null
+  // Ist die aufgeschlagene Seite weg, kommt ihre Nachbarin. Eine frisch geöffnete Datei liegt gleich aufgeschlagen da.
+  if (!alive.has(state.open)) state.open = (at >= 0 && list[Math.min(at, list.length - 1)]?.id) || (!before.length && list[0]?.id) || null
   changed()
 }
 

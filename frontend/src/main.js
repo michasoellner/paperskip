@@ -126,13 +126,13 @@ addEventListener('pointermove', (e) => {
 let view = null // was gerade zu sehen ist: 'start', 'alle' oder 'seite'
 onChange(() => {
   const any = pages().length > 0, body = document.body.classList, next = !any ? 'start' : state.open ? 'seite' : 'alle'
-  const from = state.flight && view && next !== view && { start: null, alle: cardPlaces, seite: places }[view]?.() // bevor die Ansicht wechselt
+  const from = view && next !== view && { start: null, alle: cardPlaces, seite: state.flight ? places : cardPlaces }[view]?.() // bevor die Ansicht wechselt
   renderReading()
   body.toggle('flug', state.flight)
-  body.toggle('tisch', state.desk && !state.reading)
+  body.toggle('mit-leiste', state.flight && !state.reading)
   body.toggle('leerer-tisch', !any)
   $('.sprung').hidden = !any || state.reading
-  $('.sprung').textContent = state.desk ? 'Zu den Werkzeugen' : 'Zum Schreibzeug'
+  $('.sprung').textContent = state.flight ? 'Zu den Werkzeugen' : 'Zum Schreibzeug'
   body.toggle('uebersicht', any && !state.open)
   body.toggle('traegt', !!state.hand?.data)
   body.toggle('zeichnet', !!state.hand?.field)
@@ -147,9 +147,9 @@ onChange(() => {
   renderOutline()
   renderEditor()
   renderTools()
-  if (state.flight && view && next !== view) {
+  if (view && next !== view) {
     const come = view === 'start' ? (id, i) => pileSpot(i) : (id) => from?.get(id)
-    if (next === 'seite') land(come)
+    if (next === 'seite' && state.flight) land(come)
     if (next === 'alle') landCards(come)
   }
   view = next

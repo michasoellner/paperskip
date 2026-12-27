@@ -1,21 +1,20 @@
-/* Gestaltung „Aufgeräumter Tisch“. Kommt nach style.css und regelt nur, was hier anders liegt als in der Unterschriftsmappe. */
+/* Kommt nach style.css: die Leiste unten im „Papierflug“, die Leseansicht, Einstellungen, Hilfe und Einführung. */
 
-body.tisch, body.tisch:not(.leerer-tisch) { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
-.tisch:not(.uebersicht) #register { display: none; }
+.mit-leiste:not(.uebersicht) #register { display: none; }
 
-/* ---------- Der Tisch: alle Seiten ---------- */
-.tisch.uebersicht #register { align-content: safe center; justify-content: safe center; padding-top: var(--a5); }
-.tisch.uebersicht #register:has(.einzeln) { justify-content: flex-start; }
-.tisch.uebersicht .teil:not(.einzeln) { position: relative; left: calc(var(--knopf) / -2); } /* gleicht den Platz für die Schere vor der ersten Seite aus */
+/* ---------- Alle Seiten ---------- */
+.mit-leiste.uebersicht #register { align-content: safe center; justify-content: safe center; }
+.mit-leiste.uebersicht #register:has(.einzeln) { justify-content: flex-start; }
+.mit-leiste.uebersicht .teil:not(.einzeln) { position: relative; left: calc(var(--knopf) / -2); } /* gleicht den Platz für die Schere vor der ersten Seite aus */
 /* Schnittlinie: beim Trennen an jeder Schere, sonst nur an der, die man meint */
-.tisch.uebersicht .schere::before { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: var(--strich-2) dashed currentColor; opacity: 0; mask: linear-gradient(#000 calc(50% - 1rem), transparent 0 calc(50% + 1rem), #000 0); }
-.tisch.uebersicht .schere:is(:hover, :focus-visible)::before, .schneidet .schere::before { opacity: 1; }
+.mit-leiste.uebersicht .schere::before { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: var(--strich-2) dashed currentColor; opacity: 0; mask: linear-gradient(#000 calc(50% - 1rem), transparent 0 calc(50% + 1rem), #000 0); }
+.mit-leiste.uebersicht .schere:is(:hover, :focus-visible)::before, .schneidet .schere::before { opacity: 1; }
 .schneidet .schere { color: var(--text); }
 
 /* ---------- Die Seiten groß, untereinander ---------- */
-:is(.tisch, .vollbild) #mappe { display: grid; place-content: safe center; justify-items: center; gap: var(--a6); padding: var(--a6) 0; }
-:is(.tisch, .vollbild) .grossblatt { margin: 0; }
-.blaettern { position: absolute; z-index: 6; top: calc(50% - var(--gross) / 2); left: var(--a4); width: var(--gross) !important; min-height: var(--gross); background: var(--flaeche); box-shadow: var(--tiefe-1); }
+:is(.mit-leiste, .vollbild) #mappe { display: grid; place-content: safe center; justify-items: center; gap: var(--a6); padding: var(--a6) 0; }
+:is(.mit-leiste, .vollbild) .grossblatt { margin: 0; }
+.blaettern { position: absolute; z-index: 6; top: calc(50% - var(--gross) / 2); left: var(--a4); width: var(--gross) !important; min-height: var(--gross); border-radius: var(--rund); background: var(--flaeche); box-shadow: var(--tiefe-1); }
 .blaettern:hover { background: color-mix(in oklab, var(--text) 10%, var(--flaeche)); }
 .blaettern.weiter { left: auto; right: var(--a4); }
 .blaettern[aria-disabled='true'] { opacity: 0.4; }
@@ -30,11 +29,6 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 
 /* ---------- Die Leiste unten ---------- */
 /* Feste Höhe: Beim Werkzeugwechsel darf keine Seite rutschen. */
-.tisch #zeug { position: relative; z-index: 7; display: grid; grid-template-columns: var(--sprecher) minmax(0, 1fr); align-items: center; height: var(--fuss); padding: 0 var(--a5); overflow: visible; }
-/* Liegen die Werkzeuge offen da, stehen sie unter der Seite in der Mitte. */
-.tisch:not(.eng) #zeug:has(.werkzeug > :is(.gruppe, .auswahl)) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-.sprecher { display: flex; align-items: center; gap: var(--a4); min-width: 0; padding-right: var(--a4); }
-.sprecher .zeichen { flex: none; width: 3.25rem; }
 .spruch { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-weight: var(--fest); line-height: 1.3; text-wrap: balance; }
 .werkzeug { display: flex; align-items: center; justify-content: center; gap: var(--a3); min-width: 0; }
 .werkzeug .gruppe { display: flex; gap: var(--a1); }
@@ -43,11 +37,11 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 .werkzeug .gruppe svg { width: 1.5rem; height: 1.5rem; stroke-width: 1.7; }
 
 /* Der Inhalt eines Werkzeugs liegt in einer Reihe. Reicht der Platz nicht, rollt der Vorrat. */
-.tisch #zeug .werkzeug section { display: flex; align-items: center; gap: var(--a4); min-width: 0; }
+.mit-leiste #zeug .werkzeug section { display: flex; align-items: center; gap: var(--a4); min-width: 0; }
 .werkzeug h2 { flex: none; }
 .werkzeug .paar { display: flex; flex: none; gap: var(--a2); }
-.tisch #zeug .werkzeug :is(.ruhig, .breit) { width: auto; min-width: auto; background: var(--flaeche-2); }
-.tisch #zeug .werkzeug :is(.ruhig, .breit):hover { background: color-mix(in oklab, var(--text) 14%, var(--flaeche-2)); }
+.mit-leiste #zeug .werkzeug :is(.ruhig, .breit) { width: auto; min-width: auto; background: var(--flaeche-2); }
+.mit-leiste #zeug .werkzeug :is(.ruhig, .breit):hover { background: color-mix(in oklab, var(--text) 14%, var(--flaeche-2)); }
 .werkzeug .vorrat, .werkzeug .vorrat.stamp { display: flex; gap: var(--a3); min-width: 7rem; padding: var(--a2); overflow-x: auto; }
 .werkzeug .vorlage { flex: none; grid-template-columns: auto auto; }
 .werkzeug .vorlage:has(.behalten) { grid-template-columns: repeat(3, auto); }
@@ -59,8 +53,8 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 .werkzeug ol { display: flex; gap: var(--a6); margin: 0; padding-left: var(--a5); }
 .werkzeug .gruppe:is(form) { align-items: end; gap: var(--a3); }
 .werkzeug form .zeile { width: 16rem; }
-.tisch #zeug .werkzeug form button.ruhig { min-width: 0; min-height: var(--knopf); padding: 0 var(--a4); font-size: inherit; flex-direction: row; }
-.tisch #zeug .werkzeug form .mit-auge button { min-width: 0; min-height: var(--knopf); }
+.mit-leiste #zeug .werkzeug form button.ruhig { min-width: 0; min-height: var(--knopf); padding: 0 var(--a4); font-size: inherit; flex-direction: row; }
+.mit-leiste #zeug .werkzeug form .mit-auge button { min-width: 0; min-height: var(--knopf); }
 .werkzeug form .mit-auge svg { width: var(--symbol); height: var(--symbol); }
 .werkzeug .zu { flex: none; }
 .werkzeug .hinweis:empty { display: none; }
@@ -68,21 +62,14 @@ body.vollbild:not(.uebersicht, .leerer-tisch) #meldung { left: 0; right: 0; }
 /* Eigenschaften eines Formularfelds: schwebt neben der Seite */
 .eigenschaften { position: absolute; right: var(--a5); bottom: calc(100% + var(--a5)); width: 16.5rem; max-height: calc(100vh - var(--kopf) - var(--fuss) - 2 * var(--a5)); overflow: auto; padding: var(--a5); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-3); }
 
-/* ---------- Meldungen: Sprechblase über dem Icon ---------- */
-body.tisch:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a4)); justify-items: start; }
-body.tisch:not(.leerer-tisch) .meldung { position: relative; }
-body.tisch:not(.leerer-tisch) .meldung::after { content: ''; position: absolute; top: calc(100% - 1px); left: 1.25rem; width: 1rem; height: 0.625rem; background: inherit; clip-path: polygon(0 0, 100% 0, 15% 100%); }
 
 /* ---------- Schmales Fenster, große Schrift ---------- */
-.tisch.eng #zeug { grid-template: 2.25rem minmax(0, 1fr) / minmax(0, 1fr); padding: var(--a3) var(--a4); }
-.eng .sprecher .zeichen { width: 2rem; }
 .eng .werkzeug .gruppe + .gruppe { margin-left: var(--a3); }
 .eng .werkzeug h2 { display: none; } /* steht als Satz darüber */
-.tisch.schmal #zeug { grid-template-rows: auto auto; align-content: center; }
 .schmal .werkzeug .gruppe:not(form) span:not(.icon) { display: none; }
 .schmal .werkzeug .gruppe:not(form) button { min-height: var(--knopf); }
 /* Hier passt kein Werkzeug mehr ganz hinein, deshalb rollt der Inhalt, und das Kreuz bleibt stehen. */
-.tisch.schmal #zeug .werkzeug section { flex: 1; overflow-x: auto; padding: var(--a2); }
+.mit-leiste.schmal #zeug .werkzeug section { flex: 1; overflow-x: auto; padding: var(--a2); }
 .schmal .werkzeug :is(section > *, .auswahl > *) { flex: none; }
 .schmal .werkzeug :is(.vorrat, .vorrat.stamp) { overflow: visible; }
 .schmal .werkzeug .vorlage > button:first-child { height: 3.25rem; }
@@ -182,10 +169,7 @@ dialog:has(.einstellungen) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); wid
 .einladung button { background: var(--flaeche); }
 .einladung button:hover { background: color-mix(in oklab, var(--text) 8%, var(--flaeche)); }
 .bereich details { border-bottom: var(--strich) solid var(--trenner); }
-.bereich summary { display: flex; align-items: center; justify-content: space-between; gap: var(--a4); min-height: calc(var(--knopf) + var(--a4)); list-style: none; }
-.bereich summary::-webkit-details-marker { display: none; }
-.bereich summary::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin: -0.25rem var(--a2) 0; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--kurz); }
-.bereich [open] summary::after { margin-top: 0.25rem; rotate: 225deg; }
+.bereich summary { min-height: calc(var(--knopf) + var(--a4)); }
 .antwort { display: grid; gap: var(--a3); padding-bottom: var(--a5); }
 .ausweis { display: flex; align-items: center; gap: var(--a5); }
 .ausweis .zeichen { flex: none; width: 5.5rem; }

@@ -1,4 +1,4 @@
-import { $, button, emblem, h, keyOf, swap } from './dom.js'
+import { $, button, h, keyOf, swap } from './dom.js'
 import { pickFiles } from './dateien.js'
 import { isWriting, taking } from './editor.js'
 import { deviceButton } from './geraet.js'
@@ -9,17 +9,17 @@ import { sentence } from './satz.js'
 import { blankPages, removeBlank } from './seiten.js'
 import { changed, isLocked, state } from './store.js'
 
-// Gestaltung „Aufgeräumter Tisch“: unten eine feste Leiste. Links steht neben dem Icon, was gerade zu tun ist, rechts liegen
-// die Werkzeuge oder der Inhalt des geöffneten. Die Inhalte sind dieselben Abschnitte wie im Schreibzeug.
+// Die schwebende Leiste im „Papierflug“: die Werkzeuge oder der Inhalt des geöffneten, darüber der Satz, was gerade zu tun ist.
+// Die Inhalte sind dieselben Abschnitte wie im Schreibzeug.
 
 const root = $('#zeug')
 const words = h('div', { class: 'spruch', role: 'status' })
-const speaker = h('div', { class: 'sprecher' }, emblem(), words)
+const speaker = h('div', { class: 'sprecher' }, words)
 const tray = h('div', {
   class: 'werkzeug',
   onkeydown: (e) => { if (e.key === 'Escape' && openTool()) { e.stopPropagation(); close(true) } },
 })
-const aside = h('div', { class: 'eigenschaften', hidden: true }) // Eigenschaften der Formularfelder, schwebt rechts über dem Tisch
+const aside = h('div', { class: 'eigenschaften', hidden: true }) // Eigenschaften der Formularfelder, schwebt rechts über den Seiten
 let drawn = null, said = null, shown = null // zuletzt Gezeichnetes: Leiste, Satz, Formularfelder
 
 const openTool = () => {
@@ -27,7 +27,7 @@ const openTool = () => {
   return state.hand?.kind ?? (state.tool === 'cut' && state.open ? null : state.tool)
 }
 
-export function renderDesk() {
+export function renderToolbar() {
   if (!tray.isConnected) { root.replaceChildren(speaker, tray, aside); root.setAttribute('aria-label', 'Werkzeuge'); drawn = said = null }
   renderWords()
   renderAside()

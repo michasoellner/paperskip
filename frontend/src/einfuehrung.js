@@ -1,7 +1,7 @@
 import { isMacApp } from './backend.js'
 import { $, button, emblem, h, icon, openSheet, slogan } from './dom.js'
 
-// ---------- Zeichnungen: 320 × 150, Farben über Klassen aus tisch.css ----------
+// ---------- Zeichnungen: 320 × 150, Farben über Klassen aus leiste.css ----------
 
 const sheet = (x, y, w, turn = 0, inside = '') => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect class="s-blatt" width="${w}" height="${w * 1.4}" rx="2"/>${inside}</g>`
 const lines = (...list) => `<path class="s-strich" d="${list.map(([x, y, w]) => `M${x} ${y}h${w}`).join('')}"/>`

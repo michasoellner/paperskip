@@ -19,10 +19,10 @@ const oneFile = () => new Set(pages().map((p) => p.src)).size === 1
 function cardWidth() {
   const one = parseFloat(getComputedStyle(document.documentElement).fontSize), count = pages().length, many = state.parts.length > 1
   if (!isOverview()) return parseFloat(getComputedStyle(document.body).getPropertyValue('--mini')) * one
-  // Maße wie in style.css: Rand, Platz für die Schere, Fußzeile der Karte, Leiste oben (nicht auf dem Tisch), Kopf je Datei
-  const room = { width: root.clientWidth - (many ? 1 : 2) * one, height: root.clientHeight - (state.flight ? padding() : (state.desk ? 2.5 : 4.5) * one) }
+  // Maße wie in style.css: Rand, Platz für die Schere, Fußzeile der Karte, Leiste oben (nicht im „Papierflug“), Kopf je Datei
+  const room = { width: root.clientWidth - (many ? 1 : 2) * one, height: root.clientHeight - (state.flight ? padding() : 4.5 * one) }
   return fitPages(state.parts.map((part) => part.pages.map((p) => facts.get(p.id))), room, {
-    least: Math.max(4.75 * one, state.desk ? 122 : count <= 4 ? 180 : count <= 14 ? 172 : count <= 48 ? 146 : 122), most: 300, // 300: darüber wird die Vorschau unscharf
+    least: Math.max(4.75 * one, state.flight ? 122 : count <= 4 ? 180 : count <= 14 ? 172 : count <= 48 ? 146 : 122), most: 300, // 300: darüber wird die Vorschau unscharf
     gap: 2 * one, foot: (oneFile() ? 3.75 : 5) * one, frame: many ? { side: 2.5 * one, head: 6.25 * one, least: 12 * one } : null,
   })
 }
@@ -137,7 +137,7 @@ export function renderRegister(still = false) {
   let index = 0
   if (over) renderBar()
   swap(root, [
-    over && !state.desk && !isLocked() && bar,
+    over && !state.flight && !isLocked() && bar,
     ...state.parts.map((part, i) => h('section', { class: `teil${many ? ' einzeln' : ''}` },
       many && h('header', {},
         h('input', {
@@ -188,7 +188,7 @@ export function cardPlaces() {
   }
   return found
 }
-/** „Papierflug“: Die Seiten fliegen nacheinander an ihren Platz. `from(id, i)` liefert {x, y, w, turn}, woher sie kommen, oder nichts. */
+/** Die Seiten fliegen nacheinander an ihren Platz. `from(id, i)` liefert {x, y, w, turn}, woher sie kommen, oder nichts. */
 export function landCards(from) {
   if (calm()) return
   let late = 0
@@ -202,7 +202,7 @@ export function landCards(from) {
 
 function toggle(id) {
   if (isLocked()) return // Auswählen dient nur dem Ändern
-  state.tool = null // auf dem Tisch macht das Werkzeug den Knöpfen für die Auswahl Platz
+  state.tool = null // im „Papierflug“ macht das Werkzeug den Knöpfen für die Auswahl Platz
   state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id)
   changed()
 }

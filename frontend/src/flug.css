@@ -1,25 +1,17 @@
-/* Gestaltung „Papierflug“. Kommt nach tisch.css: Die Leiste unten und ihre Abschnitte sind dieselben, hier schweben sie über den Seiten. */
+/* Gestaltung „Papierflug“. Kommt nach leiste.css: Alles schwebt über den Seiten, und die Startseite ist eine Reise. */
 
 .nur-vorlesen { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- Das ganze Fenster gehört den Seiten, alles andere schwebt darüber ---------- */
-body.flug.tisch, body.flug.leerer-tisch { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
-.flug.tisch :is(#mitte, #register) { grid-area: 1 / 1 / -1 / -1; }
+body.flug.mit-leiste, body.flug.leerer-tisch { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.flug.mit-leiste :is(#mitte, #register) { grid-area: 1 / 1 / -1 / -1; }
 .flug #kopf { grid-area: 1 / 1; z-index: 8; background: none; pointer-events: none; }
 .flug #kopf > div { pointer-events: auto; }
-.flug.tisch:not(.leerer-tisch) :is(#datei, #tun) { min-height: calc(var(--knopf) + var(--a3)); padding: 0 var(--a2); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-1); }
-.flug.tisch:not(.leerer-tisch) #datei { flex: 0 1 auto; margin-right: auto; }
-.flug #stand span { min-height: calc(var(--knopf) + var(--a3)); border-radius: var(--r3); background: var(--flaeche); box-shadow: var(--tiefe-1); animation: auftauchen var(--mittel) var(--raus); }
-.flug #sichern .haupt { min-height: calc(var(--knopf) + var(--a3)); }
-.flug #sichern .haupt:only-child { border-radius: var(--r3); }
-.flug #sichern .haupt:not(:only-child):first-child { border-radius: var(--r3) 0 0 var(--r3); }
-.flug #sichern .haupt + .haupt { border-radius: 0 var(--r3) var(--r3) 0; }
 
 /* Die Leiste unten: ein schwebendes Stück Papier, darüber der Satz, was zu tun ist */
-.flug.tisch #zeug { grid-area: 3 / 1; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--a3); padding: 0 var(--a5) var(--a5); background: none; pointer-events: none; }
+.flug.mit-leiste #zeug { position: relative; grid-area: 3 / 1; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--a3); height: var(--fuss); margin: 0; padding: 0 var(--a5) var(--a5); overflow: visible; background: none; box-shadow: none; pointer-events: none; }
 .flug #zeug > * { pointer-events: auto; }
-.flug .sprecher { padding: 0; pointer-events: none !important; }
-.flug .sprecher .zeichen { display: none; }
+.flug .sprecher { display: flex; min-width: 0; pointer-events: none !important; }
 .flug .sprecher:has(.spruch:empty) { display: none; }
 .flug .spruch { padding: var(--a2) var(--a5); border-radius: var(--r3); background: var(--leiste); color: var(--auf-leiste); box-shadow: var(--tiefe-2); animation: auftauchen var(--lang) var(--gleiten); }
 .flug .werkzeug { max-width: 100%; min-height: 4.5rem; padding: var(--a2) var(--a3); border-radius: calc(var(--r3) + var(--a2)); background: var(--flaeche); box-shadow: var(--tiefe-2); }
@@ -27,24 +19,20 @@ body.flug.tisch, body.flug.leerer-tisch { grid-template: auto minmax(0, 1fr) aut
 .flug .werkzeug .gruppe + .gruppe::before { content: ''; position: absolute; inset: 22% auto 22% calc(-1 * var(--a3) - 1px); border-left: var(--strich) solid var(--trenner); }
 .flug .werkzeug .gruppe svg { transition: transform var(--mittel) var(--gleiten); }
 .flug .werkzeug .gruppe button:hover svg { transform: translateY(-3px) rotate(-6deg); }
-.flug.eng.tisch #zeug { padding: 0 var(--a3) var(--a3); }
+.flug.eng.mit-leiste #zeug { padding: 0 var(--a3) var(--a3); }
 /* Enges Fenster: Satz links, Blätterleiste rechts in einer Reihe, damit beide nicht auf der Seite liegen */
-.flug.eng.tisch:not(.schmal) .sprecher { align-self: flex-start; max-width: calc(100% - 19rem); }
-.flug.eng.tisch:not(.schmal) #zoom { bottom: calc(4.5rem + 2 * var(--a3)); }
+.flug.eng.mit-leiste:not(.schmal) .sprecher { align-self: flex-start; max-width: calc(100% - 19rem); }
+.flug.eng.mit-leiste:not(.schmal) #zoom { bottom: calc(4.5rem + 2 * var(--a3)); }
 .flug .eigenschaften { bottom: calc(var(--fuss) + var(--a5)); max-height: calc(100vh - var(--kopf) - var(--fuss) - 3 * var(--a5)); }
-body.flug.tisch:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a7) + var(--a3)); justify-items: center; }
-body.flug.tisch:not(.leerer-tisch) .meldung::after { display: none; }
-.flug .meldung { border-radius: var(--r3); }
+body.flug.mit-leiste:not(.leerer-tisch) #meldung { left: var(--a5); right: var(--a5); bottom: calc(var(--fuss) + var(--a7) + var(--a3)); justify-items: center; }
 
 /* ---------- Die Seiten auf dem Rad ---------- */
-.flug.tisch #mappe { padding: calc(var(--kopf) + var(--a4)) 0 calc(var(--fuss) + var(--a7) + var(--a2)); }
-.flug.eng.tisch:not(.schmal) #mappe { padding-bottom: var(--fuss); }
-.flug.tisch #suche { top: calc(var(--kopf) + var(--a3)); border-radius: var(--r3); }
-.flug.tisch #suche:not([hidden]) ~ #mappe { top: 0; }
-.flug.tisch #zoom { bottom: calc(var(--fuss) + var(--a5)); }
-.flug #zoom { border-radius: var(--r3); }
-.flug.tisch #inhalt { top: calc(var(--kopf) + var(--a3)); bottom: calc(var(--fuss) + var(--a5)); left: var(--a4); border-radius: var(--r3); overflow: hidden; }
-.flug .blaettern { border-radius: var(--rund); }
+.flug.mit-leiste #mappe { padding: calc(var(--kopf) + var(--a4)) 0 calc(var(--fuss) + var(--a7) + var(--a2)); }
+.flug.eng.mit-leiste:not(.schmal) #mappe { padding-bottom: var(--fuss); }
+.flug.mit-leiste #suche { top: calc(var(--kopf) + var(--a3)); }
+.flug.mit-leiste #suche:not([hidden]) ~ #mappe { top: 0; }
+.flug.mit-leiste #zoom { bottom: calc(var(--fuss) + var(--a5)); }
+.flug.mit-leiste #inhalt { top: calc(var(--kopf) + var(--a3)); bottom: calc(var(--fuss) + var(--a5)); }
 .bogen { isolation: isolate; display: block !important; overflow: clip !important; touch-action: none; }
 .bogen .grossblatt { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 50% 50%; }
 .bogen .grossblatt:not(.vorn) { cursor: pointer; }
@@ -53,20 +41,9 @@ body.flug.tisch:not(.leerer-tisch) .meldung::after { display: none; }
 .bogen .fern { z-index: -1; opacity: 0; } /* unsichtbar, aber mit der Tabulatortaste erreichbar */
 .bogen .grossblatt::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--grund); opacity: 0; pointer-events: none; transition: opacity var(--lang); }
 .bogen .grossblatt:not(.vorn)::after { opacity: 0.42; }
-.flug .grossblatt { border-radius: var(--a2); }
 
 /* ---------- Übersicht ---------- */
-.flug.tisch.uebersicht #register { padding: calc(var(--kopf) + var(--a5)) var(--a5) calc(var(--fuss) + var(--a6)); mask: linear-gradient(transparent var(--a5), #000 calc(var(--kopf) + var(--a3)), #000 calc(100% - var(--fuss) - var(--a3)), transparent calc(100% - var(--a4))); }
-.flug .papier { border-radius: 3px; }
-.flug.uebersicht .karte:nth-child(3n) .papier { rotate: 0.7deg; }
-.flug.uebersicht .karte:nth-child(4n + 1) .papier { rotate: -0.8deg; }
-.flug.uebersicht .papier { transition: translate var(--mittel) var(--gleiten), box-shadow var(--mittel), rotate var(--mittel) var(--gleiten); }
-.flug.uebersicht .papier:hover { translate: 0 -6px; rotate: -0.8deg; }
-
-/* ---------- Dialoge ---------- */
-.flug dialog { border-radius: calc(var(--r3) + var(--a2)); }
-.flug dialog[open] { animation: aufklappen 0.45s var(--gleiten); }
-@keyframes aufklappen { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
+.flug.mit-leiste.uebersicht #register { padding: calc(var(--kopf) + var(--a5)) var(--a5) calc(var(--fuss) + var(--a6)); mask: linear-gradient(transparent var(--a5), #000 calc(var(--kopf) + var(--a3)), #000 calc(100% - var(--fuss) - var(--a3)), transparent calc(100% - var(--a4))); }
 
 /* ---------- Startseite: die Reise ---------- */
 .flug.leerer-tisch #mitte { grid-area: 1 / 1 / -1 / -1; }
@@ -87,8 +64,6 @@ body.flug.tisch:not(.leerer-tisch) .meldung::after { display: none; }
 .auftakt p { max-width: 46ch; font-size: var(--stufe-3); text-wrap: balance; }
 .auftakt .klein { color: var(--text-2); font-size: var(--stufe-1); }
 .auftakt .knopfreihe { justify-content: center; margin-top: var(--a2); --flaeche-2: var(--flaeche); }
-.auftakt .knopfreihe button, .schluss .knopfreihe button { min-height: calc(var(--knopf) + var(--a5)); padding: 0 var(--a6); border-radius: var(--r3); }
-.auftakt .knopfreihe button:not(.haupt) { box-shadow: var(--tiefe-1); }
 .flieger { position: absolute; left: 0; top: 0; z-index: 4; width: calc(var(--karte, 200px) * 0.62); offset-rotate: auto 33deg; pointer-events: none; }
 .flieger.startet { position: fixed; z-index: 60; width: 7.5rem; }
 
@@ -195,7 +170,6 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 .schluss .slogan { max-width: 7em; color: var(--text); font-size: calc(var(--wort) * 1.12); letter-spacing: -0.025em; line-height: 1.02; }
 .schluss p:not(.slogan) { font-size: var(--stufe-3); }
 .schluss .knopfreihe { justify-content: center; margin-top: var(--a2); --flaeche-2: var(--flaeche); }
-.schluss .knopfreihe button:not(.haupt) { box-shadow: var(--tiefe-1); }
 
 /* ---------- Wenig Bewegung: dieselben Inhalte, ruhig untereinander ---------- */
 .ruhig-lesen .reise, .ruhig-lesen .buehne { height: auto; position: static; }
@@ -217,12 +191,10 @@ button.datei-karte:focus-visible { outline-offset: 4px; }
 /* ---------- Schmal, große Schrift ---------- */
 .flug.schmal .auftakt .slogan { display: none; }
 .flug.schmal .zuletzt-flug { clip-path: inset(50%); } /* kein Platz, wird aber vorgelesen */
-.flug.schmal #sichern { margin-left: auto; }
 .flug.schmal .auftakt p { font-size: var(--stufe-2); }
-.flug.schmal.tisch #mappe { padding-top: calc(2 * var(--knopf) + var(--a6)); }
+.flug.schmal.mit-leiste #mappe { padding-top: calc(2 * var(--knopf) + var(--a6)); }
 .flug.schmal .werkzeug { min-height: 0; }
 @media (max-height: 640px) {
   .auftakt { gap: var(--a3); padding-top: calc(var(--hoch) * 0.11 + var(--a3)); }
   .auftakt .knopfreihe button { min-height: calc(var(--knopf) + var(--a3)); }
 }
-@media (forced-colors: active) { .flug :is(.werkzeug, #datei, #tun) { border: var(--strich) solid ButtonBorder; } }

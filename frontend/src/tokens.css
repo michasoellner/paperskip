@@ -9,34 +9,34 @@
 :root {
   color-scheme: light;
 
-  /* Farben nach Bedeutung: Weiß, Grau #E4E8EE, Tinte #1C2333, Blau #2456C8 */
-  --grund: oklch(93.0% 0.009 258); /* helles Grau: Mappe hinter den Seiten */
-  --flaeche: oklch(100.0% 0 0); /* Weiß: Kopf, Register, Schreibzeug, Dialoge */
-  --flaeche-2: oklch(96.4% 0.006 265); /* ruhige Knöpfe darauf */
-  --text: oklch(25.7% 0.032 266);
-  --text-2: oklch(48.9% 0.039 267);
-  --kante: oklch(58.9% 0.036 266);
-  --trenner: oklch(87.1% 0.015 261); /* nur zum Gliedern, nie als einziges Zeichen */
-  --haupt: oklch(25.7% 0.032 266); /* Hauptaktion */
+  /* Farben nach Bedeutung: Muschelweiß, Tinte, Hafenblau. Beide Gestaltungen nutzen dieselben. */
+  --grund: #f1ecea; /* der Grund, auf dem alles liegt */
+  --flaeche: #fffdfb; /* Karten darauf: Kopf, Register, Schreibzeug, Leiste, Dialoge */
+  --flaeche-2: #f3ece8; /* ruhige Knöpfe darauf */
+  --text: #1f2430;
+  --text-2: #625b63;
+  --kante: #8b8187;
+  --trenner: #e2d9d5; /* nur zum Gliedern, nie als einziges Zeichen */
+  --haupt: #1f2430; /* Hauptaktion */
   --auf-haupt: oklch(100.0% 0 0);
-  --auswahl: oklch(49.1% 0.186 263); /* Auswahl und Fokus */
+  --auswahl: #2c6484; /* Auswahl und Fokus */
   --auf-auswahl: oklch(100.0% 0 0);
-  --erfolg: oklch(51.5% 0.110 157);
-  --gefahr: oklch(50.1% 0.178 29);
-  --schleier: oklch(25.7% 0.032 266 / 0.5);
+  --erfolg: #2f7355;
+  --gefahr: #ab3a26;
+  --schleier: rgb(31 36 48 / 0.45);
 
   /* Papier bleibt Papier, auch im Dunkeln */
   --papier: oklch(100.0% 0 0);
-  --auf-papier: oklch(25.7% 0.032 266);
-  --auf-papier-2: oklch(48.9% 0.039 267);
-  --feld: oklch(49.1% 0.186 263);
-  --feld-flaeche: oklch(49.1% 0.186 263 / 0.13);
-  --feld-flaeche-2: oklch(49.1% 0.186 263 / 0.22);
-  --markiert: oklch(49.1% 0.186 263 / 0.36);
-  --pflicht: oklch(50.1% 0.178 29);
+  --auf-papier: #1f2430;
+  --auf-papier-2: #625b63;
+  --feld: #2c6484;
+  --feld-flaeche: rgb(44 100 132 / 0.13);
+  --feld-flaeche-2: rgb(44 100 132 / 0.22);
+  --markiert: rgb(44 100 132 / 0.34);
+  --pflicht: #ab3a26;
 
   /* Dunkle Leisten, die über allem liegen */
-  --leiste: oklch(25.7% 0.032 266);
+  --leiste: #1f2430;
   --auf-leiste: oklch(100.0% 0 0);
   --leiste-2: oklch(100.0% 0 0 / 0.18);
   --gefahr-leiste: oklch(79.4% 0.119 26);
@@ -64,9 +64,9 @@
   --a8: 3rem;
 
   /* Radien: Papier, Bedienung, Dialog, rund */
-  --r1: 2px;
-  --r2: 6px;
-  --r3: 10px;
+  --r1: 3px;
+  --r2: 11px;
+  --r3: 20px;
   --rund: 50%;
 
   /* Linien */
@@ -75,95 +75,33 @@
   --fokus: 2.5px;
 
   /* Tiefe: liegt auf, liegt auf der Mappe, schwebt */
-  --tiefe-1: 0 0 0 1px oklch(87.1% 0.015 261), 0 1px 4px oklch(25.7% 0.032 266 / 0.14); /* mit feiner Kante, sonst verschwände Weiß auf Weiß */
-  --tiefe-2: 0 1px 2px oklch(25.7% 0.032 266 / 0.12), 0 6px 16px -6px oklch(25.7% 0.032 266 / 0.22);
-  --tiefe-3: 0 2px 6px oklch(25.7% 0.032 266 / 0.12), 0 18px 40px -12px oklch(25.7% 0.032 266 / 0.35);
+  --tiefe-1: 0 0 0 1px rgb(31 36 48 / 0.07), 0 2px 8px rgb(31 36 48 / 0.08);
+  --tiefe-2: 0 2px 5px rgb(31 36 48 / 0.08), 0 14px 34px -10px rgb(31 36 48 / 0.28);
+  --tiefe-3: 0 3px 10px rgb(31 36 48 / 0.1), 0 28px 60px -16px rgb(31 36 48 / 0.4);
 
   /* Bewegung */
   --kurz: 0.12s;
   --mittel: 0.2s;
   --lang: 0.35s;
   --raus: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --gleiten: cubic-bezier(0.25, 0.75, 0.2, 1);
 
   /* Maße */
   --knopf: 2rem;
   --knopf-klein: 1.5rem;
   --kopf: 3.375rem;
-  --register: 11.5rem;
+  --register: 12.25rem;
   --mini: 6.5rem;
-  --zeug: 15.75rem;
+  --zeug: 16.5rem;
   --symbol: 1.25rem;
   --punkte: 13.5rem; /* linke Spalte der Einstellungen */
   --inhalt: 16rem; /* Inhaltsverzeichnis */
   --gross: 3rem; /* Knöpfe zum Blättern */
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --grund: oklch(19.6% 0.019 266);
-    --flaeche: oklch(28.5% 0.033 265);
-    --flaeche-2: oklch(33.7% 0.038 264);
-    --text: oklch(95.8% 0.009 265);
-    --text-2: oklch(76.8% 0.031 264);
-    --kante: oklch(65.3% 0.041 266);
-    --trenner: oklch(42.0% 0.036 265);
-    --haupt: oklch(95.8% 0.009 265);
-    --auf-haupt: oklch(25.7% 0.032 266);
-    --auswahl: oklch(79.1% 0.105 267);
-    --auf-auswahl: oklch(19.6% 0.019 266);
-    --erfolg: oklch(83.0% 0.099 165);
-    --gefahr: oklch(79.4% 0.119 26);
-    --schleier: oklch(19.6% 0.019 266 / 0.6);
-    --leiste: oklch(95.8% 0.009 265);
-    --auf-leiste: oklch(25.7% 0.032 266);
-    --leiste-2: oklch(25.7% 0.032 266 / 0.14);
-    --gefahr-leiste: oklch(50.1% 0.178 29);
-    --tiefe-1: 0 1px 4px oklch(0% 0 0 / 0.5);
-    --tiefe-2: 0 1px 2px oklch(0% 0 0 / 0.4), 0 10px 26px -12px oklch(0% 0 0 / 0.7);
-    --tiefe-3: 0 2px 6px oklch(0% 0 0 / 0.4), 0 18px 40px -12px oklch(0% 0 0 / 0.8);
-  }
-}
-@media (prefers-contrast: more) {
-  :root { --text-2: var(--text); --kante: var(--text); --trenner: var(--text); --auf-papier-2: var(--auf-papier); --strich: 1.5px; }
-}
-/* Fenster schmal oder Schrift groß: main.js setzt die Klassen, weil Medienabfragen die Schriftgröße der App nicht kennen. */
-.eng { --register: 9.5rem; --mini: 5.5rem; --zeug: 13rem; }
+  --fuss: 5.75rem; /* Leiste unten im „Papierflug“ */
+  --werkzeug: 4.75rem; /* ein Knopf darin */
 
-/* Gestaltung „Aufgeräumter Tisch“: nur Rundung und Maße, Farben und Schriften sind dieselben wie in der Unterschriftsmappe.
-   „Papierflug“ nutzt dieselben Maße, seine Farben stehen am Ende. */
-.tisch {
-  --r2: 8px;
-  --r3: 14px;
-  --fuss: 5.75rem;
-  --sprecher: 18.5rem;
-  --werkzeug: 4.75rem;
-}
-.tisch.eng { --fuss: 8.25rem; --werkzeug: 4rem; }
-.tisch.schmal { --fuss: 6.5rem; --werkzeug: 2.5rem; }
-
-/* ---------- Gestaltung „Papierflug“: Muschelweiß, Tinte, Morgenhimmel ---------- */
-.flug {
-  --grund: #f1ecea;
-  --flaeche: #fffdfb;
-  --flaeche-2: #f3ece8;
-  --text: #1f2430;
-  --text-2: #625b63;
+  /* Himmel, Karten und Papierstücke */
   --leise: #857b81; /* zurückgenommene Wörter in großer Schrift */
-  --kante: #8b8187;
-  --trenner: #e2d9d5;
-  --haupt: #1f2430;
-  --auswahl: #2c6484;
-  --erfolg: #2f7355;
-  --gefahr: #ab3a26;
-  --schleier: rgb(31 36 48 / 0.45);
-  --auf-papier: #1f2430;
-  --auf-papier-2: #625b63;
-  --feld: #2c6484;
-  --feld-flaeche: rgb(44 100 132 / 0.13);
-  --feld-flaeche-2: rgb(44 100 132 / 0.22);
-  --markiert: rgb(44 100 132 / 0.34);
-  --pflicht: #ab3a26;
-  --leiste: #1f2430;
   --tinte: #12141b; /* der Stift */
   --stempelrot: #b9452f;
   --gefunden: rgb(246 220 154 / 0.75);
@@ -179,21 +117,15 @@
   --zettel: #c9c7dd;
   --morgen: linear-gradient(#a3b2ca, #cfc3cf 55%, #f3cdb7); /* falls die Grafikkarte keine Wolken zeichnet */
   --himmel-leise: #554e61;
-  --r2: 11px;
-  --r3: 20px;
-  --tiefe-1: 0 0 0 1px rgb(31 36 48 / 0.07), 0 2px 8px rgb(31 36 48 / 0.08);
-  --tiefe-2: 0 2px 5px rgb(31 36 48 / 0.08), 0 14px 34px -10px rgb(31 36 48 / 0.28);
-  --tiefe-3: 0 3px 10px rgb(31 36 48 / 0.1), 0 28px 60px -16px rgb(31 36 48 / 0.4);
-  --gleiten: cubic-bezier(0.25, 0.75, 0.2, 1);
 }
 @media (prefers-color-scheme: dark) {
-  .flug {
+  :root {
+    color-scheme: dark;
     --grund: #161a26;
     --flaeche: #232a3b;
     --flaeche-2: #2e364a;
     --text: #f1ecea;
     --text-2: #b7b2bd;
-    --leise: #8b889a;
     --kante: #8a879a;
     --trenner: #3b4459;
     --haupt: #f1ecea;
@@ -202,15 +134,23 @@
     --auf-auswahl: #161a26;
     --erfolg: #9ad3b4;
     --gefahr: #f0a08c;
-    --kartenschatten: rgb(0 0 0 / 0.45);
-    --morgen: linear-gradient(#161a2e, #4a3d58);
-    --himmel-leise: #cfc8da;
+    --schleier: oklch(19.6% 0.019 266 / 0.6);
     --leiste: #f1ecea;
     --auf-leiste: #1f2430;
+    --leiste-2: oklch(25.7% 0.032 266 / 0.14);
     --gefahr-leiste: #ab3a26;
     --tiefe-1: 0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 8px rgb(0 0 0 / 0.4);
     --tiefe-2: 0 2px 5px rgb(0 0 0 / 0.35), 0 14px 34px -10px rgb(0 0 0 / 0.7);
     --tiefe-3: 0 3px 10px rgb(0 0 0 / 0.4), 0 28px 60px -16px rgb(0 0 0 / 0.8);
+    --leise: #8b889a;
+    --kartenschatten: rgb(0 0 0 / 0.45);
+    --morgen: linear-gradient(#161a2e, #4a3d58);
+    --himmel-leise: #cfc8da;
   }
 }
-@media (prefers-contrast: more) { .flug { --leise: var(--text); --himmel-leise: var(--text); } }
+@media (prefers-contrast: more) {
+  :root { --text-2: var(--text); --leise: var(--text); --himmel-leise: var(--text); --kante: var(--text); --trenner: var(--text); --auf-papier-2: var(--auf-papier); --strich: 1.5px; }
+}
+/* Fenster schmal oder Schrift groß: main.js setzt die Klassen, weil Medienabfragen die Schriftgröße der App nicht kennen. */
+.eng { --register: 10.25rem; --mini: 5.5rem; --zeug: 13.75rem; --fuss: 8.25rem; --werkzeug: 4rem; }
+.schmal { --fuss: 6.5rem; --werkzeug: 2.5rem; }

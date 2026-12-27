@@ -1,5 +1,5 @@
 import { isApp, isDefault, isMacApp, makeDefault } from './backend.js'
-import { $, button, emblem, h, openSheet, problem } from './dom.js'
+import { $, button, h, openSheet, problem } from './dom.js'
 import { changes, faq, info } from './hilfe.js'
 import { finishText } from './editor.js'
 import { stampArea } from './stempel.js'
@@ -7,25 +7,22 @@ import { changed, state } from './store.js'
 import { keepRecent, keepsRecent } from './zuletzt.js'
 
 // Die Wahl gilt für diesen Computer und liegt wie die Schriftgröße im Browserspeicher der App.
-const looks = (name) => ({ desk: name === 'tisch' || name === 'flug', flight: name === 'flug' })
-Object.assign(state, looks(localStorage.gestaltung))
+state.flight = localStorage.gestaltung === 'flug'
 
 function setLook(name) {
   finishText()
-  Object.assign(state, looks(name), { tool: null })
+  Object.assign(state, { flight: name === 'flug', tool: null })
   localStorage.gestaltung = name
   changed()
 }
 
 const sheets = (list, w, y) => list.map((x) => `<rect class="s-blatt" x="${x}" y="${y}" width="${w}" height="${w * 1.4}" rx="1"/>`).join('')
 const pictures = {
-  mappe: `<rect class="s-leiste" width="20" height="70"/><rect class="s-leiste" x="88" width="32" height="70"/>${[6, 25, 44].map((y) => sheets([5], 10, y)).join('')}${sheets([34], 40, 7)}<path class="s-strich" d="M94 10h18M94 18h12M94 32h18M94 40h12"/>`,
-  tisch: `${sheets([9, 36, 63, 90], 21, 11)}<rect class="s-leiste" y="52" width="120" height="18"/><image href="${emblem().src}" x="4" y="54.5" width="13" height="13"/><path class="s-strich" d="M39 61h7M53 61h7M67 61h7M81 61h7"/>`,
+  mappe: `<rect class="s-leiste" x="4" y="4" width="26" height="7" rx="3.5"/><rect class="s-dunkel" x="98" y="4" width="18" height="7" rx="3.5"/><rect class="s-leiste" x="4" y="15" width="18" height="51" rx="4"/><rect class="s-leiste" x="88" y="15" width="28" height="51" rx="4"/>${[19, 36, 53].map((y) => sheets([8], 7, y)).join('')}${sheets([36], 36, 15)}<path class="s-strich" d="M95 23h14M95 32h14M95 41h14M95 50h9"/>`,
   flug: `${[[-38, 2.4], [-19, 0.6], [0, 0], [19, 0.6], [38, 2.4]].map(([turn]) => `<rect class="s-blatt" x="48" y="9" width="24" height="33.6" rx="1.5" transform="rotate(${turn / 1.45} 60 92)"/>`).join('')}<rect class="s-leiste" x="28" y="52" width="64" height="12" rx="6"/><path class="s-strich" d="M38 58h6M51 58h6M64 58h6M77 58h5"/>`,
 }
 const designs = [
   ['mappe', 'Unterschriftsmappe', 'Eine Seite groß, die übrigen links daneben. Die Werkzeuge liegen rechts.'],
-  ['tisch', 'Aufgeräumter Tisch', 'Alle Seiten im Blick. Die Werkzeuge liegen in einer Leiste unten.'],
   ['flug', 'Papierflug', 'Die Seiten drehen sich auf einem großen Rad vorbei. Die Werkzeuge schweben darunter.'],
 ]
 
@@ -53,7 +50,7 @@ function opening() {
 }
 
 function design() {
-  const now = state.flight ? 'flug' : state.desk ? 'tisch' : 'mappe'
+  const now = state.flight ? 'flug' : 'mappe'
   return [h('fieldset', { class: 'gestaltungen' }, h('legend', {}, 'So sieht PaperSkip aus'), designs.map(([name, title, text]) => {
     const picture = h('span', { class: 'bildchen', 'aria-hidden': 'true' })
     picture.innerHTML = `<svg viewBox="0 0 120 70">${pictures[name]}</svg>` // eigene, mitgelieferte Zeichnung
