@@ -6,7 +6,7 @@ wails() { go run github.com/wailsapp/wails/v2/cmd/wails@v2.17.4 "$@"; }
 export MACOSX_DEPLOYMENT_TARGET=13.0
 
 wails build -platform darwin/universal
-cp -R build/darwin/*.lproj build/bin/PaperSkip.app/Contents/Resources/ # Finder-Eintrag und Systemfenster in beiden Sprachen
+cp -R build/darwin/*.lproj build/bin/PaperSkip.app/Contents/Resources/ # Finder-Eintrag und Systemfenster in allen Sprachen
 codesign --force --deep --sign - build/bin/PaperSkip.app
 codesign --verify --deep --strict build/bin/PaperSkip.app
 wails build -s -platform windows/amd64 -webview2 embed
